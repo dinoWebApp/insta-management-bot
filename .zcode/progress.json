@@ -1,61 +1,43 @@
 {
-  "domain": "batch-A-foundation (1단계 기반: F1 인증 · F2 연결 · 외부 API 클라이언트(Instagram·Z.ai) · 봇 설정 모델)",
+  "domain": "instagram-unified-login-retarget (Instagram 연결을 Unified Login으로 전환: PRD 10.1.1·클라이언트·연결 검사·연결 확인·화면)",
   "currentPhase": null,
-  "pipelineType": "parallel",
+  "pipelineType": "full",
   "phaseHistory": [
     {"phase": "phase0_context", "status": "DONE"},
-    {"phase": "phase1_parallel_plan", "status": "DONE"},
+    {"phase": "phase1_plan", "status": "DONE"},
     {"phase": "awaiting_approval", "status": "APPROVED"},
     {"phase": "phase2_docs", "status": "DONE"},
-    {"phase": "phase3_parallel_wave1", "status": "DONE"},
-    {"phase": "phase3_integration_s1a", "status": "DONE"},
-    {"phase": "phase3_integration_s1b", "status": "DONE"},
-    {"phase": "phase3_parallel_wave2", "status": "DONE"},
-    {"phase": "phase3_integration_s2", "status": "DONE"},
+    {"phase": "phase3_implement", "status": "DONE"},
+    {"phase": "phase7_test_rewrite", "status": "DONE"},
     {"phase": "phase4_cleanup_gate", "status": "DONE"},
-    {"phase": "phase5_review", "status": "DONE_ROUND_2"},
-    {"phase": "phase6_fix", "status": "DONE_ROUND_1"},
-    {"phase": "phase7_parallel_tests", "status": "DONE"},
-    {"phase": "phase7_integration_gate", "status": "DONE"},
-    {"phase": "phase8_runtime_check", "status": "DONE"},
-    {"phase": "phase9_final_report", "status": "DONE"}
+    {"phase": "phase5_review", "status": "DONE_ROUND_1"},
+    {"phase": "phase6_fix", "status": "DONE"},
+    {"phase": "phase7_test", "status": "DONE"},
+    {"phase": "phase8_run", "status": "DONE"},
+    {"phase": "phase9_report", "status": "DONE"}
   ],
-  "batch": {
-    "id": "A",
-    "status": "COMPLETED",
-    "completedAt": "2026-12-10",
-    "committed": true,
-    "commitBranch": "batch-a-foundation",
-    "mergedToMain": false,
-    "summary": "1단계 기반 구현 완료 — 테스트 165개·676단언, bin/ci 통과, 리뷰 2차 BLOCKER 0",
-    "nextBatch": "B — 2단계 F3(말투 학습) ∥ F4(댓글 수집)",
-    "operatorTodo": [
-      "실제 인스타그램 계정으로 연결 검사 3단계 통과 확인(캡션 조회 가능 여부 포함)",
-      "Z.ai 일반 API 키 등록(환경 변수 ZAI_API_KEY)",
-      "운영 배포 뒤 토큰 자동 갱신 이력 확인"
-    ],
-    "incidents": [
-      "외부 API 실호출 1회 — 수정 작업 F1의 검증 스크립트(오케스트레이터 작성)에서 WebMock 미활성으로 가짜 토큰 GET refresh_access_token 호출, 응답 190"
-    ]
-  },
-  "parallelTasks": [
-    {"id": "A1", "kind": "parallel", "status": "DONE"},
-    {"id": "A2", "kind": "parallel", "status": "DONE"},
-    {"id": "A4", "kind": "parallel", "status": "DONE"},
-    {"id": "S1a", "kind": "integration", "status": "DONE"},
-    {"id": "S1b", "kind": "integration", "status": "DONE"},
-    {"id": "A3a", "kind": "parallel", "status": "DONE"},
-    {"id": "A5", "kind": "parallel", "status": "DONE"},
-    {"id": "A3b", "kind": "parallel", "status": "DONE"},
-    {"id": "S2", "kind": "integration", "status": "DONE"},
-    {"id": "F1", "kind": "fix", "status": "DONE"},
-    {"id": "F2", "kind": "fix", "status": "DONE"},
-    {"id": "FX", "kind": "fix", "status": "DONE"},
-    {"id": "RECHECK", "kind": "review", "status": "DONE"},
-    {"id": "T-C", "kind": "test", "status": "DONE"},
-    {"id": "T-DOM", "kind": "test", "status": "DONE"},
-    {"id": "T-INT", "kind": "test", "status": "DONE"}
+  "delegations": [
+    {"id": "D1", "profile": "developer-lite", "scope": "클라이언트·오류 계층(+클라이언트 테스트 2개·스텁 상수)", "status": "VERIFIED", "note": "34테스트 통과·rubocop 0·zeitwerk OK — 오케스트레이터 직접 확인"},
+    {"id": "D2", "profile": "developer-lite", "scope": "모델·마이그레이션·서비스 4종·잡·컨트롤러·라우트·주기 설정·화면·헬퍼", "status": "VERIFIED", "note": "변경 범위·린트·로딩·잔존 0건 확인. 마이그레이션 상태값 SQL 열 오류는 지적 뒤 status 열로 교정·재적용 확인(두 DB 버전 20261210070240, 연결 행 0)"},
+    {"id": "T1", "profile": "tester-lite", "scope": "공유 지원 파일·클라이언트·에러·서비스·잡 테스트 재작성", "status": "VERIFIED", "note": "67테스트·289단언 통과·rubocop 0 — 오케스트레이터 직접 실행 확인"},
+    {"id": "T2", "profile": "tester-lite", "scope": "모델·컨트롤러·통합 테스트 재작성, 전체 스위트 실행", "status": "VERIFIED", "note": "전체 178테스트·827단언 통과 — 오케스트레이터 재실행 확인"},
+    {"id": "R1", "profile": "reviewer-lite", "scope": "변경 전체 읽기 전용 리뷰(1-hop)", "status": "APPROVED_WITH_WARNINGS", "note": "BLOCKER 0·CRITICAL 0·WARNING 3 (비Instagram 예외 누출 / 368 계정 제한 분류 / 계정 유형 문구 의존)"},
+    {"id": "F1", "profile": "developer-lite", "scope": "리뷰 WARNING 2건 최소 수정(예외 마감·368 분기) + 확인 실패 기록 전 reload 1줄", "status": "VERIFIED"},
+    {"id": "T3", "profile": "tester-lite", "scope": "리뷰 반영 시나리오 추가(368·응답 형태 오류·잡 마감)·안내 문구 8종 정비·전체 스위트", "status": "VERIFIED", "note": "전체 185테스트·863단언 통과 — bin/ci 종료 0으로 재확인"}
   ],
-  "review": {"round": 2, "status": "BLOCKER_0", "blocking": [], "fixRound": 1},
-  "lastUpdated": "2026-12-10T15:05:00+09:00"
+  "review": {"round": 1, "status": "APPROVED", "blocking": [], "warnings": 3, "fixRound": 1,
+    "warningHandling": {"W1 비Instagram 예외 누출": "수정(서비스 StandardError 마감·잡 마감)", "W2 368 계정 제한 분류": "수정(오류로 보고·봇 정지, PRD 8.2·F2·ACC-004·10.1.1 갱신)", "W3 계정 유형 문구 의존": "수정 없음 — 실연결 뒤 조정(PRD 14장 #3)"}},
+  "testSummary": {"runs": 185, "assertions": 863, "source": "bin/ci (Phase 4 최종 게이트) — RuboCop 0·Brakeman 0 경고·bundler-audit 0"},
+  "previousBatches": [
+    {"id": "A", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": false, "record": "_workspace_prev/"},
+    {"id": "R", "status": "COMPLETED", "committed": false, "commitBranch": "batch-a-foundation", "mergedToMain": false, "record": "_workspace/"}
+  ],
+  "operatorTodo": [
+    "Meta for Developers: Facebook 계정으로 로그인·개발자 등록 → 앱 만들기(사용 사례 Manage messaging & content on Instagram) → 비즈니스 포트폴리오 연결",
+    "실제 인스타그램 계정으로 연결 검사 3단계 통과 확인(대시보드 메뉴 명칭·토큰 만료 설정·캡션 조회 가능 여부 포함)",
+    "Z.ai 일반 API 키 등록(환경 변수 ZAI_API_KEY)",
+    "운영 배포 뒤 연결 정기 확인(하루 2회) 이력 확인",
+    "Batch R 변경 커밋과 batch-a-foundation → main 병합은 사용자 요청 시 git-deploy 스킬로 진행"
+  ],
+  "lastUpdated": "2026-12-10T16:55:00+09:00"
 }
