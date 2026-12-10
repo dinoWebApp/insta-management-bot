@@ -30,14 +30,14 @@
   "testSummary": {"runs": 185, "assertions": 863, "source": "bin/ci (Phase 4 최종 게이트) — RuboCop 0·Brakeman 0 경고·bundler-audit 0"},
   "previousBatches": [
     {"id": "A", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": false, "record": "_workspace_prev/"},
-    {"id": "R", "status": "COMPLETED", "committed": false, "commitBranch": "batch-a-foundation", "mergedToMain": false, "record": "_workspace/"}
+    {"id": "R", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": false, "record": "_workspace/"}
   ],
   "operatorTodo": [
     "Meta for Developers: Facebook 계정으로 로그인·개발자 등록 → 앱 만들기(사용 사례 Manage messaging & content on Instagram) → 비즈니스 포트폴리오 연결",
     "실제 인스타그램 계정으로 연결 검사 3단계 통과 확인(대시보드 메뉴 명칭·토큰 만료 설정·캡션 조회 가능 여부 포함)",
     "Z.ai 일반 API 키 등록(환경 변수 ZAI_API_KEY)",
     "운영 배포 뒤 연결 정기 확인(하루 2회) 이력 확인",
-    "Batch R 변경 커밋과 batch-a-foundation → main 병합은 사용자 요청 시 git-deploy 스킬로 진행"
+    "batch-a-foundation → main 병합은 사용자 요청 시 진행(Batch A·R 커밋 완료)"
   ],
-  "lastUpdated": "2026-12-10T16:55:00+09:00"
+  "lastUpdated": "2026-12-11T07:52:00+09:00"
 }

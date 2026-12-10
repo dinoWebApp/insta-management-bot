@@ -167,7 +167,7 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 
 ## 구현 진행 상황 (로드맵)
 
-PRD.md 15장(v1.0 MVP) 기준. 1단계 기반(Batch A)을 구현했다(2026-12-10, **커밋 완료**). 같은 날 Instagram 연결을 Unified Login으로 전환했다(Batch R, **커밋 전**). 다음 배치는 2단계(F3 ∥ F4).
+PRD.md 15장(v1.0 MVP) 기준. 1단계 기반(Batch A)을 구현했다(2026-12-10, **커밋 완료**). 같은 날 Instagram 연결을 Unified Login으로 전환했다(Batch R, 2026-12-11 **커밋 완료**). 다음 배치는 2단계(F3 ∥ F4).
 
 | 단계 | 범위 | 완료 기준(PRD) | 상태 |
 |:---|:---|:---|:---|
