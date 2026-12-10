@@ -1,0 +1,6 @@
+<% if flash[:notice].present? %>
+  <div class="mb-6 rounded-md border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800" role="status"><%= flash[:notice] %></div>
+<% end %>
+<% if flash[:alert].present? %>
+  <div class="mb-6 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert"><%= flash[:alert] %></div>
+<% end %>

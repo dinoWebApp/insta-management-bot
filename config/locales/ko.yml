@@ -1,0 +1,44 @@
+ko:
+  errors:
+    format: "%{attribute}%{message}"
+    messages:
+      blank: "을(를) 입력해 주세요"
+      empty: "을(를) 입력해 주세요"
+      present: "은(는) 입력하면 안 됩니다"
+      confirmation: "이(가) %{attribute}와(과) 일치하지 않습니다"
+      accepted: "을(를) 동의해 주세요"
+      exact_length: "은(는) %{count}자여야 합니다"
+      min_length: "은(는) %{count}자 이상이어야 합니다"
+      max_length: "은(는) %{count}자 이하여야 합니다"
+      too_short: "은(는) %{count}자 이상이어야 합니다"
+      too_long: "은(는) %{count}자 이하여야 합니다"
+      wrong_length: "은(는) %{count}자여야 합니다"
+      taken: "은(는) 이미 사용 중입니다"
+      not_a_number: "은(는) 숫자여야 합니다"
+      greater_than: "은(는) %{count}보다 커야 합니다"
+      greater_than_or_equal_to: "은(는) %{count} 이상이어야 합니다"
+      less_than: "은(는) %{count}보다 작아야 합니다"
+      less_than_or_equal_to: "은(는) %{count} 이하여야 합니다"
+      in: "은(는) %{count} 범위의 값이어야 합니다"
+      invalid: "은(는) 올바르지 않습니다"
+      inclusion: "은(는) 목록에 포함된 값이어야 합니다"
+      required: "은(는) 필수 항목입니다"
+  activerecord:
+    errors:
+      messages:
+        record_invalid: "입력 내용을 확인해 주세요"
+    attributes:
+      operator:
+        login_id: "로그인 ID"
+        password: "비밀번호"
+        password_confirmation: "비밀번호 확인"
+      instagram_connection_check:
+        access_token: "액세스 토큰"
+        token_last4: "토큰 마지막 4자리"
+  date:
+    formats:
+      default: "%Y-%m-%d"
+  time:
+    formats:
+      default: "%Y-%m-%d %H:%M"
+      short: "%m-%d %H:%M"

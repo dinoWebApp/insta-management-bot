@@ -1,14 +1,16 @@
 Rails.application.routes.draw do
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
-
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
 
-  # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
-  # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
-  # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+  # 로그인 필요 없는 화면(SEC-001·002) — 최초 설정·로그인만
+  resource :setup, only: %i[new create]
+  resource :session, only: %i[new create destroy]
+  get "login", to: "sessions#new", as: "login"
+  delete "logout", to: "sessions#destroy", as: "logout"
 
-  # Defines the root path route ("/")
-  # root "posts#index"
+  # 로그인 필요 화면 — ApplicationController가 로그인을 기본 요구한다(SEC-001)
+  resource :instagram_connection, only: %i[show create destroy]
+  post "instagram_connection/refresh", to: "instagram_connections#refresh", as: :refresh_instagram_connection
+
+  # 임시 루트 — 대시보드(F7)는 4단계 배치에서 연결한다.
+  root "instagram_connections#show"
 end

@@ -1,0 +1,20 @@
+<div class="mx-auto max-w-sm pt-24">
+  <h1 class="mb-8 text-center text-2xl font-bold text-gray-900">로그인</h1>
+
+  <%= form_with url: session_path, scope: :session, method: :post, class: "space-y-5" do |form| %>
+    <div>
+      <%= form.label :login_id, "로그인 ID", class: "mb-1 block text-sm font-medium text-gray-700" %>
+      <%= form.text_field :login_id, autofocus: true, autocomplete: "username",
+            class: "w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" %>
+    </div>
+
+    <div>
+      <%= form.label :password, "비밀번호", class: "mb-1 block text-sm font-medium text-gray-700" %>
+      <%= form.password_field :password, autocomplete: "current-password",
+            class: "w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" %>
+    </div>
+
+    <%= form.submit "로그인",
+          class: "w-full rounded-md bg-blue-600 py-2.5 font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" %>
+  <% end %>
+</div>

@@ -1,30 +1,43 @@
 <!DOCTYPE html>
-<html>
+<html lang="ko">
   <head>
-    <title><%= content_for(:title) || "Insta Management Bot" %></title>
+    <title><%= content_for(:title) || "인스타 댓글 봇" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Insta Management Bot">
+    <meta name="application-name" content="인스타 댓글 봇">
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
     <%= yield :head %>
 
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
-
     <link rel="icon" href="/icon.png" type="image/png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
 
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
-    <main class="container mx-auto mt-28 px-5 flex">
+  <body class="min-h-screen bg-gray-50 text-gray-900">
+    <header class="border-b border-gray-200 bg-white">
+      <%# 컨테이너 폭 — 화면이 content_for :container_width 로 정하고(기본 6xl) 헤더와 본문이 같은 폭을 쓴다. 로그인 전 화면은 좁은 폼 단에 맞춘다. %>
+      <% width, pad = logged_in? ? [ content_for(:container_width).presence || "max-w-6xl", "px-4" ] : [ "max-w-sm", "px-4 sm:px-0" ] %>
+      <div class="mx-auto flex <%= width %> items-center justify-between <%= pad %> py-3">
+        <%= link_to "인스타 댓글 봇", root_path, class: "text-lg font-bold text-gray-900" %>
+        <% if logged_in? %>
+          <nav class="flex items-center gap-4" aria-label="주 메뉴">
+            <%# 내비 항목(PRD 9.0) — 대시보드 / 댓글함 / 봇 설정은 해당 화면이 만들어질 때 추가된다. %>
+            <%= link_to "인스타그램 연결", instagram_connection_path, class: "text-sm font-medium text-gray-700 hover:text-gray-900" %>
+            <%= button_to "로그아웃", logout_path, method: :delete,
+                  class: "rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100" %>
+          </nav>
+        <% end %>
+      </div>
+    </header>
+
+    <main class="mx-auto <%= content_for(:container_width).presence || "max-w-6xl" %> px-4 py-8">
+      <%= render "shared/flash" %>
       <%= yield %>
     </main>
   </body>

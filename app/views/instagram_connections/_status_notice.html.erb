@@ -1,0 +1,18 @@
+<%# 연결 상태별 안내 상자 — 조치가 필요한 상태에만 색과 텍스트로 표시한다(8.2 지금 판정값 status를 받는다) %>
+<% if status == "error" %>
+  <div class="rounded-lg border border-red-300 bg-red-50 p-4 text-red-800">
+    <p class="text-sm font-semibold">연결에 문제가 있습니다. 봇을 멈췄습니다.</p>
+    <% if connection.last_error_message.present? %>
+      <p class="mt-1 text-sm"><%= connection.last_error_message %></p>
+    <% end %>
+    <p class="mt-1 text-sm">새 토큰을 발급해 아래에서 다시 연결해 주세요.</p>
+  </div>
+<% elsif status == "refresh_failed" %>
+  <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-800">
+    <p class="text-sm font-semibold">토큰 갱신에 실패했습니다. 다음 검사 때 다시 시도합니다.</p>
+  </div>
+<% elsif status == "expiring" %>
+  <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-800">
+    <p class="text-sm font-semibold">토큰이 <%= connection.days_until_expiry %>일 뒤 만료됩니다. '지금 갱신'을 눌러 갱신해 주세요.</p>
+  </div>
+<% end %>

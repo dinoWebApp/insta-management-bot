@@ -1,0 +1,38 @@
+<% content_for :container_width, "max-w-3xl" %>
+
+<% content_for :head do %>
+  <% refresh_seconds = @latest_check&.running? ? 2 : @auto_refresh_seconds %>
+  <% if refresh_seconds %>
+    <meta http-equiv="refresh" content="<%= refresh_seconds %>">
+  <% end %>
+<% end %>
+
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <h1 class="text-2xl font-bold text-gray-900">인스타그램 연결</h1>
+    <span class="inline-flex items-center rounded-md px-2.5 py-0.5 text-sm font-medium <%= connection_status_class(@connection_status) %>">
+      <%= connection_status_text(@connection_status) %>
+    </span>
+  </div>
+
+  <%= render "instagram_connections/status_notice", connection: @connection, status: @connection_status %>
+
+  <% if @connection.nil? %>
+    <div class="rounded-lg border border-gray-200 bg-white p-6">
+      <h2 class="text-base font-semibold text-gray-900">연결된 인스타그램 계정이 없습니다</h2>
+      <p class="mt-1 text-sm text-gray-500">아래 절차에 따라 발급한 토큰을 입력하면 연결을 검사합니다.</p>
+    </div>
+    <%= render "instagram_connections/setup_guide" %>
+  <% end %>
+
+  <%# 자주 보는 정보(계정 정보·검사 결과)를 먼저 두고, 드물게 쓰는 토큰 입력 폼은 아래에 둔다 %>
+  <% if @connection %>
+    <%= render "instagram_connections/account_info", connection: @connection %>
+  <% end %>
+
+  <% if @latest_check %>
+    <%= render "instagram_connections/check_result", latest_check: @latest_check %>
+  <% end %>
+
+  <%= render "instagram_connections/token_form", connection: @connection %>
+</div>

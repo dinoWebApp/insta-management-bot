@@ -1,0 +1,22 @@
+<%# 토큰 등록 — 연결 전은 '최초 연결', 연결 후는 '교체'. 토큰 값은 화면에 다시 넣지 않는다(SEC-004) %>
+<div class="rounded-lg border border-gray-200 bg-white p-6">
+  <% if connection %>
+    <h2 class="text-base font-semibold text-gray-900">연결 교체</h2>
+    <p class="mt-1 text-sm text-gray-500">검사에 통과한 뒤 기존 연결을 교체합니다. 검사에 실패하면 기존 연결은 그대로 유지됩니다.</p>
+  <% else %>
+    <h2 class="text-base font-semibold text-gray-900">토큰 등록</h2>
+  <% end %>
+
+  <%= form_with scope: :instagram_connection_check, url: instagram_connection_path, method: :post, class: "mt-4 space-y-3" do |form| %>
+    <div>
+      <%= form.label :access_token, "액세스 토큰", class: "block text-sm font-medium text-gray-700" %>
+      <%= form.password_field :access_token, autocomplete: "off",
+            class: "mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" %>
+      <p class="mt-1 text-sm text-gray-500">토큰은 저장한 뒤 다시 표시되지 않습니다. 화면에는 마지막 4자리만 보입니다.</p>
+    </div>
+    <button type="submit"
+      class="w-full rounded-md bg-blue-600 py-2.5 font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+      <%= connection ? "연결 교체" : "연결하기" %>
+    </button>
+  <% end %>
+</div>
