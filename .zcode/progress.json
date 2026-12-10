@@ -1,0 +1,61 @@
+{
+  "domain": "batch-A-foundation (1단계 기반: F1 인증 · F2 연결 · 외부 API 클라이언트(Instagram·Z.ai) · 봇 설정 모델)",
+  "currentPhase": null,
+  "pipelineType": "parallel",
+  "phaseHistory": [
+    {"phase": "phase0_context", "status": "DONE"},
+    {"phase": "phase1_parallel_plan", "status": "DONE"},
+    {"phase": "awaiting_approval", "status": "APPROVED"},
+    {"phase": "phase2_docs", "status": "DONE"},
+    {"phase": "phase3_parallel_wave1", "status": "DONE"},
+    {"phase": "phase3_integration_s1a", "status": "DONE"},
+    {"phase": "phase3_integration_s1b", "status": "DONE"},
+    {"phase": "phase3_parallel_wave2", "status": "DONE"},
+    {"phase": "phase3_integration_s2", "status": "DONE"},
+    {"phase": "phase4_cleanup_gate", "status": "DONE"},
+    {"phase": "phase5_review", "status": "DONE_ROUND_2"},
+    {"phase": "phase6_fix", "status": "DONE_ROUND_1"},
+    {"phase": "phase7_parallel_tests", "status": "DONE"},
+    {"phase": "phase7_integration_gate", "status": "DONE"},
+    {"phase": "phase8_runtime_check", "status": "DONE"},
+    {"phase": "phase9_final_report", "status": "DONE"}
+  ],
+  "batch": {
+    "id": "A",
+    "status": "COMPLETED",
+    "completedAt": "2026-12-10",
+    "committed": true,
+    "commitBranch": "batch-a-foundation",
+    "mergedToMain": false,
+    "summary": "1단계 기반 구현 완료 — 테스트 165개·676단언, bin/ci 통과, 리뷰 2차 BLOCKER 0",
+    "nextBatch": "B — 2단계 F3(말투 학습) ∥ F4(댓글 수집)",
+    "operatorTodo": [
+      "실제 인스타그램 계정으로 연결 검사 3단계 통과 확인(캡션 조회 가능 여부 포함)",
+      "Z.ai 일반 API 키 등록(환경 변수 ZAI_API_KEY)",
+      "운영 배포 뒤 토큰 자동 갱신 이력 확인"
+    ],
+    "incidents": [
+      "외부 API 실호출 1회 — 수정 작업 F1의 검증 스크립트(오케스트레이터 작성)에서 WebMock 미활성으로 가짜 토큰 GET refresh_access_token 호출, 응답 190"
+    ]
+  },
+  "parallelTasks": [
+    {"id": "A1", "kind": "parallel", "status": "DONE"},
+    {"id": "A2", "kind": "parallel", "status": "DONE"},
+    {"id": "A4", "kind": "parallel", "status": "DONE"},
+    {"id": "S1a", "kind": "integration", "status": "DONE"},
+    {"id": "S1b", "kind": "integration", "status": "DONE"},
+    {"id": "A3a", "kind": "parallel", "status": "DONE"},
+    {"id": "A5", "kind": "parallel", "status": "DONE"},
+    {"id": "A3b", "kind": "parallel", "status": "DONE"},
+    {"id": "S2", "kind": "integration", "status": "DONE"},
+    {"id": "F1", "kind": "fix", "status": "DONE"},
+    {"id": "F2", "kind": "fix", "status": "DONE"},
+    {"id": "FX", "kind": "fix", "status": "DONE"},
+    {"id": "RECHECK", "kind": "review", "status": "DONE"},
+    {"id": "T-C", "kind": "test", "status": "DONE"},
+    {"id": "T-DOM", "kind": "test", "status": "DONE"},
+    {"id": "T-INT", "kind": "test", "status": "DONE"}
+  ],
+  "review": {"round": 2, "status": "BLOCKER_0", "blocking": [], "fixRound": 1},
+  "lastUpdated": "2026-12-10T15:05:00+09:00"
+}
