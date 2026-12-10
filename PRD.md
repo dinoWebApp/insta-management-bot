@@ -2,9 +2,9 @@
 
 | 문서 정보 | 내용 |
 |---|---|
-| 문서 버전 | v0.2 (1단계 구현 계약 반영) |
+| 문서 버전 | v0.3 (Instagram 연결 방식을 Unified Login으로 전환) |
 | 작성일 | 2026-12-10 |
-| 수정일 | 2026-12-10 — AI 제공자를 Z.ai로 변경, 1단계(F1·F2·연동·설정 모델) 구현 계약 반영 |
+| 수정일 | 2026-12-10 — v0.2: AI 제공자를 Z.ai로 변경, 1단계(F1·F2·연동·설정 모델) 구현 계약 반영. v0.3: Instagram 연결 방식을 Instagram API with Unified Login으로 전환(10.1·10.1.1·F2·8.2·9.2·9.5·11.1·14~17장·ACC-003·004) |
 | 상태 | 초안 — 운영자 검토 대기 |
 | 용도 | 1인 개발·운영용 실행 스펙 |
 | 적용 범위 | v1.0 MVP 기능 명세 + 상태 모델 + 화면 명세 + 외부 연동 명세 + 데이터 모델(개념) + 비기능 요구사항 + 디자인 가이드 + 로드맵 |
@@ -136,7 +136,7 @@
 | 영역 | 기능 | 우선순위 |
 |---|---|---|
 | 운영자 | 최초 관리자 생성, 로그인·로그아웃 | P0 |
-| 연결 | 인스타그램 연결, 자동 검사, 토큰 자동 갱신, 연결 해제 | P0 |
+| 연결 | 인스타그램 연결, 자동 검사, 연결 정기 확인, 연결 해제 | P0 |
 | 학습 | 과거 대댓글 수집, 말투 프로필 자동 생성, 말투 가이드 | P0 |
 | 수집 | 주기 댓글 수집, 호출 한도 대응, 수집 상태 표시 | P0 |
 | 생성 | 답변 대상 판정, AI 답글 생성, 보류 판단, 발송 가드 | P0 |
@@ -198,19 +198,19 @@
 **전제(운영자 사전 준비)**: 연결 화면에 다음 절차를 단계별로 안내한다(자세한 내용은 10.1).
 
 1. 인스타그램 계정이 전문가 계정(비즈니스·크리에이터)이어야 한다.
-2. Meta for Developers에서 비즈니스 유형 앱을 만들고 Instagram을 연결한다.
-3. 앱에 권한 2개(`instagram_business_basic`, `instagram_business_manage_comments`)를 추가한다.
-4. 앱 대시보드에서 본인 계정의 토큰을 발급해 복사한다.
+2. Meta for Developers에서 Facebook 계정으로 로그인해 개발자 등록을 마치고, 사용 사례 "Manage messaging & content on Instagram"으로 앱을 만든 뒤 비즈니스 포트폴리오를 앱에 연결한다.
+3. 앱 대시보드의 "API setup with Unified login"에서 권한 2개(`instagram_basic`, `instagram_manage_comments`)가 포함된 구성을 선택한다.
+4. 같은 화면의 "Generate access tokens"에서 본인 계정을 Instagram Tester로 추가하고, 인스타그램 웹(설정 > 웹사이트 권한 > 앱 및 웹사이트 > 테스터 초대)에서 초대를 수락한 뒤 토큰을 발급해 복사한다(토큰은 한 번만 표시된다).
 5. 서비스의 연결 화면에 토큰을 붙여넣는다.
 
 **기능 명세**
 
-- **연결**: 토큰을 저장하면 즉시 자동 검사를 실행한다. 검사 단계는 ① 계정 정보 조회 ② 게시글 목록 조회 ③ 최근 게시글의 댓글 조회다. 모두 통과해야 '연결됨'이 된다.
-- **검사 결과**: 정상 / 권한 부족(필요한 권한 안내) / 토큰 무효·만료 / 계정 유형 미충족 / 일시 오류. 실패 사유와 해결 방법을 단계별로 표시한다.
-- **계정 정보 표시**: 아이디, 이름, 팔로워 수, 게시글 수, 연결 시각, 토큰 만료까지 남은 일수, 마지막 갱신 시각.
+- **연결**: 토큰을 저장하면 즉시 자동 검사를 실행한다. 검사 단계는 ① 계정 정보 조회 ② 게시글 목록 조회 ③ 최근 게시글의 댓글 조회다. 모두 통과해야 '연결됨'이 된다. ①은 토큰이 가리키는 인스타그램 계정을 찾은 뒤(연결된 계정 조회) 그 계정의 정보를 조회한다(2회 호출). 토큰이 여러 계정을 가리키면 첫 번째 계정을 쓴다.
+- **검사 결과**: 정상 / 권한 부족(필요한 권한 안내) / 토큰 무효·만료 / 계정 유형 미충족 / 계정 없음(토큰이 인스타그램 계정에 연결되지 않음) / 게시글 없음 / 계정 제한 / 일시 오류. 실패 사유와 해결 방법을 단계별로 표시한다.
+- **계정 정보 표시**: 아이디, 이름, 팔로워 수, 게시글 수, 연결 시각, 마지막 연결 확인 시각·결과, 호출 한도 사용량.
 - **토큰 보호**: 토큰 원문은 저장한 뒤 어떤 화면에도 다시 표시하지 않는다(마지막 4자리만 표시).
-- **토큰 자동 갱신**: 하루 2회 검사해 갱신 조건을 충족하면 갱신한다. 갱신 성공·실패와 사유를 기록한다. '지금 갱신' 버튼도 둔다(조건 미충족 시 이유를 안내).
-- **연결 상태**: 정상 / 만료 임박(7일 이내) / 갱신 실패 / 오류 / 연결 안 됨.
+- **연결 정기 확인**: 하루 2회 계정 정보를 조회해 토큰이 아직 유효한지 확인한다. 확인 성공·실패와 사유를 기록한다. '지금 확인' 버튼도 둔다. 토큰 자동 갱신은 하지 않는다 — 이 연결 방식에는 갱신 API가 없고 토큰 만료 여부는 앱 설정에 따른다(10.1).
+- **연결 상태**: 정상 / 확인 실패 / 오류 / 연결 안 됨.
 - **연결 교체·해제**: 새 토큰을 입력하면 기존 연결을 교체한다. 해제하면 토큰을 지우고 봇을 멈춘다. 이미 수집한 댓글·답글 이력은 유지한다.
 - **이상 시 자동 정지**: 연결이 끊기거나 토큰이 무효가 되면 봇을 멈추고 대시보드 최상단에 '무엇이 안 됐고 무엇을 하면 되는지'를 표시한다.
 - 실시간 알림(Webhook) 수신은 v1.0 범위가 아니다.
@@ -220,7 +220,9 @@
 - 토큰을 제출하면 검사 잡(Job)이 3단계(계정 정보 → 게시글 목록 → 최근 게시글 댓글)를 순서대로 호출하고, 연결 화면은 단계별 결과를 보여준다. 외부 API 호출은 잡 안에서만 한다.
 - 검사는 연결과 별도의 검사 기록(검사 중/통과/실패, 단계별 결과, 실패 사유)으로 남긴다. 검사에 쓴 토큰은 암호화해 두었다가 검사가 끝나면 지운다.
 - 3단계를 모두 통과한 토큰만 연결(1행)에 저장한다. 검사에 실패한 새 토큰은 기존 연결을 바꾸지 않는다(ACC-007).
-- 만료 시각은 갱신 응답의 `expires_in`으로 계산한다. 앱 대시보드에서 발급받은 토큰은 발급 시각을 알 수 없어 연결 시각 + 60일을 상한으로 추정하고, 첫 갱신 성공 뒤 정확한 값으로 바뀐다(14장 #6).
+- 토큰 만료 시각은 알 수 없어 저장하지 않는다. 만료가 설정된 토큰은 만료 시점에 연결 확인이 실패해 '오류'가 되고 재연결을 안내한다(14장 #2).
+- 전문가 계정은 응답으로 판정한다 — 이 연결 방식에는 계정 유형 필드가 없어, 계정 유형 오류(코드 10 + 계정 유형 안내 문구)를 '계정 유형 미충족'으로 구분한다. 3단계를 모두 통과한 계정은 전문가 계정이다(10.1.1).
+- 연결 정기 확인은 주기 작업(하루 2회)과 '지금 확인' 버튼이 같은 서비스를 쓴다. 토큰 무효·권한 부족·계정 제한이면 연결을 '오류'로 바꿔 봇을 멈추고(ACC-005·RPL-010), 일시 오류·한도 초과·응답 형태 오류면 '확인 실패'로 두고 다음 주기에 다시 시도한다. 연결 확인은 어떤 오류도 밖으로 내보내지 않는다(10.3).
 - 호출 한도 사용량은 응답 헤더의 사용 비율을 연결에 보관해 표시한다(10.1.1).
 
 **수용조건**
@@ -228,7 +230,7 @@
 - [ ] 연결 검사는 저장 직후 자동 실행되고 각 단계의 결과가 표시된다
 - [ ] 실패 시 사유와 해결 방법이 화면에 표시된다
 - [ ] 토큰 원문은 어느 화면·로그에도 노출되지 않는다
-- [ ] 갱신 실패·만료 임박 시 대시보드에 경고가 표시된다
+- [ ] 연결 확인에 실패하면 대시보드에 경고가 표시된다
 - [ ] 연결이 끊기면 봇이 멈추고 어떤 답글도 발송하지 않는다
 - [ ] 연결을 교체하거나 해제해도 수집된 이력은 보존된다
 
@@ -264,7 +266,7 @@
 
 - **방식**: 주기적으로 인스타그램에 확인한다(기본 1분 간격, 설정 가능). 실시간 수신은 쓰지 않는다(10.1).
 - **범위**: 대상 기간(기본 30일) 안에 게시된 게시글의 최상위 댓글과 그 대댓글. 스토리·라이브 영상은 제외한다.
-- **수집 항목**: 댓글 식별자, 작성자 아이디, 내용, 작성 시각, 좋아요 수, 숨김 여부, 상위 댓글(대댓글인 경우). 게시글은 캡션·링크·종류·게시 시각·댓글 수. 캡션은 Instagram 로그인 방식에서 조회가 보장되지 않는다(10.1.1, 14장 #4).
+- **수집 항목**: 댓글 식별자, 작성자 아이디, 내용, 작성 시각, 좋아요 수, 숨김 여부, 상위 댓글(대댓글인 경우). 게시글은 캡션·링크·종류·게시 시각·댓글 수. 캡션은 Unified Login에서 조회 가능 여부가 아직 확인되지 않았다(10.1.1, 14장 #5).
 - **신규 판정**: 이전에 없던 댓글만 신규로 처리한다. 이미 아는 댓글은 정보만 갱신한다.
 - **계속 동작**: 수집은 연결된 동안 봇이 꺼져 있어도 계속된다. 봇 켜짐은 답글 생성·발송만 제어한다.
 - **폭주 대응**: 한 번에 50건(조회 단위)을 넘는 신규 댓글이 있으면 최대 5페이지까지 이어서 조회한다. 그래도 남으면 다음 주기에 이어서 처리한다.
@@ -454,9 +456,9 @@
 
 ### 8.2 연결 상태
 
-연결 안 됨 / 정상 / 만료 임박(만료 7일 이내) / 갱신 실패 / 오류(토큰 무효·권한 부족·계정 유형 미충족).
+연결 안 됨 / 정상 / 확인 실패 / 오류(토큰 무효·권한 부족·계정 유형 미충족·계정 제한).
 
-판정(1단계 확정): 연결이 없으면 '연결 안 됨'. 연결이 있으면 우선순위는 오류 > 갱신 실패 > 만료 임박 > 정상이다. 토큰 무효·권한 부족·계정 유형 미충족 오류가 하나라도 있으면 '오류', 마지막 갱신 시도가 실패했으면 '갱신 실패', 만료까지 7일 이내면 '만료 임박', 그 외는 '정상'이다. '오류'와 토큰 만료는 봇을 멈춘다(ACC-005).
+판정(1단계 확정): 연결이 없으면 '연결 안 됨'. 연결이 있으면 우선순위는 오류 > 확인 실패 > 정상이다. 토큰 무효·권한 부족·계정 유형 미충족·계정 제한 오류가 하나라도 있으면 '오류', 마지막 연결 확인이 실패했으면 '확인 실패', 그 외는 '정상'이다. '오류'는 봇을 멈춘다(ACC-005). '확인 실패'는 일시 오류·한도 초과를 뜻하며 다음 확인에서 다시 시도한다.
 
 ### 8.3 수집 상태
 
@@ -525,9 +527,9 @@
 
 | 구역 | 내용 |
 |---|---|
-| 경고(최상단) | 조치 필요 항목만: 연결 끊김·갱신 실패·만료 임박, 계정 제한, 수집 정지, AI 키 미등록, 실패 누적. 원인과 해결 방법, 이동 버튼 포함 |
+| 경고(최상단) | 조치 필요 항목만: 연결 끊김·연결 확인 실패, 계정 제한, 수집 정지, AI 키 미등록, 실패 누적. 원인과 해결 방법, 이동 버튼 포함 |
 | 봇 상태 | 모드(자동/승인/꺼짐/자동 정지)와 전환 버튼, 마지막 수집 시각, 다음 수집까지 남은 시각 |
-| 연결 상태 | 계정 아이디, 토큰 만료까지 남은 일수, 마지막 갱신 시각, 인스타그램 호출 한도 사용량 |
+| 연결 상태 | 계정 아이디, 마지막 연결 확인 시각·결과, 인스타그램 호출 한도 사용량 |
 | 오늘 지표 카드 | 새 댓글, 발송 완료, 승인 대기, 보류, 실패. 클릭 시 댓글함 해당 필터로 이동 |
 | 오늘 달린 댓글 | 최신 10건: 작성자, 내용, 게시글, 시각, 처리 상태. '전체 보기'로 댓글함(오늘) 이동 |
 | 오늘 생성된 답글 | 최신 10건: 답글 문구, 상태, 원 댓글 요약. '전체 보기'로 댓글함 이동 |
@@ -554,8 +556,8 @@
 | 연결 절차 안내 | F2의 사전 준비 5단계. 공식 문서 링크 |
 | 토큰 등록 | 비밀번호 입력란 형태. 저장 시 자동 검사 실행 |
 | 검사 결과 | ① 계정 정보 ② 게시글 목록 ③ 댓글 조회의 단계별 성공·실패와 해결 방법 |
-| 계정 정보 | 아이디, 이름, 팔로워 수, 게시글 수, 토큰 마지막 4자리, 만료까지 남은 일수, 마지막 갱신 시각·결과 |
-| 봇 동작 | 지금 갱신, 연결 해제 |
+| 계정 정보 | 아이디, 이름, 팔로워 수, 게시글 수, 토큰 마지막 4자리, 마지막 연결 확인 시각·결과, 호출 한도 사용량 |
+| 봇 동작 | 지금 확인, 연결 해제 |
 | 말투 학습 | 학습 예시 수, 수집 범위, 말투 프로필, 마지막 학습 시각, 다시 학습 버튼 |
 
 ---
@@ -566,14 +568,14 @@
 
 ### 10.1 Instagram (Meta)
 
-- **연결 방식**: Instagram 로그인 방식(Instagram API with Instagram Login). Facebook 페이지 연결은 필요 없다. 요청 주소는 `graph.instagram.com`이다.
+- **연결 방식**: Instagram API with Unified Login(2026-12-10 확인). Meta 공식 가이드에 따라 새로 만드는 앱은 Instagram 로그인 방식(Instagram API with Instagram Login)을 설정할 수 없어 이 방식을 쓴다. Facebook 페이지 연결은 필요 없고, 앱은 비즈니스 포트폴리오가 소유해야 하며 App Dashboard는 Facebook 계정으로 로그인해 쓴다. 요청 주소는 `graph.facebook.com`이다.
 - **계정 조건**: 인스타그램 전문가 계정(비즈니스·크리에이터). 개인 계정은 공식 API를 쓸 수 없다.
-- **권한**: `instagram_business_basic`, `instagram_business_manage_comments`. 댓글 작성자 아이디는 댓글 관리 권한이 있어야 조회된다.
-- **심사**: 내가 소유·관리하는 계정만 서비스하는 경우 앱 심사(App Review)는 필요 없다. 소유하지 않은 계정까지 지원하려면 심사가 필요하다(1.4 범위 밖).
-- **토큰**: 앱 대시보드에서 발급하면 60일 유효한 장기 토큰이다. 갱신은 발급·갱신 후 24시간이 지나야 가능하며 갱신 시마다 60일로 연장된다. 60일간 갱신하지 않으면 만료되어 재발급해야 한다.
+- **권한**: `instagram_basic`, `instagram_manage_comments`. 댓글 작성자 아이디는 댓글 관리 권한이 있어야 조회된다.
+- **심사**: 내가 소유·관리하는 계정만 서비스하는 경우 앱 심사(App Review)는 필요 없다 — 앱 역할이 있는 계정은 표준 접근(Standard Access)만으로 쓸 수 있다. 소유하지 않은 계정까지 지원하려면 심사와 앱 공개(Live)가 필요하다(1.4 범위 밖).
+- **토큰**: 앱 대시보드에서 발급한다(Business Integration System User Access Token, 화면에 한 번만 표시된다). 갱신 API는 없고 만료 여부는 앱 설정에 따른다(기본은 만료 없음). 비즈니스 포트폴리오에서 앱 연결을 제거하거나 인스타그램 계정을 다른 포트폴리오로 옮기면 무효가 된다. 이 경우와 만료된 토큰은 다시 발급해 재연결해야 한다.
 - **사용 기능**:
   - 계정 정보 조회(아이디, 이름, 팔로워 수, 게시글 수)
-  - 게시글 목록 조회(최신순)와 게시글 정보(링크, 종류, 게시 시각, 댓글 수) — 캡션은 Instagram 로그인 방식에서 제한된다(10.1.1)
+  - 게시글 목록 조회(최신순)와 게시글 정보(링크, 종류, 게시 시각, 댓글 수) — 캡션은 Unified Login에서 조회 가능 여부가 아직 확인되지 않았다(10.1.1)
   - 게시글 댓글 조회 — 최상위 댓글만, 조회 1회당 최대 50건, 최신순, 시각 조건 걸기 불가. 대댓글은 댓글과 함께 조회
   - 대댓글 등록
   - 댓글 삭제 — 게시글 소유자는 자기 게시글의 댓글을 삭제할 수 있다
@@ -596,43 +598,46 @@
 | 일시 오류(시간 초과 등) | 재시도(상한 있음) |
 
 **출처(2026-12-10 확인)**
+- Migrate to the Instagram API with Unified Login — 새 앱은 Instagram 로그인 방식을 설정할 수 없음: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/migration-guide
+- Get started (Unified Login): https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started
+- Permissions (Unified Login): https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/permissions
+- Eligibility and troubleshooting (Unified Login): https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/eligibility-and-troubleshooting
+- Business onboarding (Unified Login): https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/business-onboarding
+- Facebook Login for Business — 토큰 종류·만료: https://developers.facebook.com/documentation/facebook-login/facebook-login-for-business
+- Register as a developer — Facebook 계정: https://developers.facebook.com/docs/development/register/
 - Comment Moderation: https://developers.facebook.com/documentation/instagram-platform/comment-moderation
-- Get started (Instagram Login): https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started
-- Business Login for Instagram: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login
-- App Review: https://developers.facebook.com/documentation/instagram-platform/app-review
-- Webhooks: https://developers.facebook.com/documentation/instagram-platform/webhooks/setup
-- Rate limits: https://developers.facebook.com/docs/graph-api/overview/rate-limiting/
-- Business Login(토큰 발급·갱신): https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login
-- Get started: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started
+- IG User — 필드 목록: https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user
 - IG Media: https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media
 - Comments(IG Media): https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-media/comments
 - IG Comment: https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-comment
 - Replies: https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-comment/replies
 - Error handling: https://developers.facebook.com/docs/graph-api/guides/error-handling/
+- Rate limits: https://developers.facebook.com/docs/graph-api/overview/rate-limiting/
 
-**10.1.1 구현 계약(2026-12-10 공식 문서 확정)**
+**10.1.1 구현 계약(2026-12-10 공식 문서 확정 — Instagram API with Unified Login)**
 
-- 요청 주소 `https://graph.instagram.com/{버전}/...`, 버전 `v27.0`(확인 시점 최신 — 분기 1회 재확인, 12.6). 토큰은 쿼리 매개변수 `access_token`으로 보낸다.
-- 권한 `instagram_business_basic`, `instagram_business_manage_comments`.
+- 요청 주소 `https://graph.facebook.com/{버전}/...`, 버전 `v27.0`(확인 시점 최신 — 분기 1회 재확인, 12.6). 토큰은 쿼리 매개변수 `access_token`으로 보낸다(URL 인코딩).
+- 권한 `instagram_basic`, `instagram_manage_comments`.
 
 | 기능 | 메서드·경로 | 주요 매개변수·응답 |
 |:---|:---|:---|
-| 계정 정보 | `GET /me` | `fields=id,user_id,username,name,account_type,followers_count,media_count` — `account_type`은 전문가 계정 판정에 쓴다 |
-| 게시글 목록 | `GET /{계정ID}/media` | `fields=id,media_type,media_url,permalink,timestamp,comments_count,alt_text`, `limit`, 시각 구간 `since`·`until`, 커서 `after`. 최신순, 최대 1만 건, 스토리 제외 |
+| 연결된 계정 목록 | `GET /me/assigned_instagram_accounts` | `fields=id,username` → `data[]`. `/me`는 인스타그램 계정이 아니라 시스템 사용자를 가리키므로 계정 식별자는 여기서 얻는다 |
+| 계정 정보 | `GET /{계정ID}` | `fields=id,username,name,followers_count,media_count`. 계정 유형 필드는 없다 — 판정은 아래 '계정 판정' |
+| 게시글 목록 | `GET /{계정ID}/media` | `fields=id,media_type,media_url,permalink,timestamp,comments_count,alt_text`, `limit`, 커서 `after`. 최신순, 최대 1만 건, 스토리 제외. 시각 구간 매개변수는 새 방식에서 확인 전이라 쓰지 않는다(2단계 F4에서 문서 확인 뒤 추가) |
 | 게시글 댓글 | `GET /{게시글ID}/comments` | `fields=id,text,username,from,timestamp,like_count,hidden,parent_id,replies{id,text,username,from,timestamp,like_count,hidden}`, `limit`(최대 50), 커서 `after`. 최신순 최상위 댓글만, 시각 조건 불가 |
 | 대댓글 등록 | `POST /{댓글ID}/replies` | `message` → 응답 `id`. 최상위 댓글에만 등록, 숨긴 댓글·라이브 영상은 불가 |
 | 댓글 삭제 | `DELETE /{댓글ID}` | 게시글 소유자만 가능 |
-| 장기 토큰 발급 | `GET /access_token` (버전 경로 없음) | `grant_type=ig_exchange_token`, `client_secret`, `access_token` → `access_token`, `token_type`, `expires_in` |
-| 장기 토큰 갱신 | `GET /refresh_access_token` (버전 경로 없음) | `grant_type=ig_refresh_token`, `access_token` → 같은 형식. 발급·갱신 후 24시간이 지났고 만료 전일 때만 가능 |
+| 토큰 발급·갱신 | — | API 없음. 토큰은 앱 대시보드에서 발급하고 만료 여부는 앱 설정에 따른다(기본 만료 없음). 만료 있는 토큰의 갱신(토큰 관리 API)은 지원하지 않는다 |
 
-- **제약**: `caption`·`media_product_type`은 공식 문서상 Facebook 로그인 전용이라 Instagram 로그인 방식에서는 조회를 보장할 수 없다(14장 #4, 17장 #11). 댓글 `username`·`from`은 댓글 관리 권한이 있어야 조회된다. 토큰 만료 시각을 조회하는 debug 엔드포인트는 문서에 없다.
+- **계정 판정**: `GET /me/assigned_instagram_accounts`가 계정을 돌려주지 않으면 '계정 없음'으로 실패한다(테스터 추가·초대 수락 뒤 재발급 안내). 계정 유형은 응답 코드 10에 "account type is not business or creator" 문구가 실려 올 때 '계정 유형 미충족'으로 구분하고, 같은 코드 10의 다른 문구는 '권한 부족'이다(실제 문구는 실연결에서 확인 — 14장 #3). 계정 제한(코드 368)은 연결 검사·연결 확인 모두에서 '오류'로 기록하고 봇을 멈춘다(RPL-010).
+- **제약**: `caption`·`media_product_type`은 Unified Login에서 조회 가능 여부가 확인되지 않았다(14장 #5, 17장 #11). 댓글 `username`·`from`은 댓글 관리 권한이 있어야 조회된다. 토큰 만료 시각은 알 수 없어 저장하지 않는다.
 - **호출 한도**: 24시간 동안 4,800 × 계정 콘텐츠 노출 수. 사용량은 응답 헤더 `X-Business-Use-Case-Usage`(JSON, `type: instagram` — `call_count`·`total_time`·`total_cputime`은 사용 비율, `estimated_time_to_regain_access`는 복구까지 남은 분)로 알 수 있다.
 - **오류 응답**: `error` 객체(`message`, `code`, `error_subcode`, `error_user_msg`, `is_transient`, `fbtrace_id`).
 
 | 분류 | 코드 | 대응 |
 |:---|:---|:---|
 | 토큰 무효·만료 | 190(하위 458·463·464·467·492), 102 | 봇 자동 정지, 재연결 안내(ACC-005) |
-| 권한 부족 | 10, 200번대, 3 | 필요한 권한 안내 |
+| 권한 부족 | 10, 200번대, 3 | 필요한 권한 안내. 코드 10에 계정 유형 문구가 실려 오면 '계정 유형 미충족'으로 구분한다(위 계정 판정) |
 | 호출 한도 초과 | 4, 17, 32, 613, 80002 | 수집 일시 정지, 복구 시각 뒤 재개(COL-004) |
 | 계정 제한 | 368 | 재시도 금지, 봇 자동 정지(RPL-010) |
 | 일시 오류 | 1, 2, `is_transient: true`, 시간 초과 | 재시도(상한 있음) |
@@ -695,7 +700,7 @@
 | 개체 | 목적 | 주요 항목 예시 |
 |---|---|---|
 | 운영자 | 대시보드 로그인 계정(1명) | 로그인 ID, 비밀번호(되돌릴 수 없는 형태로 저장), 마지막 로그인 |
-| 인스타그램 연결 | 연결된 계정과 토큰 | 계정 식별자, 아이디, 이름, 액세스 토큰(암호화), 발급·갱신·만료 시각, 연결 상태, 마지막 오류 |
+| 인스타그램 연결 | 연결된 계정과 토큰 | 계정 식별자, 아이디, 이름, 액세스 토큰(암호화), 발급(교체) 시각, 연결 상태, 마지막 오류, 마지막 연결 확인 결과 |
 | 봇 설정 | 운영 규칙과 말투 | 모드, 켜짐 여부, 수집 주기, 대상 기간, 유효 시간, 발송 상한, 최대 길이, 말투 가이드, 차단 사용자·키워드, AI 모델, 말투 프로필, 학습 시각 |
 | 게시글 | 수집 대상 게시글 | 인스타그램 게시글 ID, 캡션, 링크, 종류, 게시 시각, 댓글 수 |
 | 댓글 | 최상위 댓글과 대댓글 | 인스타그램 댓글 ID, 게시글, 상위 댓글, 작성자 아이디, 내용, 작성 시각, 좋아요 수, 숨김 여부, 작성자 구분(방문자/계정주인/봇), 제외 사유 |
@@ -732,11 +737,11 @@
 | `followers_count` · `media_count` | integer | 계정 정보 |
 | `access_token` | not null, 암호화 | 액세스 토큰(SEC-004) |
 | `token_last4` | not null | 화면 표시용 마지막 4자리 |
-| `token_issued_at` · `token_refreshed_at` · `token_expires_at` | issued·expires는 not null | 발급(교체)·갱신·만료 시각 |
-| `status` | not null | `active` / `expiring` / `refresh_failed` / `error` (8.2) |
+| `token_issued_at` | not null | 발급(교체) 시각 |
+| `status` | not null | `active` / `check_failed` / `error` (8.2) |
 | `connected_at` | not null | 연결 시각 |
 | `last_error_code` · `last_error_message` | | 마지막 오류 |
-| `last_refresh_state` · `last_refresh_attempted_at` · `last_refresh_error_code` · `last_refresh_error_message` | | 갱신 결과(`success` / `failed` / `skipped`) |
+| `last_check_state` · `last_check_attempted_at` · `last_check_error_code` · `last_check_error_message` | | 연결 확인 결과(`success` / `failed`) |
 | `api_usage_percent` · `api_usage_checked_at` | | 호출 한도 사용 비율 |
 
 **instagram_connection_checks — 연결 검사 기록(여러 건, 최근 건을 화면에 표시)**
@@ -870,7 +875,7 @@
 | 1 | AI 답글의 말투가 계정주인과 다름 | 계정 정체성 훼손, 운영자 신뢰 하락 | 과거 대댓글 학습(F3), 말투 가이드 우선, 승인 모드 권장, 무수정 승인률 추적(3.2) |
 | 2 | 사실 오답(가격·일정 약속 등) 공개 | 고객 불만, 손해 | 사실 질문은 보류(F5), 사실 단정 가드, 자동 모드 전 표본 검수 |
 | 3 | 인스타그램 계정 제한(스팸 판정) | 답글 발송 불가, 계정 위험 | 발송 간격·시간당 상한, 동일 문장 금지, 링크 금지, 제한 오류 시 자동 정지 |
-| 4 | 토큰 만료·폐기 | 봇 동작 중단 | 자동 갱신, 만료 임박 경고, 재연결 절차 안내 |
+| 4 | 토큰 만료·폐기 | 봇 동작 중단 | 하루 2회 연결 확인으로 조기 발견, 재연결 절차 안내 |
 | 5 | 호출 한도 초과 | 수집 지연·중단 | 변동 없는 게시글 조회 최소화, 한도 초과 시 정지·재개, 사용량 표시 |
 | 6 | 외부 API 사양 변경(버전·권한·한도) | 연결 실패, 기능 중단 | 검증 기준일 기록, 분기 점검, 연결 검사로 조기 발견 |
 | 7 | 개인 계정·비공식 우회 유혹 | 이용약관 위반, 계정 제한 | 지원 대상을 전문가 계정·공식 API로 명시(1.3, 1.4) |
@@ -881,12 +886,13 @@
 
 ### 작성 시점 미검증 사항 (실제 연결 시 확인 필요 — 16장)
 
-1. 앱 대시보드에서 발급한 토큰에 댓글 관리 권한이 포함되는지
-2. Instagram 로그인 방식에서 게시글 링크·댓글 수·댓글 작성자 아이디가 예시대로 조회되는지
-3. 앱 대시보드의 메뉴 명칭과 토큰 발급 절차(F2 안내의 정확성)
-4. Instagram 로그인 방식에서 게시글 캡션이 조회되는지 — 공식 문서상 `caption`·`media_product_type`은 Facebook 로그인 전용(10.1.1). 조회되지 않으면 답글 생성의 게시글 맥락을 어떻게 확보할지 정해야 한다(17장 #11)
-5. 숨기거나 삭제한 댓글에 대댓글 등록을 시도할 때 반환되는 오류 코드(F6 실패 분류)
-6. 토큰 만료 시각을 조회하는 수단(debug 엔드포인트) — 문서에 없다. 없으면 연결 시각 + 60일을 추정 상한으로 쓴다
+1. 앱을 소유한 비즈니스 포트폴리오와 인스타그램 계정의 비즈니스 포트폴리오가 같아도 토큰 발급·API 호출이 되는지
+2. 앱 대시보드에서 발급한 토큰의 만료 설정(기본 만료 없음인지) — 앱 설정 미리보기에서 확인. 만료가 있다면 만료 시 재연결로 충분한지 정한다
+3. 계정 유형 오류의 실제 문구(코드 10 + "account type is not business or creator")와 토큰이 계정을 포함하지 않을 때의 응답(10.1.1 계정 판정) — 판정 패턴은 넓게(`/account type/`) 잡았으니 실제 문구를 보고 조정한다
+4. 발급한 토큰에 댓글 관리 권한이 포함되는지, 게시글 링크·댓글 수·댓글 작성자 아이디가 예시대로 조회되는지
+5. Unified Login에서 게시글 캡션이 조회되는지 — 조회되면 답글 생성의 게시글 맥락으로 쓴다. 조회되지 않으면 캡션 없이 운영할지 정해야 한다(17장 #11)
+6. 숨기거나 삭제한 댓글에 대댓글 등록을 시도할 때 반환되는 오류 코드(F6 실패 분류)
+7. 앱 대시보드의 메뉴 명칭과 토큰 발급 절차(F2 안내의 정확성), 개발 모드로 장기 운영할 수 있는지(한도·제약)
 
 ---
 
@@ -896,7 +902,7 @@
 
 | 단계 | 범위 | 완료 기준 |
 |---|---|---|
-| 1 | 최초 설정·로그인(F1), 인스타그램 연결(F2) + 선행 계약(Instagram·Z.ai 클라이언트, 봇 설정 데이터 모델) | 실제 계정으로 연결 검사 3단계 통과, 토큰 자동 갱신 확인 |
+| 1 | 최초 설정·로그인(F1), 인스타그램 연결(F2) + 선행 계약(Instagram·Z.ai 클라이언트, 봇 설정 데이터 모델) | 실제 계정으로 연결 검사 3단계 통과, 연결 정기 확인 동작 확인 |
 | 2 | 말투 학습(F3), 댓글 수집(F4) | 과거 대댓글로 말투 프로필 생성, 새 댓글 1분 내외 수집 |
 | 3 | 답글 생성(F5), 발송(F6) | 가짜 응답으로 전체 흐름 검증, 실제 계정으로 1건 발송 |
 | 4 | 대시보드(F7), 댓글함(F8), 설정(F9) | 승인 모드로 며칠 운영하며 말투 확인 |
@@ -913,7 +919,8 @@
 ### 15.3 v1.2 — 후속 검토
 
 - 방문자 대댓글에 대한 답변 정책
-- 대시보드에서 AI 키 입력, 인앱 로그인으로 연결·재연결
+- 대시보드에서 AI 키 입력, 인앱 로그인으로 연결·재연결(Facebook Login for Business — 앱 비밀키·HTTPS 리디렉션 주소 필요)
+- 만료 있는 토큰 설정 지원(토큰 관리 API) — 실연결에서 만료 설정을 확인한 뒤 판단
 - 다중 계정, 댓글·답글 통계 리포트
 
 ---
@@ -922,11 +929,11 @@
 
 ### 연결·연동
 
-- [ ] 안내대로 Meta 앱 생성·권한 추가·토큰 발급을 진행할 수 있다
+- [ ] 안내대로 Meta 앱 생성·비즈니스 포트폴리오 연결·권한 확인·토큰 발급을 진행할 수 있다
 - [ ] 최초 연결 검사에서 계정 정보·게시글 목록·댓글 조회가 모두 통과한다
 - [ ] 테스트 게시글 1건으로 실제 대댓글 등록과 삭제가 된다
 - [ ] 게시글 링크·댓글 수·댓글 작성자 아이디가 조회된다(14장 미검증 사항)
-- [ ] 토큰 자동 갱신이 동작한다
+- [ ] 연결 정기 확인(하루 2회)이 동작한다
 
 ### 제품
 
@@ -968,7 +975,7 @@
 | 8 | 외부 알림 채널 | 운영 4주 후 | 보류·장애를 대시보드 밖(메일·메시지)으로 받을지 |
 | 9 | AI 기본 모델 | 운영 2주 후 | glm-5.3-flash의 말투 재현 품질. 부족하면 상위 모델(glm-5.3)과 비교 |
 | 10 | 학습 범위 기본값 | 운영 4주 후 | 최근 게시글 30개·참조 예시 12쌍이 말투 반영에 충분한지 |
-| 11 | 게시글 캡션 확보 | 1단계 실연결 검증 뒤, 2단계 설계 전 | Instagram 로그인 방식의 캡션 조회 가능 여부(14장 #4). 조회되지 않으면 캡션 없이 운영할지, Facebook 로그인 방식 전환을 검토할지 |
+| 11 | 게시글 캡션 확보 | 1단계 실연결 검증 뒤, 2단계 설계 전 | Unified Login에서의 캡션 조회 가능 여부(14장 #5). 조회되지 않으면 캡션 없이 운영할지 정할지 |
 
 ---
 
@@ -984,7 +991,8 @@
 | 대댓글 | 댓글에 달린 답글 |
 | 봇 답글 | 봇이 생성·발송한 대댓글. 운영자가 수정한 경우도 포함 |
 | 연결 | 인스타그램 계정의 토큰을 등록하고 검사를 통과한 상태 |
-| 토큰 | 인스타그램이 발급하는 연결용 열쇠. 만료 기간이 있어 갱신해야 한다 |
+| 토큰 | Meta가 발급하는 연결용 열쇠. 앱 대시보드에서 발급하며 만료 여부는 앱 설정에 따른다(기본 만료 없음). 갱신 API는 없다 |
+| 비즈니스 포트폴리오 | Meta 비즈니스 도구의 소유 단위. 앱과 인스타그램 전문가 계정이 여기에 속한다 |
 | 말투 학습 | 과거 계정주인 대댓글을 수집·정리해 답글 생성의 근거로 만드는 작업 |
 | 말투 프로필 | 말투 학습 결과 AI가 정리한 문체 설명 |
 | 말투 가이드 | 운영자가 직접 작성하는 문체 지침. 프로필보다 우선한다 |
@@ -1022,8 +1030,8 @@
 |:---|:---|:---|
 | ACC-001 | 연결할 수 있는 인스타그램 계정은 1개이며, 전문가 계정만 연결할 수 있다 | F2, 10.1 |
 | ACC-002 | 토큰을 저장하면 즉시 자동 검사를 실행하고, 3단계를 모두 통과해야 '연결됨'이 된다 | F2 |
-| ACC-003 | 토큰은 발급·갱신 후 24시간이 지나고 만료 전일 때 갱신할 수 있으며, 서비스는 하루 2회 검사해 자동 갱신한다 | F2, 10.1 |
-| ACC-004 | 토큰 만료까지 7일 이내이거나 갱신에 실패하면 대시보드에 경고를 표시한다 | F2, 9.2 |
+| ACC-003 | 서비스는 하루 2회 연결을 확인한다(계정 정보를 조회해 토큰이 아직 유효한지 점검). 토큰 자동 갱신은 하지 않는다 | F2, 10.1 |
+| ACC-004 | 연결 확인에 실패하면 대시보드에 경고를 표시한다 — 토큰 무효·권한 부족·계정 유형·계정 제한은 '오류', 일시 오류·한도 초과는 '확인 실패' | F2, 8.2, 9.2 |
 | ACC-005 | 연결이 끊기거나 토큰이 무효가 되면 봇을 멈추고 어떤 답글도 발송하지 않는다 | F2, 8.1 |
 | ACC-006 | 연결을 교체하거나 해제해도 이미 수집된 댓글·답글 이력은 보존된다 | F2, 12.1 |
 | ACC-007 | 3단계 검사를 통과하지 못한 새 토큰은 기존 연결을 대체하지 않는다 | F2, 10.1 |
