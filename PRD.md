@@ -2,8 +2,9 @@
 
 | 문서 정보 | 내용 |
 |---|---|
-| 문서 버전 | v0.1 (초안) |
+| 문서 버전 | v0.2 (1단계 구현 계약 반영) |
 | 작성일 | 2026-12-10 |
+| 수정일 | 2026-12-10 — AI 제공자를 Z.ai로 변경, 1단계(F1·F2·연동·설정 모델) 구현 계약 반영 |
 | 상태 | 초안 — 운영자 검토 대기 |
 | 용도 | 1인 개발·운영용 실행 스펙 |
 | 적용 범위 | v1.0 MVP 기능 명세 + 상태 모델 + 화면 명세 + 외부 연동 명세 + 데이터 모델(개념) + 비기능 요구사항 + 디자인 가이드 + 로드맵 |
@@ -57,7 +58,7 @@
 
 ### 2.3 외부 조건
 
-이 제품은 인스타그램 공식 API와 OpenAI API 위에서 동작한다. 두 서비스의 계정 조건·권한·한도가 제품 범위를 직접 좌우하므로 요구사항 수준에서 10장에 정리한다.
+이 제품은 인스타그램 공식 API와 Z.ai API 위에서 동작한다. 두 서비스의 계정 조건·권한·한도가 제품 범위를 직접 좌우하므로 요구사항 수준에서 10장에 정리한다.
 
 ---
 
@@ -175,6 +176,14 @@
 - AI API 키는 서버의 안전한 설정 경로에 등록한다. 대시보드에는 입력란을 두지 않고 등록 여부만 표시한다.
 - 모든 대시보드 화면은 로그인이 필요하다.
 
+**구현 방식(1단계 확정)**
+
+- 인증은 로그인 ID + 비밀번호(`has_secure_password`, bcrypt)와 세션 쿠키다. 로그인할 때 세션을 새로 발급한다.
+- 관리자는 데이터베이스 제약(운영자 표에 1행만 존재)으로 1명만 만들 수 있다 — 동시 요청으로도 2번째 계정이 생기지 않는다(SEC-002).
+- 로그인 시도 제한은 로그인 ID 기준 3분 10회다(SEC-003). 초과하면 429와 '잠시 후 다시 시도' 안내를 낸다.
+- 모든 대시보드 컨트롤러는 기본적으로 로그인을 요구하고(SEC-001), 최초 설정·로그인 화면만 예외다.
+- AI API 키는 Z.ai 일반 API 키를 서버 설정에 등록한다(10.2). 코딩 플랜 키는 쓸 수 없다.
+
 **수용조건**
 
 - [ ] 관리자 계정은 최초 1회만 생성할 수 있다
@@ -205,6 +214,14 @@
 - **연결 교체·해제**: 새 토큰을 입력하면 기존 연결을 교체한다. 해제하면 토큰을 지우고 봇을 멈춘다. 이미 수집한 댓글·답글 이력은 유지한다.
 - **이상 시 자동 정지**: 연결이 끊기거나 토큰이 무효가 되면 봇을 멈추고 대시보드 최상단에 '무엇이 안 됐고 무엇을 하면 되는지'를 표시한다.
 - 실시간 알림(Webhook) 수신은 v1.0 범위가 아니다.
+
+**구현 방식(1단계 확정)**
+
+- 토큰을 제출하면 검사 잡(Job)이 3단계(계정 정보 → 게시글 목록 → 최근 게시글 댓글)를 순서대로 호출하고, 연결 화면은 단계별 결과를 보여준다. 외부 API 호출은 잡 안에서만 한다.
+- 검사는 연결과 별도의 검사 기록(검사 중/통과/실패, 단계별 결과, 실패 사유)으로 남긴다. 검사에 쓴 토큰은 암호화해 두었다가 검사가 끝나면 지운다.
+- 3단계를 모두 통과한 토큰만 연결(1행)에 저장한다. 검사에 실패한 새 토큰은 기존 연결을 바꾸지 않는다(ACC-007).
+- 만료 시각은 갱신 응답의 `expires_in`으로 계산한다. 앱 대시보드에서 발급받은 토큰은 발급 시각을 알 수 없어 연결 시각 + 60일을 상한으로 추정하고, 첫 갱신 성공 뒤 정확한 값으로 바뀐다(14장 #6).
+- 호출 한도 사용량은 응답 헤더의 사용 비율을 연결에 보관해 표시한다(10.1.1).
 
 **수용조건**
 
@@ -247,7 +264,7 @@
 
 - **방식**: 주기적으로 인스타그램에 확인한다(기본 1분 간격, 설정 가능). 실시간 수신은 쓰지 않는다(10.1).
 - **범위**: 대상 기간(기본 30일) 안에 게시된 게시글의 최상위 댓글과 그 대댓글. 스토리·라이브 영상은 제외한다.
-- **수집 항목**: 댓글 식별자, 작성자 아이디, 내용, 작성 시각, 좋아요 수, 숨김 여부, 상위 댓글(대댓글인 경우). 게시글은 캡션·링크·종류·게시 시각·댓글 수.
+- **수집 항목**: 댓글 식별자, 작성자 아이디, 내용, 작성 시각, 좋아요 수, 숨김 여부, 상위 댓글(대댓글인 경우). 게시글은 캡션·링크·종류·게시 시각·댓글 수. 캡션은 Instagram 로그인 방식에서 조회가 보장되지 않는다(10.1.1, 14장 #4).
 - **신규 판정**: 이전에 없던 댓글만 신규로 처리한다. 이미 아는 댓글은 정보만 갱신한다.
 - **계속 동작**: 수집은 연결된 동안 봇이 꺼져 있어도 계속된다. 봇 켜짐은 답글 생성·발송만 제어한다.
 - **폭주 대응**: 한 번에 50건(조회 단위)을 넘는 신규 댓글이 있으면 최대 5페이지까지 이어서 조회한다. 그래도 남으면 다음 주기에 이어서 처리한다.
@@ -277,7 +294,7 @@
 
 **기능 명세**
 
-- **생성 입력**: 게시글 캡션, 방문자 댓글, 그 댓글의 기존 대댓글(맥락), 말투 프로필, 말투 가이드, 참조 예시 12쌍.
+- **생성 입력**: 게시글 캡션, 방문자 댓글, 그 댓글의 기존 대댓글(맥락), 말투 프로필, 말투 가이드, 참조 예시 12쌍. 캡션은 조회되면 쓰고 없으면 생략한다(10.1.1, 17장 #11).
 - **생성 출력**: 답글 문구 또는 '답하지 않음(보류)'과 그 사유. 댓글 1개에 답글 1개다.
 - **보류 기준(답하지 않아야 하는 경우)**:
   1. 게시글만으로는 답할 수 없는 사실 질문(가격·일정·재고·위치·정책 등)
@@ -406,9 +423,15 @@
 | 말투 가이드 | 없음 | 최대 2,000자 |
 | 차단 사용자 | 없음 | 아이디 목록 |
 | 차단 키워드 | 없음 | 키워드 목록 |
-| AI 모델 | gpt-6-luna | 모델명 |
+| AI 모델 | glm-5.3-flash | glm-5.3-flash / glm-5.3 / glm-5.4 (10.2) |
 
 - **봇 켜기 조건**: 연결 상태가 정상이고, AI 키가 등록되어 있고, 학습 예시 또는 말투 가이드가 있어야 한다. 충족하지 않으면 이유와 함께 켤 수 없다.
+
+**구현 방식(1단계 확정)**
+
+- 설정은 1행 데이터 모델이다(11.1). 각 항목의 기본값·범위를 모델 검증으로 지키고, 범위 밖 값은 저장하지 않는다.
+- 차단 사용자·키워드는 목록 값으로 저장한다.
+- 봇 켜기 조건(RPL-014) 검사는 설정 화면 단계(4단계)에서 서비스로 구현한다. 그 전까지 봇을 켜는 경로는 두지 않는다.
 
 **수용조건**
 
@@ -432,6 +455,8 @@
 ### 8.2 연결 상태
 
 연결 안 됨 / 정상 / 만료 임박(만료 7일 이내) / 갱신 실패 / 오류(토큰 무효·권한 부족·계정 유형 미충족).
+
+판정(1단계 확정): 연결이 없으면 '연결 안 됨'. 연결이 있으면 우선순위는 오류 > 갱신 실패 > 만료 임박 > 정상이다. 토큰 무효·권한 부족·계정 유형 미충족 오류가 하나라도 있으면 '오류', 마지막 갱신 시도가 실패했으면 '갱신 실패', 만료까지 7일 이내면 '만료 임박', 그 외는 '정상'이다. '오류'와 토큰 만료는 봇을 멈춘다(ACC-005).
 
 ### 8.3 수집 상태
 
@@ -537,7 +562,7 @@
 
 ## 10. 외부 서비스 연동 명세
 
-> 댓글 수집·발송은 **인스타그램(Meta)**, 답글 생성은 **OpenAI**를 사용한다. 아래는 제품 요구사항 수준이며, 세부 API 스펙·오류 코드 매핑·API 버전은 구현 단계에서 각 공식 문서로 확정한다.
+> 댓글 수집·발송은 **인스타그램(Meta)**, 답글 생성은 **Z.ai**를 사용한다. 아래는 제품 요구사항 수준이며, 세부 API 스펙·오류 코드 매핑·API 버전은 구현 단계에서 각 공식 문서로 확정한다.
 
 ### 10.1 Instagram (Meta)
 
@@ -548,7 +573,7 @@
 - **토큰**: 앱 대시보드에서 발급하면 60일 유효한 장기 토큰이다. 갱신은 발급·갱신 후 24시간이 지나야 가능하며 갱신 시마다 60일로 연장된다. 60일간 갱신하지 않으면 만료되어 재발급해야 한다.
 - **사용 기능**:
   - 계정 정보 조회(아이디, 이름, 팔로워 수, 게시글 수)
-  - 게시글 목록 조회(최신순)와 게시글 정보(캡션, 링크, 종류, 게시 시각, 댓글 수)
+  - 게시글 목록 조회(최신순)와 게시글 정보(링크, 종류, 게시 시각, 댓글 수) — 캡션은 Instagram 로그인 방식에서 제한된다(10.1.1)
   - 게시글 댓글 조회 — 최상위 댓글만, 조회 1회당 최대 50건, 최신순, 시각 조건 걸기 불가. 대댓글은 댓글과 함께 조회
   - 대댓글 등록
   - 댓글 삭제 — 게시글 소유자는 자기 게시글의 댓글을 삭제할 수 있다
@@ -577,22 +602,75 @@
 - App Review: https://developers.facebook.com/documentation/instagram-platform/app-review
 - Webhooks: https://developers.facebook.com/documentation/instagram-platform/webhooks/setup
 - Rate limits: https://developers.facebook.com/docs/graph-api/overview/rate-limiting/
+- Business Login(토큰 발급·갱신): https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login
+- Get started: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started
+- IG Media: https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media
+- Comments(IG Media): https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-media/comments
+- IG Comment: https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-comment
+- Replies: https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-comment/replies
+- Error handling: https://developers.facebook.com/docs/graph-api/guides/error-handling/
 
-### 10.2 OpenAI
+**10.1.1 구현 계약(2026-12-10 공식 문서 확정)**
 
-- **사용 API**: Responses API(`POST https://api.openai.com/v1/responses`). API 키 기반 인증.
-- **기본 모델**: `gpt-6-luna`. 2026-12-10 기준 "대량 작업용 최고 효율 모델"로 분류되며 구조화 출력을 지원한다(입력 100만 토큰당 $0.10, 출력 $0.50). 설정에서 변경할 수 있다.
+- 요청 주소 `https://graph.instagram.com/{버전}/...`, 버전 `v27.0`(확인 시점 최신 — 분기 1회 재확인, 12.6). 토큰은 쿼리 매개변수 `access_token`으로 보낸다.
+- 권한 `instagram_business_basic`, `instagram_business_manage_comments`.
+
+| 기능 | 메서드·경로 | 주요 매개변수·응답 |
+|:---|:---|:---|
+| 계정 정보 | `GET /me` | `fields=id,user_id,username,name,account_type,followers_count,media_count` — `account_type`은 전문가 계정 판정에 쓴다 |
+| 게시글 목록 | `GET /{계정ID}/media` | `fields=id,media_type,media_url,permalink,timestamp,comments_count,alt_text`, `limit`, 시각 구간 `since`·`until`, 커서 `after`. 최신순, 최대 1만 건, 스토리 제외 |
+| 게시글 댓글 | `GET /{게시글ID}/comments` | `fields=id,text,username,from,timestamp,like_count,hidden,parent_id,replies{id,text,username,from,timestamp,like_count,hidden}`, `limit`(최대 50), 커서 `after`. 최신순 최상위 댓글만, 시각 조건 불가 |
+| 대댓글 등록 | `POST /{댓글ID}/replies` | `message` → 응답 `id`. 최상위 댓글에만 등록, 숨긴 댓글·라이브 영상은 불가 |
+| 댓글 삭제 | `DELETE /{댓글ID}` | 게시글 소유자만 가능 |
+| 장기 토큰 발급 | `GET /access_token` (버전 경로 없음) | `grant_type=ig_exchange_token`, `client_secret`, `access_token` → `access_token`, `token_type`, `expires_in` |
+| 장기 토큰 갱신 | `GET /refresh_access_token` (버전 경로 없음) | `grant_type=ig_refresh_token`, `access_token` → 같은 형식. 발급·갱신 후 24시간이 지났고 만료 전일 때만 가능 |
+
+- **제약**: `caption`·`media_product_type`은 공식 문서상 Facebook 로그인 전용이라 Instagram 로그인 방식에서는 조회를 보장할 수 없다(14장 #4, 17장 #11). 댓글 `username`·`from`은 댓글 관리 권한이 있어야 조회된다. 토큰 만료 시각을 조회하는 debug 엔드포인트는 문서에 없다.
+- **호출 한도**: 24시간 동안 4,800 × 계정 콘텐츠 노출 수. 사용량은 응답 헤더 `X-Business-Use-Case-Usage`(JSON, `type: instagram` — `call_count`·`total_time`·`total_cputime`은 사용 비율, `estimated_time_to_regain_access`는 복구까지 남은 분)로 알 수 있다.
+- **오류 응답**: `error` 객체(`message`, `code`, `error_subcode`, `error_user_msg`, `is_transient`, `fbtrace_id`).
+
+| 분류 | 코드 | 대응 |
+|:---|:---|:---|
+| 토큰 무효·만료 | 190(하위 458·463·464·467·492), 102 | 봇 자동 정지, 재연결 안내(ACC-005) |
+| 권한 부족 | 10, 200번대, 3 | 필요한 권한 안내 |
+| 호출 한도 초과 | 4, 17, 32, 613, 80002 | 수집 일시 정지, 복구 시각 뒤 재개(COL-004) |
+| 계정 제한 | 368 | 재시도 금지, 봇 자동 정지(RPL-010) |
+| 일시 오류 | 1, 2, `is_transient: true`, 시간 초과 | 재시도(상한 있음) |
+| 그 외 | — | '알 수 없음'으로 실패 처리, 코드·하위 코드를 기록 |
+
+### 10.2 Z.ai
+
+- **사용 API**: Chat Completions(`POST https://api.z.ai/api/paas/v4/chat/completions`). API 키 기반 인증(`Authorization: Bearer`).
+- **기본 모델**: `glm-5.3-flash`. 2026-12-10 기준 입력 100만 토큰당 $0.15, 출력 $0.50이고 JSON 모드를 지원한다. 설정에서 변경할 수 있다(허용 목록 `glm-5.3-flash` · `glm-5.3` · `glm-5.4` — JSON 모드가 문서화된 모델).
 - **입력**: 지시문(역할·말투 규칙·보류 기준·제한) + 참조 예시 + 게시글 맥락과 방문자 댓글.
-- **출력**: 답글 문구 또는 보류 사유. 정해진 형식(JSON)으로 응답하도록 강제한다.
-- **응답 처리 주의**: 응답에는 추론·도구 항목이 섞일 수 있어 첫 항목을 답글로 가정하지 않는다. 거부(refusal)와 불완전(incomplete) 상태를 구분해 실패로 처리한다.
-- **비용**: 회당 약 0.3~0.5원(요청 2천 토큰 가정, 환율 변동 있음).
-- **키 관리**: 키는 서버 설정에 등록하고 화면·로그에 노출하지 않는다.
+- **출력**: 답글 문구 또는 보류 사유. `response_format: {"type": "json_object"}`(JSON 모드)으로 요청하고 JSON 구조는 시스템 메시지에 명시한다. 스키마를 강제하는 방식이 아니므로 애플리케이션이 응답을 파싱·검증하고 맞지 않으면 실패로 처리한다.
+- **응답 처리 주의**: 답변은 `choices[0].message.content`만 쓰고 사고 내용(`reasoning_content`)은 쓰지 않는다. `finish_reason`이 `stop`이어야 성공이고, `sensitive`(민감 내용으로 차단)와 `length`(불완전)을 구분해 실패로 처리한다.
+- **사고(thinking)**: `glm-5.3-flash`는 사고를 끌 수 없어 사고 토큰이 출력에 포함된다. 지연·비용 상한을 위해 `max_tokens`를 지정한다.
+- **비용**: 회당 대략 0.6~1.1원(입력 2천 토큰, 출력·사고 300~1천 토큰, 환율 1,450원/$ 가정 — 운영 중 실측).
+- **키 관리**: Z.ai 일반 API 키(사용량 과금)를 서버 설정에 등록하고 화면·로그에 노출하지 않는다. 코딩 플랜 키는 공식 지원 도구에서만 쓸 수 있고 플랜 밖 API 호출은 불가하다. 요청의 `user_id`는 보내지 않는다(SEC-005).
 - **장애 격리**: AI 오류 시 댓글 수집은 계속하고 생성만 재시도(상한)한다.
 
+**오류 분류**
+
+| 분류 | 코드 | 대응 |
+|:---|:---|:---|
+| 인증 실패 | 1000, 1001, 1003 | 재시도 없이 실패, 대시보드에 안내 |
+| 잔액 부족 | 1113 | 재시도 없이 실패, 대시보드에 안내 |
+| 민감 내용 | 1301, `finish_reason: sensitive` | 재시도 없이 실패(사유: AI가 응답하지 않음) |
+| 잘못된 요청 | 1210~1215, 1261, 1211 | 재시도 없이 실패 |
+| 한도·과부하 | 1302, 1305, 1308 | 재시도 1회(GEN-010) |
+| 일시 오류 | 500, 1200, 1230, 1234 | 재시도 1회(GEN-010) |
+| 그 외(사용량·플랜 한도 1308~1321, 권한 없음 1220, API 없음 1221·1222, 2차 인증 1005 등) | | 재시도 없이 실패 |
+
+응답 형식(2026-12-10 공식 문서 확인): `{"error": {"code": "1214", "message": "…"}}` — `code`는 **문자열**이므로 분류 시 문자열로 비교한다. 500번 오류 중 `code` 없이 `Internal Error`만 오는 경우는 일시 오류로 분류한다.
+
 **출처(2026-12-10 확인)**
-- Text generation(Responses API): https://developers.openai.com/api/docs/guides/text
-- Structured Outputs: https://developers.openai.com/api/docs/guides/structured-outputs
-- gpt-6-luna: https://developers.openai.com/api/docs/models/gpt-6-luna
+- Chat Completion API: https://docs.z.ai/api-reference/llm/chat-completion
+- Structured Output: https://docs.z.ai/guides/capabilities/struct-output
+- Pricing: https://docs.z.ai/guides/overview/pricing
+- Error Codes: https://docs.z.ai/api-reference/api-code
+- Coding Plan FAQ: https://docs.z.ai/devpack/faq
+- GLM-5.3-Flash: https://docs.z.ai/guides/vlm/glm-5.3-flash
 
 ### 10.3 연동 공통 요구사항
 
@@ -601,6 +679,12 @@
 - 외부 장애 시 '무엇이 안 되고, 언제까지 예상되고, 운영자가 지금 뭘 하면 되는지'를 안내한다.
 - 외부 사양(버전·권한·한도)은 검증 기준일을 기록하고 정기적으로 다시 확인한다(12.6).
 - 외부 연동은 실제 호출 없이도 검증할 수 있어야 한다(12.6).
+
+**재시도와 검증 수단(1단계 확정)**
+
+- 외부 API 클라이언트는 스스로 재시도하지 않는다. 재시도는 호출하는 잡의 `retry_on`이 도메인 규칙(COL-004·GEN-010·GEN-012·RPL-009)에 따라 상한 있게 수행한다.
+- 재시도 대상이 아닌 오류(인증·권한·잔액 부족·민감 내용·잘못된 요청·계정 제한)는 오류 클래스로 구분해 즉시 실패시킨다(10.1.1·10.2 오류 분류).
+- 테스트와 하네스 검증은 `webmock`으로 외부 호출을 차단하고 가짜 응답으로만 대체한다(12.6).
 
 ---
 
@@ -625,6 +709,64 @@
 - 학습에는 계정주인이 작성한 대댓글만 쓴다.
 - 댓글 작성 시각은 인스타그램이 알려준 원본 시각을 보존하고, 화면에는 한국 시간으로 표시한다.
 - 설정을 바꿔도 이미 생성·발송된 답글은 바뀌지 않는다.
+
+### 11.1 확정된 저장 구조 (1단계, 2026-12-10)
+
+게시글·댓글·답글·학습 예시는 해당 단계에서 확정한다. 시각은 UTC로 저장하고 화면은 한국 시간으로 표시한다.
+
+**operators — 운영자(1행)**
+
+| 컬럼 | 제약 | 내용 |
+|:---|:---|:---|
+| `login_id` | not null, unique | 로그인 ID |
+| `password_digest` | not null | 비밀번호 해시 |
+| `last_logged_in_at` | | 마지막 로그인 시각 |
+| `singleton_key` | not null, default 0, unique | 1행만 존재(SEC-002) |
+
+**instagram_connections — 인스타그램 연결(1행)**
+
+| 컬럼 | 제약 | 내용 |
+|:---|:---|:---|
+| `singleton_key` | not null, default 0, unique | 계정 1개만 연결(ACC-001) |
+| `instagram_account_id` · `username` · `name` | not null(아이디·username), 아이디는 unique | 계정 정보 |
+| `followers_count` · `media_count` | integer | 계정 정보 |
+| `access_token` | not null, 암호화 | 액세스 토큰(SEC-004) |
+| `token_last4` | not null | 화면 표시용 마지막 4자리 |
+| `token_issued_at` · `token_refreshed_at` · `token_expires_at` | issued·expires는 not null | 발급(교체)·갱신·만료 시각 |
+| `status` | not null | `active` / `expiring` / `refresh_failed` / `error` (8.2) |
+| `connected_at` | not null | 연결 시각 |
+| `last_error_code` · `last_error_message` | | 마지막 오류 |
+| `last_refresh_state` · `last_refresh_attempted_at` · `last_refresh_error_code` · `last_refresh_error_message` | | 갱신 결과(`success` / `failed` / `skipped`) |
+| `api_usage_percent` · `api_usage_checked_at` | | 호출 한도 사용 비율 |
+
+**instagram_connection_checks — 연결 검사 기록(여러 건, 최근 건을 화면에 표시)**
+
+| 컬럼 | 제약 | 내용 |
+|:---|:---|:---|
+| `instagram_connection_id` | nullable, index | 통과했을 때 연결된 행 |
+| `state` | not null | `running` / `passed` / `failed` |
+| `token_last4` | not null | 검사한 토큰의 마지막 4자리 |
+| `access_token` | 암호화, nullable | 검사용 토큰 — 검사가 끝나면 비운다 |
+| `step_account` · `step_media` · `step_comments` | not null | 단계별 결과(`pending` 실행 전 / `passed` / `failed` / `skipped`) |
+| `failed_step` · `error_code` · `error_message` | | 실패 단계와 사유 |
+| `started_at` · `finished_at` | | 검사 시각 |
+
+**bot_settings — 봇 설정(1행)**
+
+| 컬럼 | 제약 | 내용 |
+|:---|:---|:---|
+| `singleton_key` | not null, default 0, unique | 1행 |
+| `enabled` | not null, default false | 봇 켜짐 |
+| `mode` | not null, default `auto` | `auto` / `approval` |
+| `collection_interval_minutes` | 1~15, 기본 1 | 수집 주기 |
+| `target_post_days` | 7~90, 기본 30 | 답변 대상 게시글 기간 |
+| `reply_validity_hours` | 1~72, 기본 24 | 답변 유효 시간 |
+| `hourly_send_limit` | 1~100, 기본 20 | 시간당 발송 상한 |
+| `reply_max_length` | 50~1,000, 기본 500 | 답글 최대 길이 |
+| `tone_guide` | 최대 2,000자 | 말투 가이드 |
+| `blocked_usernames` · `blocked_keywords` | JSON 배열 문자열 | 차단 사용자·키워드 |
+| `ai_model` | not null, 기본 `glm-5.3-flash` | 허용 목록 내(10.2) |
+| `tone_profile` · `learned_at` | | 말투 프로필, 학습 시각 |
 
 ---
 
@@ -742,6 +884,9 @@
 1. 앱 대시보드에서 발급한 토큰에 댓글 관리 권한이 포함되는지
 2. Instagram 로그인 방식에서 게시글 링크·댓글 수·댓글 작성자 아이디가 예시대로 조회되는지
 3. 앱 대시보드의 메뉴 명칭과 토큰 발급 절차(F2 안내의 정확성)
+4. Instagram 로그인 방식에서 게시글 캡션이 조회되는지 — 공식 문서상 `caption`·`media_product_type`은 Facebook 로그인 전용(10.1.1). 조회되지 않으면 답글 생성의 게시글 맥락을 어떻게 확보할지 정해야 한다(17장 #11)
+5. 숨기거나 삭제한 댓글에 대댓글 등록을 시도할 때 반환되는 오류 코드(F6 실패 분류)
+6. 토큰 만료 시각을 조회하는 수단(debug 엔드포인트) — 문서에 없다. 없으면 연결 시각 + 60일을 추정 상한으로 쓴다
 
 ---
 
@@ -751,7 +896,7 @@
 
 | 단계 | 범위 | 완료 기준 |
 |---|---|---|
-| 1 | 최초 설정·로그인(F1), 인스타그램 연결(F2) | 실제 계정으로 연결 검사 3단계 통과, 토큰 자동 갱신 확인 |
+| 1 | 최초 설정·로그인(F1), 인스타그램 연결(F2) + 선행 계약(Instagram·Z.ai 클라이언트, 봇 설정 데이터 모델) | 실제 계정으로 연결 검사 3단계 통과, 토큰 자동 갱신 확인 |
 | 2 | 말투 학습(F3), 댓글 수집(F4) | 과거 대댓글로 말투 프로필 생성, 새 댓글 1분 내외 수집 |
 | 3 | 답글 생성(F5), 발송(F6) | 가짜 응답으로 전체 흐름 검증, 실제 계정으로 1건 발송 |
 | 4 | 대시보드(F7), 댓글함(F8), 설정(F9) | 승인 모드로 며칠 운영하며 말투 확인 |
@@ -821,8 +966,9 @@
 | 6 | 방문자 대댓글 답변 정책 | v1.2 검토 | 최상위 댓글에만 답할 수 있는 구조에서 운영자가 원하는 처리 방식 |
 | 7 | 발송 간격·상한 기본값 | 운영 중 | 기본값(10~40초, 시간당 20건)이 계정 제한 없이 안전한지 실측 |
 | 8 | 외부 알림 채널 | 운영 4주 후 | 보류·장애를 대시보드 밖(메일·메시지)으로 받을지 |
-| 9 | AI 기본 모델 | 운영 2주 후 | gpt-6-luna의 말투 재현 품질. 부족하면 상위 모델과 비교 |
+| 9 | AI 기본 모델 | 운영 2주 후 | glm-5.3-flash의 말투 재현 품질. 부족하면 상위 모델(glm-5.3)과 비교 |
 | 10 | 학습 범위 기본값 | 운영 4주 후 | 최근 게시글 30개·참조 예시 12쌍이 말투 반영에 충분한지 |
+| 11 | 게시글 캡션 확보 | 1단계 실연결 검증 뒤, 2단계 설계 전 | Instagram 로그인 방식의 캡션 조회 가능 여부(14장 #4). 조회되지 않으면 캡션 없이 운영할지, Facebook 로그인 방식 전환을 검토할지 |
 
 ---
 
@@ -868,7 +1014,7 @@
 | SEC-003 | 로그인 시도에는 횟수 제한을 둔다(3분간 10회) | F1 |
 | SEC-004 | 인스타그램 액세스 토큰과 AI API 키 원문은 화면·로그에 노출하지 않으며, 저장 시 암호화한다 | F2, 12.1 |
 | SEC-005 | AI 요청에는 방문자의 아이디를 포함하지 않는다(댓글 내용·게시글 맥락·계정주인 대댓글 예시만 전송) | 12.1 |
-| SEC-006 | 외부 연동은 인스타그램·OpenAI 공식 API만 사용한다 | 1.3, 10장 |
+| SEC-006 | 외부 연동은 인스타그램·Z.ai 공식 API만 사용한다 | 1.3, 10장 |
 
 ### 19.2 연결 (ACC)
 
@@ -880,6 +1026,7 @@
 | ACC-004 | 토큰 만료까지 7일 이내이거나 갱신에 실패하면 대시보드에 경고를 표시한다 | F2, 9.2 |
 | ACC-005 | 연결이 끊기거나 토큰이 무효가 되면 봇을 멈추고 어떤 답글도 발송하지 않는다 | F2, 8.1 |
 | ACC-006 | 연결을 교체하거나 해제해도 이미 수집된 댓글·답글 이력은 보존된다 | F2, 12.1 |
+| ACC-007 | 3단계 검사를 통과하지 못한 새 토큰은 기존 연결을 대체하지 않는다 | F2, 10.1 |
 
 ### 19.3 말투 학습 (LRN)
 
@@ -919,6 +1066,7 @@
 | GEN-009 | 가드에 걸린 답글은 1회만 다시 생성하고, 그래도 걸리면 '보류'로 처리한다 | F5 |
 | GEN-010 | AI 호출에 실패하면 1회만 재시도하고, 그래도 실패하면 '생성 실패'로 표시한다 | F5 |
 | GEN-011 | 댓글 1개에 대해 활성(대기·발송 중·게시 중) 상태의 봇 답글은 1개만 존재한다 | F5, 11장 |
+| GEN-012 | AI 호출 재시도(GEN-010)는 일시 오류·한도·과부하에만 적용하고, 인증 실패·잔액 부족·민감 내용 차단·잘못된 요청은 재시도하지 않는다 | 10.2, 10.3 |
 
 ### 19.6 발송·개입 (RPL)
 

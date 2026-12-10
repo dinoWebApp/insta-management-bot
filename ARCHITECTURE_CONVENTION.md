@@ -1,7 +1,7 @@
 # Architecture Convention — Ruby on Rails 풀스택 아키텍처 구성 규약
 
-**버전**: 1.1.0
-**최종 수정일**: 2026-10-14
+**버전**: 1.2.0
+**최종 수정일**: 2026-12-10
 **문서 기준**: https://guides.rubyonrails.org/ 공식 문서 (Rails 8.1)
 
 ---
@@ -1180,7 +1180,7 @@ PublishNotifyJob.set(wait: 10.minutes, queue: :low).perform_later(post.id)
 
 **운영 토폴로지 규칙 (Solid 기본 유지 시):**
 
-1. **웹(Puma)과 잡(`bin/jobs`)은 별도 프로세스로 운영한다** — Kamal의 `config/deploy.yml`에 포함된 `job:` 서비스(`cmd: bin/jobs`)를 제거/수정하지 않는다. 잡을 웹 프로세스에 인라인으로 넣는 구성(puma 플러그인)은 예외 승인 시에만
+1. **잡은 Rails 기본값대로 웹 서버(Puma) 프로세스 안에서 운영한다** — `config/deploy.yml`의 `SOLID_QUEUE_IN_PUMA: true`와 `config/puma.rb`의 `plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]`를 유지하고, 별도 `job:` role(`cmd: bin/jobs`)은 Rails가 생성한 주석 상태를 유지한다. Puma 부팅 뒤에 Solid Queue 감독자가 자식 프로세스로 뜨고 Puma가 멈추거나 재시작하면 잡도 함께 멈춘다. 그러므로 **잡은 실행 중에 중단되어도 안전해야 한다 — 멱등 설계와 재시도 상한(§11.2)을 지킨다.** 서버를 여러 대로 늘릴 때는 Rails 생성 파일의 안내대로 잡 처리를 전용 머신(`job:` role + `bin/jobs`)으로 분리한다
 2. Solid 3종의 **전용 자식 DB 구성(cache/queue/cable)을 유지**한다 — 앱 DB에 테이블을 합치는 변경 금지. `bin/rails db:prepare`가 전부 준비한다
 3. Solid Cable은 웹 프로세스 내 폴링 동작이 기본이다 — 별도 프로세스/어댑터 교체는 실시간 규모가 문제될 때만
 4. 캐시 키는 `{도메인}/{식별자}` 컨벤션(`posts/123/toc`)으로, `expires_in`을 명시한다. 캐시 무효화는 모델 콜백이 아니라 **명시적 갱신 지점(Service)**에서 수행한다
@@ -1240,7 +1240,7 @@ Puma는 멀티스레드로 동작한다:
 ```
 사용자 → https <도메인> → Cloudflare(SSL 종단) ─터널→ cloudflared(서버, 호스트 네트워크)
   → http localhost:<포트> → kamal-proxy(127.0.0.1:<포트> 바인딩·무중단 전환)
-  → <service>-web(Puma) / <service>-job(Solid Queue — 별도 role)
+  → <service>-web(Puma + Solid Queue 감독자 — 웹 프로세스 안에서 잡 처리, Rails 기본값)
   공유 레지스트리(registry:3, Tailscale 인터페이스에만 바인딩)
 ```
 
@@ -1250,10 +1250,7 @@ Puma는 멀티스레드로 동작한다:
 servers:
   web:
     - <Tailscale IP>
-  job:                        # §11.3 — 웹과 잡 분리
-    hosts:
-      - <Tailscale IP>
-    cmd: bin/jobs
+  # job: role은 두지 않는다 — 잡은 웹 프로세스 안에서 처리(§11.3)
 
 ssh:
   user: <서버 사용자명>
@@ -1273,7 +1270,9 @@ registry:
 env:
   secret:
     - RAILS_MASTER_KEY
-  # SOLID_QUEUE_IN_PUMA 제거 — job role로 분리(§11.3)
+  clear:
+    SOLID_QUEUE_IN_PUMA: true  # §11.3 — 웹 서버 Puma 프로세스 안에서 Solid Queue 감독자 구동(Rails 기본값)
+    # JOB_CONCURRENCY: 3         # Solid Queue 전용 프로세스 수(기본 1)
 
 builder:
   arch: amd64                 # arm64 Mac → amd64 서버 크로스 빌드
@@ -1378,7 +1377,6 @@ bin/kamal rollback    # 이전 버전 복귀
 bin/kamal logs -f     # 앱 로그 실시간
 bin/kamal console     # 서버 rails console
 bin/kamal app details # 컨테이너 상태
-bin/kamal deploy -r job  # 잡 컨테이너만 재배포
 ```
  
 
@@ -1389,3 +1387,4 @@ bin/kamal deploy -r job  # 잡 컨테이너만 재배포
 > | 날짜 | 버전 | 변경 내용 |
 > |------|------|----------|
 > | 2026-10-14 | 1.1.0 | **§12 배포 아키텍처 신설** — Kamal + Cloudflare Tunnel + Tailscale 표준 토폴로지(공유 레지스트리·buildx 크로스 빌드·SSL 전략·브라우저 정책·운영 규칙·체크리스트) |
+> | 2026-12-10 | 1.2.0 | **§11.3·§12 웹·잡 운영 방식을 Rails 기본값으로 변경** — 별도 `job:` role 분리 규정을 철회하고 `SOLID_QUEUE_IN_PUMA: true`(웹 서버 Puma 프로세스 안에서 Solid Queue 감독자 구동)를 표준으로 명시. 잡은 실행 중에 중단되어도 안전해야 한다는 조건(§11.2 멱등·재시도 상한)을 함께 명시. §12.1 토폴로지·§12.2 Kamal 구성 표준에서 `job:` role을 제거하고 §12.10 운영 명령에서 `bin/kamal deploy -r job`을 삭제 |
