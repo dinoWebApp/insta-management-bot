@@ -9,7 +9,7 @@ Rails.application.routes.draw do
 
   # 로그인 필요 화면 — ApplicationController가 로그인을 기본 요구한다(SEC-001)
   resource :instagram_connection, only: %i[show create destroy]
-  post "instagram_connection/refresh", to: "instagram_connections#refresh", as: :refresh_instagram_connection
+  post "instagram_connection/check", to: "instagram_connections#check", as: :check_instagram_connection
 
   # 임시 루트 — 대시보드(F7)는 4단계 배치에서 연결한다.
   root "instagram_connections#show"

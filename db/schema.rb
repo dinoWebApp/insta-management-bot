@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_035109) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_070240) do
   create_table "bot_settings", force: :cascade do |t|
     t.integer "singleton_key", default: 0, null: false
     t.boolean "enabled", default: false, null: false
@@ -59,16 +59,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_035109) do
     t.text "access_token", null: false
     t.string "token_last4", null: false
     t.datetime "token_issued_at", null: false
-    t.datetime "token_refreshed_at"
-    t.datetime "token_expires_at", null: false
     t.string "status", null: false
     t.datetime "connected_at", null: false
     t.string "last_error_code"
     t.text "last_error_message"
-    t.string "last_refresh_state"
-    t.datetime "last_refresh_attempted_at"
-    t.string "last_refresh_error_code"
-    t.text "last_refresh_error_message"
+    t.string "last_check_state"
+    t.datetime "last_check_attempted_at"
+    t.string "last_check_error_code"
+    t.text "last_check_error_message"
     t.integer "api_usage_percent"
     t.datetime "api_usage_checked_at"
     t.datetime "created_at", null: false

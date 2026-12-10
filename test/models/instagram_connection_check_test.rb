@@ -149,6 +149,32 @@ class InstagramConnectionCheckTest < ActiveSupport::TestCase
     assert_not_nil fresh.access_token
   end
 
+  test "ERROR_GUIDES는 8종 안내를 담고 권한 문구는 새 권한 이름을 쓴다" do
+    # ACC-002 — 검사 결과 안내 8종(계정 제한 포함)
+    assert_equal %w[invalid_token permission_denied account_type no_account no_media rate_limited account_restricted temporary],
+                 InstagramConnectionCheck::ERROR_GUIDES.keys
+    assert InstagramConnectionCheck::ERROR_GUIDES.fetch("account_restricted").include?("제한")
+    InstagramConnectionCheck::ERROR_GUIDES.each_value do |guide|
+      assert_not guide.blank?
+    end
+    permission_guide = InstagramConnectionCheck::ERROR_GUIDES.fetch("permission_denied")
+    assert_includes permission_guide, "instagram_basic"
+    assert_includes permission_guide, "instagram_manage_comments"
+    assert_no_match(/instagram_business/, permission_guide)
+  end
+
+  test "no_account 실패는 계정 연결 안내를 기록한다" do
+    # F2 — 계정 없음(토큰이 인스타그램 계정에 연결되지 않음)
+    travel_to Time.current
+    check = InstagramConnectionCheck.build_for_token(ConnectionTestData::FAKE_TOKEN_1)
+    check.save!
+    check.fail!(step_number: 1, error_code: "no_account")
+
+    assert_equal "no_account", check.error_code
+    assert_equal InstagramConnectionCheck::ERROR_GUIDES.fetch("no_account"), check.error_message
+    assert_includes check.error_message, "Instagram Tester"
+  end
+
   test "current_step_number는 pending인 첫 단계 번호를 돌려준다" do
     # F2
     travel_to Time.current

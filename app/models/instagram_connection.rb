@@ -1,42 +1,28 @@
 class InstagramConnection < ApplicationRecord
-  STATUSES = %w[active expiring refresh_failed error].freeze
-  EXPIRING_WINDOW = 7.days                  # 만료 임박 기준(ACC-004)
-  ESTIMATED_TOKEN_LIFETIME = 60.days        # 앱 대시보드 발급 토큰의 만료 추정 상한(PRD 14장 #6)
-  REFRESH_MIN_AGE = 24.hours                # 발급·갱신 후 24시간이 지나야 갱신할 수 있다(ACC-003)
-  ACCOUNT_TYPES = %w[BUSINESS MEDIA_CREATOR].freeze   # 전문가 계정(ACC-001)
+  STATUSES = %w[active check_failed error].freeze
 
   has_many :instagram_connection_checks, dependent: :destroy
   encrypts :access_token                    # SEC-004 — 저장 시 암호화, 로그에서 자동 필터
 
   validates :singleton_key, presence: true, uniqueness: true
   validates :instagram_account_id, presence: true, uniqueness: true
-  validates :username, :token_last4, :token_issued_at, :token_expires_at, :status, :connected_at, presence: true
+  validates :username, :token_last4, :token_issued_at, :status, :connected_at, presence: true
   validates :token_last4, length: { is: 4 }
   validates :status, inclusion: { in: STATUSES }
 
   # 연결은 1행. 없으면 nil이 곧 '연결 안 됨'(8.2).
   def self.current = first
 
-  def expired? = token_expires_at <= Time.current
-  def expiring? = !expired? && token_expires_at <= EXPIRING_WINDOW.from_now
-  # 갱신 이력이 없으면 만료 시각이 추정치다(연결 시각 + 60일).
-  def expiry_estimated? = token_refreshed_at.nil?
-
-  def days_until_expiry
-    [ ((token_expires_at - Time.current) / 1.day).ceil, 0 ].max
+  # 연결 확인 결과를 기록한다(ACC-003 — 하루 2회 정기 확인, '지금 확인').
+  def record_check!(state:, code: nil, message: nil)
+    update!(last_check_state: state, last_check_attempted_at: Time.current,
+            last_check_error_code: code, last_check_error_message: message)
   end
 
-  # 마지막 발급(교체)·갱신 시각
-  def last_token_issued_at = token_refreshed_at || token_issued_at
-
-  # 지금 갱신할 수 있는가 — 마지막 발급·갱신 후 24시간이 지났는지(ACC-003). 갱신 잡과 화면 안내가 같은 기준을 쓴다.
-  def refreshable? = last_token_issued_at <= REFRESH_MIN_AGE.ago
-
-  # 8.2 판정 — 우선순위: 오류 > 갱신 실패 > 만료 임박 > 정상.
+  # 8.2 판정 — 우선순위: 오류 > 확인 실패 > 정상.
   def computed_status
-    return "error" if last_error_code.present? || expired?
-    return "refresh_failed" if last_refresh_state == "failed"
-    return "expiring" if expiring?
+    return "error" if last_error_code.present?
+    return "check_failed" if last_check_state == "failed"
     "active"
   end
 

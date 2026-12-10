@@ -17,11 +17,10 @@ class InstagramConnections::ConnectService
         instagram_account_id: account_info["id"], username: account_info["username"], name: account_info["name"],
         followers_count: account_info["followers_count"], media_count: account_info["media_count"],
         access_token: check.access_token, token_last4: check.token_last4,
-        token_issued_at: Time.current, token_refreshed_at: nil,
-        token_expires_at: InstagramConnection::ESTIMATED_TOKEN_LIFETIME.from_now,   # 발급 시각을 알 수 없어 상한으로 추정
+        token_issued_at: Time.current,
         connected_at: Time.current, last_error_code: nil, last_error_message: nil,
-        last_refresh_state: nil, last_refresh_attempted_at: nil,
-        last_refresh_error_code: nil, last_refresh_error_message: nil
+        last_check_state: nil, last_check_attempted_at: nil,
+        last_check_error_code: nil, last_check_error_message: nil
       )
       connection.status = connection.computed_status
       connection.save!

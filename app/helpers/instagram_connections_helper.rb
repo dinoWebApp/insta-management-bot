@@ -1,15 +1,13 @@
 module InstagramConnectionsHelper
   STATUS_TEXT = {
     "active" => "정상",
-    "expiring" => "만료 임박",
-    "refresh_failed" => "갱신 실패",
+    "check_failed" => "확인 실패",
     "error" => "오류"
   }.freeze
 
   STATUS_CLASS = {
     "active" => "bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20",
-    "expiring" => "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20",
-    "refresh_failed" => "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20",
+    "check_failed" => "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20",
     "error" => "bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20"
   }.freeze
 
@@ -21,10 +19,9 @@ module InstagramConnectionsHelper
     "skipped" => [ "건너뜀", "text-gray-500" ]
   }.freeze
 
-  LAST_REFRESH_TEXT = {
-    "success" => "갱신 성공",
-    "failed" => "갱신 실패",
-    "skipped" => "갱신 안 함 — 발급·갱신 후 24시간이 지나야 갱신할 수 있습니다"
+  LAST_CHECK_TEXT = {
+    "success" => "확인 성공",
+    "failed" => "확인 실패"
   }.freeze
 
   def connection_status_text(status)
@@ -52,12 +49,12 @@ module InstagramConnectionsHelper
     end
   end
 
-  def last_refresh_text(connection)
-    return "갱신 이력 없음" if connection.last_refresh_state.nil?
+  def last_check_text(connection)
+    return "확인 이력 없음" if connection.last_check_state.nil?
 
-    text = LAST_REFRESH_TEXT.fetch(connection.last_refresh_state, connection.last_refresh_state)
-    if connection.last_refresh_state == "failed" && connection.last_refresh_error_message.present?
-      text += " — #{connection.last_refresh_error_message}"
+    text = LAST_CHECK_TEXT.fetch(connection.last_check_state, connection.last_check_state)
+    if connection.last_check_state == "failed" && connection.last_check_error_message.present?
+      text += " — #{connection.last_check_error_message}"
     end
     text
   end

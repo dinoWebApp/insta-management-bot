@@ -4,7 +4,7 @@ class InstagramConnectionsController < ApplicationController
 
   # GET /instagram_connection — 연결 상태·검사 결과·토큰 등록 폼
   def show
-    @auto_refresh_seconds = 3 if params[:refreshing] == "1" # '지금 갱신' 직후 1회 자동 새로고침
+    @auto_refresh_seconds = 3 if params[:checking] == "1" # '지금 확인' 직후 1회 자동 새로고침
   end
 
   # POST /instagram_connection — 토큰을 받아 검사 잡에 넘긴다(ACC-002). 외부 API 호출은 잡 안에서만 한다.
@@ -20,10 +20,10 @@ class InstagramConnectionsController < ApplicationController
     end
   end
 
-  # POST /instagram_connection/refresh
-  def refresh
-    RefreshInstagramTokenJob.perform_later
-    redirect_to instagram_connection_path(refreshing: "1"), notice: "토큰 갱신을 시도하고 있습니다. 잠시 후 결과가 표시됩니다.", status: :see_other
+  # POST /instagram_connection/check
+  def check
+    CheckInstagramConnectionJob.perform_later
+    redirect_to instagram_connection_path(checking: "1"), notice: "연결을 확인하고 있습니다. 잠시 후 결과가 표시됩니다.", status: :see_other
   end
 
   # DELETE /instagram_connection

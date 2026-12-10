@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class InstagramConnections::VerifyService
-  class NotProfessional < StandardError; end   # 계정 유형 미충족
+  class NoAccount < StandardError; end         # 토큰이 인스타그램 계정을 가리키지 않음
   class NoMedia < StandardError; end           # 댓글 조회를 확인할 게시글이 없음
 
   def initialize(check:, client: Instagram::Client.new(access_token: check.access_token))
@@ -14,9 +14,11 @@ class InstagramConnections::VerifyService
     return check if check.finished?   # 멱등 — 이미 끝난 검사는 다시 실행하지 않는다
 
     account_info = step(1) do
-      info = client.account_info
-      raise NotProfessional unless InstagramConnection::ACCOUNT_TYPES.include?(info["account_type"])
-      info
+      # /me는 시스템 사용자다 — 토큰에 할당된 인스타그램 계정을 찾아 첫 번째 계정 정보를 조회한다(F2, 여러 계정이면 첫 번째).
+      accounts = Array(client.assigned_accounts["data"])
+      first = accounts.first
+      raise NoAccount if first.nil? || first["id"].blank?
+      client.account_info(account_id: first["id"])
     end
     return check unless account_info
 
@@ -52,14 +54,20 @@ class InstagramConnections::VerifyService
   rescue Instagram::InvalidTokenError
     check.fail!(step_number: number, error_code: "invalid_token")
     nil
+  rescue Instagram::AccountTypeError
+    check.fail!(step_number: number, error_code: "account_type")
+    nil
   rescue Instagram::PermissionDeniedError
     check.fail!(step_number: number, error_code: "permission_denied")
     nil
   rescue Instagram::RateLimitError
     check.fail!(step_number: number, error_code: "rate_limited")
     nil
-  rescue NotProfessional
-    check.fail!(step_number: number, error_code: "account_type")
+  rescue Instagram::AccountRestrictedError
+    check.fail!(step_number: number, error_code: "account_restricted")
+    nil
+  rescue NoAccount
+    check.fail!(step_number: number, error_code: "no_account")
     nil
   rescue NoMedia
     check.fail!(step_number: number, error_code: "no_media")

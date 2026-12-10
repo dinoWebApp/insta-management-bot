@@ -27,18 +27,12 @@
       <dd class="text-sm text-gray-900"><%= masked_token(connection.token_last4) %></dd>
     </div>
     <div class="flex items-center justify-between border-b border-gray-100 py-2">
-      <dt class="text-sm text-gray-500">만료까지 남은 일수</dt>
+      <dt class="text-sm text-gray-500">마지막 확인</dt>
       <dd class="text-sm text-gray-900">
-        <%= connection.days_until_expiry %>일<%= " (연결 시각 기준 추정)" if connection.expiry_estimated? %>
-      </dd>
-    </div>
-    <div class="flex items-center justify-between border-b border-gray-100 py-2">
-      <dt class="text-sm text-gray-500">마지막 갱신</dt>
-      <dd class="text-sm text-gray-900">
-        <% if connection.last_refresh_attempted_at %>
-          <%= l(connection.last_refresh_attempted_at, format: :default) %> · <%= last_refresh_text(connection) %>
+        <% if connection.last_check_attempted_at %>
+          <%= l(connection.last_check_attempted_at, format: :default) %> · <%= last_check_text(connection) %>
         <% else %>
-          갱신 이력 없음
+          확인 이력 없음
         <% end %>
       </dd>
     </div>
@@ -55,10 +49,7 @@
   </dl>
 
   <div class="mt-4 flex items-center justify-end gap-3">
-    <% unless connection.refreshable? %>
-      <span class="text-sm text-gray-500">발급·갱신 후 24시간이 지나야 갱신할 수 있습니다</span>
-    <% end %>
-    <%= button_to "지금 갱신", refresh_instagram_connection_path, method: :post,
+    <%= button_to "지금 확인", check_instagram_connection_path, method: :post,
           class: "rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100" %>
     <%= button_to "연결 해제", instagram_connection_path, method: :delete,
           data: { turbo_confirm: "연결을 해제하면 토큰이 지워지고 봇이 멈춥니다. 해제할까요?" },

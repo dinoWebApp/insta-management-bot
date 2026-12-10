@@ -2,13 +2,15 @@ class InstagramConnectionCheck < ApplicationRecord
   STATES = %w[running passed failed].freeze
   STEP_RESULTS = %w[pending passed failed skipped].freeze
   STEP_COLUMNS = { 1 => :step_account, 2 => :step_media, 3 => :step_comments }.freeze
-  # 검사 결과 5종(F2): 정상 / 권한 부족 / 토큰 무효·만료 / 계정 유형 미충족 / 일시 오류 — 사용자에게 보이는 해결 방법 안내.
+  # 검사 결과 8종(F2): 정상 / 권한 부족 / 토큰 무효·만료 / 계정 유형 미충족 / 계정 미연결 / 게시글 없음 / 계정 제한 / 한도·일시 오류 — 사용자에게 보이는 해결 방법 안내.
   ERROR_GUIDES = {
     "invalid_token" => "토큰이 유효하지 않거나 만료되었습니다. Meta 앱 대시보드에서 토큰을 다시 발급해 붙여넣어 주세요.",
-    "permission_denied" => "필요한 권한이 없습니다. Meta 앱에 instagram_business_basic, instagram_business_manage_comments 권한을 추가한 뒤 토큰을 다시 발급해 주세요.",
-    "account_type" => "전문가 계정(비즈니스·크리에이터)만 연결할 수 있습니다. 인스타그램에서 계정 유형을 전환한 뒤 다시 시도해 주세요.",
+    "permission_denied" => "필요한 권한이 없습니다. Meta 앱 대시보드의 API 설정에서 instagram_basic, instagram_manage_comments 권한이 포함된 구성을 선택한 뒤 토큰을 다시 발급해 주세요.",
+    "account_type" => "전문가 계정(비즈니스·크리에이터)만 연결할 수 있습니다. 인스타그램에서 계정 유형을 전환한 뒤 토큰을 다시 발급해 주세요.",
+    "no_account" => "토큰이 인스타그램 계정에 연결되어 있지 않습니다. Meta 앱 대시보드에서 본인 계정을 Instagram Tester로 추가하고, 인스타그램 웹에서 초대를 수락한 뒤 토큰을 다시 발급해 주세요.",
     "no_media" => "게시글이 없어 댓글 조회 권한을 확인할 수 없습니다. 게시글을 올린 뒤 다시 시도해 주세요.",
     "rate_limited" => "인스타그램 호출 한도를 초과했습니다. 잠시 뒤 다시 시도해 주세요.",
+    "account_restricted" => "인스타그램 계정이 제한되어 있습니다. 인스타그램에서 계정 상태를 확인한 뒤 다시 시도해 주세요.",
     "temporary" => "일시 오류입니다. 잠시 후 다시 시도해 주세요."
   }.freeze
 

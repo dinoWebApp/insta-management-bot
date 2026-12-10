@@ -20,14 +20,16 @@ class LoginRequiredTest < ActionDispatch::IntegrationTest
     post instagram_connection_path, params: { instagram_connection_check: { access_token: "IGAAfake-token-0001" } }
     assert_redirected_to login_path
 
-    post refresh_instagram_connection_path
-    assert_redirected_to login_path
+    assert_enqueued_jobs 0 do
+      post check_instagram_connection_path
+      assert_redirected_to login_path
 
-    delete instagram_connection_path
-    assert_redirected_to login_path
+      delete instagram_connection_path
+      assert_redirected_to login_path
 
-    delete logout_path
-    assert_redirected_to login_path
+      delete logout_path
+      assert_redirected_to login_path
+    end
 
     assert_equal 0, InstagramConnectionCheck.count # 요청이 처리되지 않았다
   end

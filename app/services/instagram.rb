@@ -4,8 +4,11 @@
 # 디렉터리 instagram/과 같은 이름의 명시적 네임스페이스 파일이다(Zeitwerk) —
 # 오류 클래스를 모두 여기에 두어 어떤 클래스를 먼저 참조해도 함께 정의되게 한다.
 module Instagram
-  # Instagram Graph API 오류의 공통 기반 (PRD 10.1.1 오류 분류)
+  # Instagram API with Unified Login 오류의 공통 기반 (PRD 10.1.1 오류 분류)
   class Error < StandardError
+    # 응답 코드 10에 계정 유형 문구가 실려 오면 계정 유형 미충족(ACC-001)으로 구분한다.
+    ACCOUNT_TYPE_MESSAGE_PATTERN = /account type/i
+
     attr_reader :code, :subcode, :http_status, :is_transient, :user_msg, :fbtrace_id
 
     def initialize(message = nil, code: nil, subcode: nil, http_status: nil,
@@ -37,6 +40,7 @@ module Instagram
 
         code = error["code"].to_i
         klass = classify(code: code, is_transient: error["is_transient"])
+        klass = promote_account_type(code: code, error: error) if klass == PermissionDeniedError
         klass.new(
           message_for(error, klass),
           code: code,
@@ -68,6 +72,14 @@ module Instagram
         end
       end
 
+      # 코드 10 + 계정 유형 문구 → AccountTypeError(ACC-001). 다른 코드·문구는 기존 분류를 유지한다.
+      def promote_account_type(code:, error:)
+        text = [ error["error_user_msg"], error["message"] ].compact.join(" ")
+        return AccountTypeError if code == 10 && text.match?(ACCOUNT_TYPE_MESSAGE_PATTERN)
+
+        PermissionDeniedError
+      end
+
       # 로그·화면 유출 방지(SEC-004): 응답 본문 전문은 메시지에 넣지 않는다.
       def message_for(error, klass)
         msg = error["error_user_msg"].presence || error["message"].presence ||
@@ -82,6 +94,10 @@ module Instagram
 
   # 권한 부족 (code 3, 10, 200~299) — 필요한 권한 안내
   class PermissionDeniedError < Error; end
+
+  # 계정 유형 미충족 (code 10 + "account type is not business or creator" 문구) —
+  # 전문가 계정(비즈니스·크리에이터)만 연결할 수 있다 (ACC-001)
+  class AccountTypeError < PermissionDeniedError; end
 
   # 호출 한도 초과 (code 4, 17, 32, 613, 80002) — 수집 일시 정지 후 복구 시각에 재개 (COL-004)
   class RateLimitError < Error

@@ -4,13 +4,13 @@ module ConnectionTestData
   FAKE_TOKEN_2 = "IGAAfake-token-0002"
   ACCOUNT_ID = "17841400000000001"
 
-  # 연결 1행을 만든다. 속성은 키워드 인자로 덮어쓴다.
+  # 연결 1행을 만든다. 속성은 키워드 인자로 덮어쓴다. 기본 상태는 active, 확인·오류 이력은 없다.
   def create_connection!(**overrides)
     InstagramConnection.create!({
       instagram_account_id: ACCOUNT_ID, username: "tester", name: "테스터",
       followers_count: 1200, media_count: 34,
       access_token: FAKE_TOKEN_1, token_last4: "0001",
-      token_issued_at: 2.days.ago, token_expires_at: 58.days.from_now,
+      token_issued_at: 2.days.ago,
       status: "active", connected_at: 2.days.ago
     }.merge(overrides))
   end
@@ -20,43 +20,68 @@ module ConnectionTestData
     BotSetting.current.update!(enabled: true)
   end
 
-  def account_info(account_type: "BUSINESS")
-    { "id" => ACCOUNT_ID, "username" => "tester", "name" => "테스터", "account_type" => account_type,
+  module_function
+
+  # Unified Login 계정 정보 응답 형태 — 계정 유형 필드는 없다(10.1.1).
+  def account_info(id: ACCOUNT_ID)
+    { "id" => id, "username" => "tester", "name" => "테스터",
       "followers_count" => 1200, "media_count" => 34 }
   end
 
-  # 외부 호출 없이 쓰는 가짜 Instagram 클라이언트(VerifyService 에 주입)
+  # assigned_accounts 응답 형태의 가짜
+  def assigned_accounts(ids: [ ACCOUNT_ID ])
+    { "data" => ids.map { |id| { "id" => id, "username" => "tester" } } }
+  end
+
+  # 외부 호출 없이 쓰는 가짜 Instagram 클라이언트(연결 서비스에 주입).
+  # fail_with: 던질 오류 / fail_on: 실패를 일으킬 호출 심볼(지정 없으면 첫 호출에서 실패).
   class FakeInstagramClient
+    extend ConnectionTestData   # account_info·assigned_accounts 응답 빌더 재사용
+
     attr_reader :last_usage, :calls
 
-    def initialize(fail_with: nil, account_type: "BUSINESS", media: [ { "id" => "m1" } ], usage: { call_count: 12 })
+    def initialize(accounts: nil, fail_with: nil, fail_on: nil,
+                   media: [ { "id" => "m1" } ], usage: { call_count: 12 })
+      @accounts = accounts || [ { "id" => ConnectionTestData::ACCOUNT_ID, "username" => "tester" } ]
       @fail_with = fail_with
-      @account_type = account_type
+      @fail_on = fail_on
       @media = media
       @last_usage = usage
       @calls = []
     end
 
-    def account_info
-      raise @fail_with if @fail_with
+    def assigned_accounts(**_options)
+      respond(:assigned_accounts)
+      { "data" => @accounts }
+    end
 
-      @calls << :account_info
-      { "id" => ConnectionTestData::ACCOUNT_ID, "username" => "tester", "name" => "테스터",
-        "account_type" => @account_type, "followers_count" => 1200, "media_count" => 34 }
+    def account_info(account_id:, **_options)
+      respond(:account_info)
+      info = ConnectionTestData.account_info(id: account_id.to_s)
+      account = @accounts.find { |entry| entry["id"].to_s == account_id.to_s }
+      info["username"] = account["username"] if account
+      info
     end
 
     def media_list(account_id:, **_options)
-      raise @fail_with if @fail_with
-
-      @calls << :media_list
+      respond(:media_list)
       { "data" => @media }
     end
 
     def comments(media_id:, **_options)
-      raise @fail_with if @fail_with
-
-      @calls << :comments
+      respond(:comments)
       { "data" => [ { "id" => "c1" } ] }
+    end
+
+    private
+
+    def respond(name)
+      @calls << name
+      return unless @fail_with && (@fail_on.nil? || @fail_on == name)
+
+      error = @fail_with
+      @fail_with = nil   # 한 번만 실패한다
+      raise error
     end
   end
 end

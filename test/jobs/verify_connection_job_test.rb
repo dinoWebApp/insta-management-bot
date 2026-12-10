@@ -20,7 +20,7 @@ class VerifyConnectionJobTest < ActiveJob::TestCase
   test "일시 오류는 30초 뒤 1회 재시도하고, 재시도 실패 시 검사를 실패로 마감한다" do
     # 10.3 — 재시도 상한
     travel_to Time.current
-    WebMock.stub_request(:get, %r{\Ahttps://graph\.instagram\.com/v27\.0/me(\?.*)?\z}).to_timeout
+    WebMock.stub_request(:get, %r{\Ahttps://graph\.facebook\.com/v27\.0/me/assigned_instagram_accounts(\?.*)?\z}).to_timeout
     check = InstagramConnectionCheck.build_for_token(ConnectionTestData::FAKE_TOKEN_1)
     check.save!
 
@@ -38,7 +38,7 @@ class VerifyConnectionJobTest < ActiveJob::TestCase
   test "분류 밖 오류도 오류를 던지지 않고 검사를 실패로 마감한다" do
     # 10.3
     travel_to Time.current
-    WebMock.stub_request(:get, %r{\Ahttps://graph\.instagram\.com/v27\.0/me(\?.*)?\z}).to_raise(ArgumentError)
+    WebMock.stub_request(:get, %r{\Ahttps://graph\.facebook\.com/v27\.0/me/assigned_instagram_accounts(\?.*)?\z}).to_raise(ArgumentError)
     check = InstagramConnectionCheck.build_for_token(ConnectionTestData::FAKE_TOKEN_1)
     check.save!
 

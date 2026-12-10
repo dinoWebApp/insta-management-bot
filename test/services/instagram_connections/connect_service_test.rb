@@ -20,7 +20,11 @@ class InstagramConnections::ConnectServiceTest < ActiveSupport::TestCase
     assert_equal "0002", connection.token_last4
     assert_nil connection.last_error_code
     assert_nil connection.last_error_message
-    assert_nil connection.last_refresh_state
+    assert_nil connection.last_check_state   # 확인 이력 없음 — 새 연결 계약
+    assert_nil connection.last_check_attempted_at
+    assert_nil connection.last_check_error_code
+    assert_nil connection.last_check_error_message
+    assert_equal "active", connection.status
     assert_equal connection.status, connection.computed_status
     assert_equal check.reload.instagram_connection_id, connection.id
     assert_equal 1, InstagramConnection.count

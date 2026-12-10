@@ -5,17 +5,21 @@ require "json"
 require "uri"
 
 module Instagram
-  # Instagram Graph API 클라이언트 (PRD 10.1.1 구현 계약).
+  # Instagram API with Unified Login 클라이언트 (PRD 10.1.1 구현 계약).
+  # 호스트는 graph.facebook.com이고, 토큰은 Business Integration System User
+  # Access Token(갱신 API 없음 — ACC-003)이다. `/me`는 인스타그램 계정이 아니라
+  # 시스템 사용자를 가리키므로 계정 식별자는 assigned_accounts에서 얻는다.
   # 외부 HTTP 호출은 이 클래스에서만 일어난다. 재시도는 하지 않는다 —
   # 재시도는 호출하는 잡의 retry_on 몫이다 (PRD 10.3).
   class Client
-    BASE_URL = "https://graph.instagram.com".freeze
+    BASE_URL = "https://graph.facebook.com".freeze
     API_VERSION = "v27.0".freeze
     OPEN_TIMEOUT = 10
     READ_TIMEOUT = 20
 
-    ACCOUNT_FIELDS = %w[id user_id username name account_type followers_count media_count].freeze
-    # caption은 Instagram 로그인 방식에서 조회 불가(10.1.1 제약)이므로 넣지 않는다.
+    ASSIGNED_ACCOUNT_FIELDS = %w[id username].freeze
+    ACCOUNT_FIELDS = %w[id username name followers_count media_count].freeze
+    # caption·media_product_type은 Unified Login에서 조회 가능 여부 미확인(10.1.1 제약)이므로 넣지 않는다.
     MEDIA_FIELDS = %w[id media_type media_url permalink timestamp comments_count alt_text].freeze
     COMMENT_FIELDS = %w[id text username from timestamp like_count hidden parent_id replies{id,text,username,from,timestamp,like_count,hidden}].freeze
     REPLY_FIELDS = %w[id text username from timestamp like_count hidden].freeze
@@ -37,19 +41,22 @@ module Instagram
       @access_token = access_token
     end
 
-    # GET /{버전}/me
-    def account_info(fields: ACCOUNT_FIELDS)
-      get(path: "me", params: { "fields" => fields.join(",") })
+    # GET /{버전}/me/assigned_instagram_accounts → data[].
+    # `/me`는 인스타그램 계정이 아니라 시스템 사용자이므로, 계정 식별자는 여기서 얻는다.
+    def assigned_accounts(fields: ASSIGNED_ACCOUNT_FIELDS)
+      get(path: "me/assigned_instagram_accounts", params: { "fields" => fields.join(",") })
     end
 
-    # GET /{버전}/{계정ID}/media
-    def media_list(account_id:, fields: MEDIA_FIELDS, limit: nil, since: nil,
-                   until_: nil, after: nil)
+    # GET /{버전}/{계정ID} — 계정ID는 assigned_accounts 결과의 id(문자열 변환).
+    def account_info(account_id:, fields: ACCOUNT_FIELDS)
+      get(path: account_id.to_s, params: { "fields" => fields.join(",") })
+    end
+
+    # GET /{버전}/{계정ID}/media — 시각 구간 매개변수는 새 방식에서 미확인이라 싣지 않는다(10.1.1).
+    def media_list(account_id:, fields: MEDIA_FIELDS, limit: nil, after: nil)
       get(path: "#{account_id}/media", params: {
         "fields" => fields.join(","),
         "limit" => limit,
-        "since" => since,
-        "until" => until_,
         "after" => after
       })
     end
@@ -87,16 +94,6 @@ module Instagram
       delete(path: comment_id)
     end
 
-    # GET /refresh_access_token (버전 경로 없음) → { "access_token", "token_type", "expires_in" }
-    def refresh_token
-      request(method: :get, path: "refresh_access_token",
-              params: { "grant_type" => "ig_refresh_token" }, versioned: false)
-    end
-
-    def self.refresh_token(access_token:)
-      new(access_token: access_token).refresh_token
-    end
-
     private
 
     def get(path:, params: {})
@@ -111,8 +108,8 @@ module Instagram
       request(method: :delete, path: path)
     end
 
-    def request(method:, path:, params: {}, versioned: true)
-      uri = build_uri(path: path, params: params, versioned: versioned)
+    def request(method:, path:, params: {})
+      uri = build_uri(path: path, params: params)
       http = Net::HTTP.new(uri.host, uri.port)
       http.use_ssl = true
       http.open_timeout = OPEN_TIMEOUT
@@ -125,9 +122,8 @@ module Instagram
       raise TransientError, transient_message(e)
     end
 
-    def build_uri(path:, params:, versioned:)
-      prefix = versioned ? "#{API_VERSION}/" : ""
-      uri = URI.parse("#{BASE_URL}/#{prefix}#{path}")
+    def build_uri(path:, params:)
+      uri = URI.parse("#{BASE_URL}/#{API_VERSION}/#{path}")
       query = { "access_token" => @access_token }.merge(params.compact)
       uri.query = URI.encode_www_form(query)
       uri
