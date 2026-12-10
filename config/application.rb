@@ -21,7 +21,15 @@ module InstaManagementBot
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
-    # config.time_zone = "Central Time (US & Canada)"
+    # DB는 UTC 저장(Rails 기본), 화면·지표('오늘')는 한국 시간(DSH-001, PRD 11장)
+    config.time_zone = "Seoul"
+    # 화면 문구·오류 문구 한국어(PRD 12.5)
+    config.i18n.default_locale = :ko
+
     # config.eager_load_paths << Rails.root.join("extras")
+
+    # This app does not process images: Active Storage variants are disabled
+    # and the image_processing gem is not bundled (see AGENTS.md).
+    config.active_storage.variant_processor = :disabled
   end
 end

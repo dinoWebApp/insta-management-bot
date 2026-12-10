@@ -20,7 +20,6 @@ Rails.application.configure do
 
   # Show full error reports.
   config.consider_all_requests_local = true
-  config.cache_store = :null_store
 
   # Render exception templates for rescuable exceptions and raise for other exceptions.
   config.action_dispatch.show_exceptions = :rescuable
@@ -50,4 +49,12 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
+
+  # Active Record 암호화: 테스트 전용 고정 키(공개 가능한 값 — 운영 키 아님). 마스터 키 없는 CI에서도 동작하게 한다.
+  config.active_record.encryption.primary_key = "0000000000000000000000000000000000000000000000000000000000000000"
+  config.active_record.encryption.key_derivation_salt = "1111111111111111111111111111111111111111111111111111111111111111"
+
+  # 로그인 시도 제한(rate_limit)은 캐시 저장소를 쓰므로 테스트에서는 메모리 캐시를 켠다(null_store면 횟수가 세어지지 않음).
+  config.cache_store = :memory_store
+  config.action_controller.perform_caching = true
 end
