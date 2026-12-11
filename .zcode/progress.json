@@ -1,32 +1,20 @@
 {
-  "domain": "verified-connection-reflection (Batch V: 실연결 검증 결과를 PRD·AGENTS에 반영, 게시글 필드·시각 조건 추가, 최초 접속 결함 수정, 연결 절차 안내 보강)",
+  "domain": "ci-system-test-guard (GitHub CI의 system-test 작업이 시스템 테스트 없을 때 실패하는 문제 수정 — Fast)",
   "currentPhase": null,
-  "pipelineType": "full",
+  "pipelineType": "fast",
   "phaseHistory": [
     {"phase": "phase0_context", "status": "DONE"},
     {"phase": "phase1_plan", "status": "DONE"},
     {"phase": "awaiting_approval", "status": "APPROVED"},
-    {"phase": "phase2_docs", "status": "DONE"},
     {"phase": "phase3_implement", "status": "DONE"},
-    {"phase": "phase7_test", "status": "DONE"},
-    {"phase": "phase4_cleanup_gate", "status": "DONE"},
-    {"phase": "phase5_review", "status": "DONE_ROUND_1"},
-    {"phase": "phase6_fix", "status": "DONE"},
-    {"phase": "phase7_test_round2", "status": "DONE"},
-    {"phase": "phase4_cleanup_gate", "status": "DONE_FINAL"},
-    {"phase": "phase8_run", "status": "DONE"},
     {"phase": "phase9_report", "status": "DONE"}
   ],
-  "delegations": [
-    {"id": "D1", "profile": "developer-lite", "scope": "클라이언트 게시글 필드·시각 조건, 관리자 없을 때 최초 설정 화면으로 이동, 연결 절차 안내 문구(코드만, 테스트 금지)", "status": "VERIFIED", "note": "diff 4건 계획대로 확인. since/until 인자는 until이 Ruby 예약어라 until_ts로 받음(문법 오류 재현·문서 반영)"},
-    {"id": "T1", "profile": "tester-lite", "scope": "클라이언트 필드·시각 조건, 최초 접속 리다이렉트, 연결 절차 안내 문구 테스트 추가", "status": "VERIFIED", "note": "테스트 6개 추가(4개 파일) — 오케스트레이터 게이트로 재확인"},
-    {"id": "R1", "profile": "reviewer-lite", "scope": "변경 전체 읽기 전용 리뷰(1-hop) + 문서·코드 일관성", "status": "APPROVED_WITH_WARNINGS", "note": "APPROVED — BLOCKER 0·CRITICAL 0·WARNING 2 (POST /session 관리자 없음 재렌더 / 관리자 없음 POST·logout 테스트 미고정)"},
-    {"id": "F1", "profile": "developer-lite", "scope": "리뷰 WARNING 1 최소 수정(SessionsController#create 관리자 없음 가드)", "status": "VERIFIED", "note": "create 첫 줄 가드 2줄만 추가 — diff 직접 확인"},
-    {"id": "T2", "profile": "tester-lite", "scope": "리뷰 반영 시나리오 추가(POST /session·보호 POST·logout 관리자 없음)", "status": "VERIFIED", "note": "테스트 3개 추가 — 최종 게이트 194테스트·917단언·0실패로 재확인"}
-  ],
-  "review": {"round": 1, "status": "APPROVED", "blocking": [], "warnings": 2, "fixRound": 1,
-    "warningHandling": {"W1 세션 create 관리자 없음 재렌더": "수정(create 첫 줄 가드 + 테스트 1개)", "W2 관리자 없음 POST·logout 테스트 격차": "수정(login_required_test 테스트 2개 추가)"}},
-  "testSummary": {"runs": 194, "assertions": 917, "source": "최종 게이트 — 오케스트레이터 직접 실행(rubocop 0·zeitwerk OK·brakeman 0경고)"},
+  "delegations": [],
+  "review": null,
+  "testSummary": {"runs": 194, "assertions": 917, "source": "CI 수정 커밋 직전 로컬 게이트(rubocop 0·brakeman 0경고·audit 0)"},
+  "ciFix": {"date": "2026-12-11", "branch": "ci/system-test-guard", "pullRequest": 5, "commit": "4683ed4",
+    "change": "test/system/*_test.rb가 있을 때만 test:system 실행, 없으면 건너뜀",
+    "result": "PR CI 5개 작업 모두 성공 → main에 빠르게 감기 병합"},
   "operatorAnswers": {
     "테스터 초대 수락 경로": "PC 브라우저 instagram.com (2026-12-11)",
     "토큰 만료": "만료 없음 — 시스템 사용자 액세스 토큰, 대시보드 구성 미리보기 스크린샷으로 확인 (2026-12-11)",
@@ -42,5 +30,5 @@
     "운영 배포 뒤 연결 정기 확인(하루 2회) 이력 확인",
     "3단계(F6)에서 테스트 게시글 1건으로 실제 대댓글 등록·삭제 확인(PRD 14장 #6·#3도 그때 확인)"
   ],
-  "lastUpdated": "2026-12-11T13:11:36+09:00"
+  "lastUpdated": "2026-12-11T13:20:35+09:00"
 }
