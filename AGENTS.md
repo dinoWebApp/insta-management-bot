@@ -127,7 +127,7 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 
 ## 테스트 전략
 
-- minitest + fixtures. 계층: 모델(검증·도메인) → 통합(컨트롤러·플로우) → 시스템(브라우저 E2E, 필요 시). Job은 Active Job 테스트 헬퍼로 검증한다.
+- minitest + fixtures. 계층: 모델(검증·도메인) → 통합(컨트롤러·플로우) → 시스템(브라우저 E2E, 필요 시 — `test/system/*_test.rb`를 두면 GitHub CI의 `system-test` 작업이 실행하고 없으면 건너뛴다, 2026-12-11). Job은 Active Job 테스트 헬퍼로 검증한다.
 - minitest 6.1에는 `minitest/mock`이 없다 — `require "minitest/mock"`은 LoadError고 `Object#stub`도 없다. 가짜 의존성은 싱글턴 메서드 임시 교체나 가짜 클래스(`test/support/connection_test_data.rb`의 `FakeInstagramClient`)로 만든다(2026-12-10 Batch R).
 - **외부 API(Instagram·Z.ai)는 테스트·검증에서 실호출 금지** — 가짜 응답(스텁·픽스처)으로만 대체한다(PRD 12.6). 실제 계정 호출은 운영자가 직접 한다.
 - Rule ID별 정상/경계/예외 시나리오를 빠짐없이 작성하고, 테스트에 Rule ID를 주석으로 명시한다.
