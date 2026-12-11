@@ -70,6 +70,7 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 | production | `storage/production{,_cache,_queue,_cable}.sqlite3` | Docker 볼륨, Solid 3종 전용 DB |
 
 - 마이그레이션은 `bin/rails generate migration`으로 만들고 `db/migrate/`와 `db/schema.rb`를 커밋한다.
+- **운영자의 개발 DB(`storage/development.sqlite3`)에 실제 운영자 계정과 실제 인스타그램 연결(암호화된 토큰)이 들어 있다(2026-12-11)**. 하네스 작업에서 개발 DB를 초기화(`db:reset`·`db:drop`·`db:schema:load`·`db:seed:replant`)하거나 행을 지우고 고치지 않는다 — 실제 계정을 다시 연결해야 하므로 필요하면 먼저 사용자에게 확인한다. 개발 DB의 토큰으로 외부 API를 호출하지 않고, 검증은 테스트 환경(가짜 응답)으로만 한다(PRD 12.6).
 - 개념 개체(PRD 11장): 운영자 / 인스타그램 연결 / 봇 설정 / 게시글 / 댓글 / 답글. 확정된 저장 구조는 PRD 11.1(1단계: `operators` · `instagram_connections` · `instagram_connection_checks` · `bot_settings`), 나머지는 해당 단계에서 설계한다.
 - 무결성 원칙(PRD 11장): Instagram ID는 유일, 댓글 1개에 활성 답글 1개(GEN-011), 거절·삭제·재생성은 삭제가 아닌 이력으로 남긴다.
 
@@ -105,7 +106,7 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 ## API · 라우팅 컨벤션
 
 - JSON API가 아닌 **ERB 풀스택 앱**. `resources` 기반 RESTful(표준 7종 액션)이 기본이고, 상태 전환 같은 예외적 동사만 `member` 라우트로 둔다.
-- 로그인 없이 접근할 수 있는 것은 최초 설정·로그인 화면뿐이다(SEC-001·002). 인증은 `before_action`으로 건다.
+- 로그인 없이 접근할 수 있는 것은 최초 설정·로그인 화면뿐이다(SEC-001·002). 인증은 `before_action`으로 건다. 관리자가 없으면(`Operator.none?`) 로그인이 필요한 화면과 로그인 화면은 최초 설정 화면으로 보낸다(2026-12-11 Batch V — 처음 방문 시 로그인 화면만 보여 막힌 결함 보완).
 - 외부 API(Instagram·Z.ai) 호출은 Service 객체(+ Active Job)로만 한다. 컨트롤러·모델·뷰에서 직접 HTTP 호출을 하지 않는다. 재시도는 반드시 상한이 있어야 한다(PRD 10.3).
 - 컨트롤러는 잡을 큐에 넣기만 한다(연결 검사 `VerifyConnectionJob`, 연결 확인 `CheckInstagramConnectionJob`). 운영에서는 잡이 Puma 안에서 돌아 재시작에 끊길 수 있으므로, 실행 중이던 작업이 상태를 영구히 점유하지 않게 만든다 — 연결 검사는 10분이 넘도록 '검사 중'이면 `InstagramConnectionCheck.fail_stale_running!`이 실패로 마감한다(화면 조회 시·제출 전·운영 주기 작업).
 - 봇 정지(ACC-005)는 `InstagramConnection#recompute_status!` 한 곳에서 걸린다(상태가 `error`일 때 `BotSetting.current.stop!`). 다른 경로에서 봇을 멈추지 않는다.
@@ -120,7 +121,7 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 - **화면(UI) 퍼블리싱은 UI Bowl MCP를 참고한다**(2026-12-10 사용자 지시): 뷰를 만들기 전에 오케스트레이터가 uibowl 도구(`search_ui_patterns`·`search_components` 등)로 같은 종류 화면의 실제 출시 사례를 조회하고, 구성(요소 위치·문구·강조 방식)을 `_workspace/ui/` 문서와 Developer 브리핑으로 전달한다. 데스크톱 우선 웹이라 PC 화면을 먼저 본다. PRD 13장 디자인 가이드가 우선이고 UI Bowl은 참고 자료다.
 - 한 파일에 여러 상수를 둘 때(오류 계층 등)는 디렉터리와 같은 이름의 네임스페이스 파일(`app/services/instagram.rb`·`z_ai.rb`)에 둔다 — 파일명과 다른 상수는 지연 로딩(개발·테스트)에서 단독 참조하면 NameError가 난다(2026-12-10 Batch A).
 - `resource :x`는 복수형 컨트롤러(`XsController`)에 연결된다. 클래스를 단수형으로 두면 그 화면 전체가 동작하지 않는다(2026-12-10 Batch A 리뷰).
-- Instagram API는 `graph.facebook.com`(Instagram API with Unified Login)로 호출하고 계정 식별자는 `GET /me/assigned_instagram_accounts`로 얻는다 — `/me`는 인스타그램 계정이 아니라 시스템 사용자다(PRD 10.1.1). 토큰 갱신 API는 없다(ACC-003). 계정 유형 필드는 없고 코드 10 + 계정 유형 문구로 판정한다.
+- Instagram API는 `graph.facebook.com`(Instagram API with Unified Login)로 호출하고 계정 식별자는 `GET /me/assigned_instagram_accounts`로 얻는다 — `/me`는 인스타그램 계정이 아니라 시스템 사용자다(PRD 10.1.1). 토큰 갱신 API는 없다(ACC-003). 계정 유형 필드는 없고 코드 10 + 계정 유형 문구로 판정한다. 게시글 `caption`·`media_product_type`은 조회되고 `GET /{계정ID}/media`는 `since`·`until`(유닉스 초)로 기간을 걸 수 있다(2026-12-11 실연결 확인). `GET /debug_token`은 시스템 사용자 토큰으로는 쓸 수 없다. `until`은 Ruby 예약어라 키워드 인자 이름으로 쓸 수 없다 — `Instagram::Client#media_list`는 `since:`·`until_ts:`(유닉스 초)로 받아 API 매개변수 `since`·`until`로 보낸다(2026-12-11 Batch V).
 - Z.ai 오류 응답의 `code`는 문자열이다(`"1214"`) — 분류는 `code.to_s`로 비교한다(PRD 10.2). Instagram 오류 `code`는 `to_i`로 정규화한다.
 - 화면 폭: 화면이 `<% content_for :container_width, "max-w-3xl" %>`로 정하면 헤더와 본문이 같은 폭을 쓴다(기본 `max-w-6xl`, 로그인 전 화면은 `max-w-sm`). Tailwind 클래스는 뷰·헬퍼에 리터럴 문자열로 둔다(조립하면 빌드에서 누락된다).
 
@@ -132,7 +133,7 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 - Rule ID별 정상/경계/예외 시나리오를 빠짐없이 작성하고, 테스트에 Rule ID를 주석으로 명시한다.
 - 테스트 DB는 SQLite 단일 파일이라 테스트 프로세스를 동시에 돌리면 잠금 오류가 난다. Tester를 병렬로 띄울 때는 직렬화 래퍼(`tmp/rt.sh <명령…>` — 잠금 디렉터리로 한 번에 하나만 실행)로 테스트를 돌리고, 전체 게이트는 오케스트레이터가 직렬로 돌린다.
 - 픽스처 파일이 있는 테이블만 테스트마다 비워진다. 행을 테스트에서 직접 만드는 테이블에도 빈 픽스처 파일(`test/fixtures/*.yml`, 주석만)을 둔다. 단일 프로세스 실행 뒤에는 처음 로딩된 픽스처 행이 테스트 DB에 남는다(Rails 표준 동작) — `bin/ci` 마지막 단계의 `db:seed:replant`가 비운다.
-- 실행 검증용 서버는 테스트 환경으로 띄운다(`RAILS_ENV=test bin/rails server`). 잡 어댑터가 `:test`라 어떤 요청을 보내도 외부 API가 호출되지 않는다.
+- 실행 검증용 서버는 테스트 환경으로 띄운다(`RAILS_ENV=test bin/rails server`). 잡 어댑터가 `:test`라 어떤 요청을 보내도 외부 API가 호출되지 않는다. 운영자의 개발 서버(`bin/dev`, 3000 포트)가 떠 있을 수 있으니 검증 서버는 다른 포트(3100)를 쓰고 개발 서버는 종료하지 않는다. 개발 환경의 잡 어댑터는 `:async`라 `config/recurring.yml` 주기 작업이 돌지 않는다 — 주기 작업은 운영(Solid Queue)에서 확인한다(2026-12-11).
 
 ## 하네스: 인스타 댓글 봇 개발 자동화
 
@@ -164,20 +165,22 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 | 2026-12-10 | 구현·검증 중 찾은 결함 수정과 규칙화 — Z.ai 오류 코드가 문자열임을 PRD 10.2에 명시, WebMock 4 활성화(`webmock/minitest`), 스텁 헬퍼 정규식, 끊긴 연결 검사 마감(10.3), 봇 정지 결선 위치(ACC-005), 오류 계층 자동 로딩·컨트롤러 복수형·화면 폭 규칙을 코딩 컨벤션에 추가, 테스트 동시 실행 금지·빈 픽스처 규칙을 테스트 전략에 추가 | app/services/z_ai.rb, app/models/instagram_connection_check.rb, test/test_helper.rb, test/fixtures, PRD.md 10.2, AGENTS.md | 1차 리뷰·오케스트레이터 확인 |
 | 2026-12-10 | **Instagram 연결 방식 전환(Batch R) — PRD v0.3 문서 선행**: 새 Meta 앱은 Instagram 로그인 방식을 설정할 수 없어(Meta 공식 가이드 2026-11-11 갱신) Instagram API with Unified Login(`graph.facebook.com`, 권한 `instagram_basic`·`instagram_manage_comments`)으로 10.1·10.1.1·F2·8.2·9.2·9.5·11.1·14~17장을 다시 쓰고 ACC-003·004를 변경(토큰 자동 갱신·만료 임박 상태 제거 → 하루 2회 연결 확인) | PRD.md, AGENTS.md, orchestrator SKILL.md 색인 | 실계정 연결 검증 중 Meta 정책 변경 확인 |
 | 2026-12-10 | **Instagram 연결 방식 전환(Batch R) 구현**: `Instagram::Client`를 `graph.facebook.com`(Unified Login)으로 전환(연결된 계정 조회·`account_info(account_id:)`·토큰 갱신 제거·`AccountTypeError`), 연결 검사 3단계를 새 계약으로, 토큰 갱신 서비스·잡을 연결 확인(`CheckConnectionService`·`CheckInstagramConnectionJob`)으로 교체, 마이그레이션(만료·갱신 열 제거·`last_check_*`)·화면·주기 설정 반영. 계정 제한(368)은 검사·확인에서 '오류'로 보고(PRD 8.2·ACC-004 보강). 테스트 185개(863단언)·`bin/ci` 통과, 리뷰 1차 APPROVED(경고 3건 중 2건 수정) | app/, config/, db/, test/, PRD.md, AGENTS.md | 사용자 승인(절약 모드 Full 파이프라인) |
+| 2026-12-11 | **1단계 실연결 검증 결과 반영(Batch V) — PRD v0.4 문서 선행**: 실제 계정으로 연결 검사 3단계 통과·'지금 확인' 동작 확인. 14장 미검증 사항 7건 중 5건 확인(포트폴리오 일치·토큰 만료 없음·댓글 권한과 필드 조회·캡션·발급 절차), 캡션을 답글 생성의 게시글 맥락으로 확정(17장 #11), 게시글 `caption`·`media_product_type`·시각 조건 `since`·`until`을 10.1·10.1.1·F4에 반영, F1·9.1에 최초 접속 시 계정 만들기 화면으로 이동 규정, F2·9.5 연결 절차 안내 보강, 16장 체크리스트 3건 체크. AGENTS.md에 개발 DB 보호·개발 서버·주기 작업 규칙 추가 | PRD.md, AGENTS.md, orchestrator SKILL.md 색인 | 운영자 실계정 연결(2026-12-11)과 실사용 중 발견한 최초 접속 결함 |
+| 2026-12-11 | **1단계 실연결 검증 결과 반영(Batch V) 구현**: `Instagram::Client` 게시글 필드에 `caption`·`media_product_type` 추가, `media_list`에 시각 조건(`since:`·`until_ts:` — `until`은 Ruby 예약어), 관리자가 없으면 로그인이 필요한 화면과 로그인 화면(`GET`·`POST /session`)은 최초 설정 화면으로 이동, 연결 절차 안내 3·4단계 보강. 테스트 194개(917단언)·게이트 통과, 리뷰 1차 APPROVED(경고 2건 모두 수정) | app/, test/, AGENTS.md | 사용자 승인(절약 프로필 Full 파이프라인) |
 
 ## 구현 진행 상황 (로드맵)
 
-PRD.md 15장(v1.0 MVP) 기준. 1단계 기반(Batch A)을 구현했다(2026-12-10, **커밋 완료**). 같은 날 Instagram 연결을 Unified Login으로 전환했다(Batch R, 2026-12-11 **커밋 완료**). 다음 배치는 2단계(F3 ∥ F4).
+PRD.md 15장(v1.0 MVP) 기준. 1단계 기반(Batch A)을 구현했다(2026-12-10, **커밋 완료**). 같은 날 Instagram 연결을 Unified Login으로 전환했다(Batch R, 2026-12-11 **커밋 완료**). 2026-12-11 실제 계정으로 연결을 검증하고 그 결과를 반영했다(Batch V, 2026-12-11 **커밋 완료**). 다음 배치는 2단계(F3 ∥ F4).
 
 | 단계 | 범위 | 완료 기준(PRD) | 상태 |
 |:---|:---|:---|:---|
-| 1 | 최초 설정·로그인(F1), 인스타그램 연결(F2) | 실제 계정으로 연결 검사 3단계 통과, 연결 정기 확인 동작 확인 | 🟨 Unified Login 전환까지 구현 완료(Batch A·R) — 가짜 응답으로 검증됨. 운영자의 실계정 검증(PRD 14장 미검증 7건)·운영 연결 확인 남음 |
+| 1 | 최초 설정·로그인(F1), 인스타그램 연결(F2) | 실제 계정으로 연결 검사 3단계 통과, 연결 정기 확인 동작 확인 | 🟨 구현 완료(Batch A·R·V) — 2026-12-11 실제 계정으로 연결 검사 3단계 통과·'지금 확인' 동작 확인(PRD 14장). 운영 배포 뒤 주기 연결 확인(하루 2회) 남음 |
 | 2 | 말투 학습(F3), 댓글 수집(F4) | 과거 대댓글로 말투 프로필 생성, 새 댓글 1분 내외 수집 | ⬜ 미착수 |
 | 3 | 답글 생성(F5), 발송(F6) | 가짜 응답으로 전체 흐름 검증, 실제 계정으로 1건 발송 | ⬜ 미착수 |
 | 4 | 대시보드(F7), 댓글함(F8), 설정(F9) | 승인 모드로 며칠 운영하며 말투 확인 | ⬜ 미착수 |
 | 5 | 운영 전환 | 16장 체크리스트 통과 후 자동 모드 전환 | ⬜ 미착수 |
 
-**1단계 구현 요약(Batch A + Batch R, 2026-12-10)**
+**1단계 구현 요약(Batch A + Batch R + Batch V, 2026-12-10~11)**
 
 - 인증: `Operator`, `Authentication` concern(기본 로그인 요구), `SessionsController`, `SetupsController`
 - 연결: `InstagramConnection`, `InstagramConnectionCheck`, `InstagramConnections::{Verify,Connect,CheckConnection,Disconnect}Service`, `VerifyConnectionJob`, `CheckInstagramConnectionJob`, `InstagramConnectionsController`와 연결 화면. 운영 주기 작업은 연결 확인(하루 2회, 03·15시)과 끊긴 검사 마감(매시)
@@ -185,18 +188,19 @@ PRD.md 15장(v1.0 MVP) 기준. 1단계 기반(Batch A)을 구현했다(2026-12-1
 - `BotSetting` 모델은 데이터 계약·범위 검증·`stop!`만 둔다. 봇 켜기 3조건(RPL-014)과 설정 화면은 후속 단계
 - 라우트: `resource :setup` · `resource :session` · `resource :instagram_connection`(+ `check`). root는 임시로 연결 화면(대시보드는 4단계가 가져간다)
 - 연결 상태는 `active`(정상) / `check_failed`(확인 실패) / `error`(오류) 3종이다. 토큰 만료·갱신 시각은 저장하지 않고, 연결 확인 결과만 `last_check_*`에 남긴다(PRD 8.2, 11.1)
-- 검증: 테스트 185개(863단언)·`bin/ci` 통과·리뷰 BLOCKER 0(Batch A 2차, Batch R 1차 APPROVED). 기록은 `_workspace/05_review.md`·`_workspace/08_run_report.md`(Batch R), `_workspace_prev/`(Batch A)
+- Batch V(2026-12-11 실연결 결과 반영): `Instagram::Client`의 게시글 필드에 캡션·게시물 유형 추가와 목록 조회의 시각 조건(`since:`·`until_ts:` — API 매개변수 `until`), 관리자가 없을 때 최초 설정 화면으로 이동, 연결 절차 안내 보강('테스터 초대' 탭은 대기 중 초대가 있을 때만 표시)
+- 검증: 테스트 194개(917단언)·게이트 통과(RuboCop 0·Brakeman 0)·리뷰 BLOCKER 0(Batch A 2차, Batch R·V 1차 APPROVED). 기록은 `_workspace/05_review.md`·`_workspace/08_run_report.md`(Batch V), `_workspace_prev2/`(Batch R), `_workspace_prev/`(Batch A)
 
 **병렬 배치 후보 조합** (힌트용이며, 실행 판정은 언제나 Phase 1-P의 3조건이 우선한다):
 - 청크 내 분해 후보: 2단계 F3(말투 학습) ∥ F4(댓글 수집) — F2의 Instagram 연동을 공통 기반으로 쓰고 다루는 데이터가 다르다. API 클라이언트를 함께 수정해야 하면 통합(3-S) 작업으로 분리한다. 4단계 F7(대시보드) ∥ F8(댓글함) ∥ F9(설정) — 기존 도메인을 읽는 화면 3종이라 컨트롤러·뷰 소유권 분리가 쉽다.
 - 후보 아님: 1단계는 Batch A에서 완료(F1 → 스키마·결선 → F2 화면 순서라 병렬 분해가 불가했고, 대신 파형 2개 + 통합 2회로 나눴다: 기반(인증·클라이언트) → 통합 → 연결 도메인 ∥ 봇 설정 모델 → 연결 화면 → 통합). 3단계(F6은 F5 산출물을 발송하는 순차 의존).
-- 계약 변경 배치는 직렬이다(Batch R, 2026-12-10: Instagram 연결을 Unified Login으로 전환). 문서(2) → 클라이언트·오류 계층(D1) → 연결 도메인·화면(D2) → 테스트 재작성(7) → 게이트(4) → 리뷰(5) → 수정(6) → 시나리오 보강(7). 기존 테스트가 깨지는 계약 변경은 테스트 재작성을 리뷰 앞에 두어(`3 → 7 → 4 → 5 → 6 → 7`) 리뷰가 실제 동작을 검증하게 했다.
+- 계약 변경 배치는 직렬이다(Batch R, 2026-12-10: Instagram 연결을 Unified Login으로 전환). 문서(2) → 클라이언트·오류 계층(D1) → 연결 도메인·화면(D2) → 테스트 재작성(7) → 게이트(4) → 리뷰(5) → 수정(6) → 시나리오 보강(7). 기존 테스트가 깨지는 계약 변경은 테스트 재작성을 리뷰 앞에 두어(`3 → 7 → 4 → 5 → 6 → 7`) 리뷰가 실제 동작을 검증하게 했다. 소규모 후속 배치(Batch V, 2026-12-11: 실연결 결과 반영 + 결함 수정)도 같은 순서로 직렬 실행(D1 → T1 → 게이트 → R1 → F1 → T2 → 실행 검증)했고 효율적이었다.
 - 테스트 작성(7-P)은 파일 소유권별 3분할이 효율적이었다: 클라이언트 ∥ 도메인 모델·서비스·잡 ∥ 컨트롤러·통합. 단 테스트 실행은 직렬화 래퍼로 한 번에 하나만(테스트 전략 참조).
 - 공유 파일(병렬 태스크에서 직접 수정 금지 → 통합 3-S에서 단일 처리): 마이그레이션 체인·`db/schema.rb`, `config/routes.rb`, 공통 레이아웃·파셜, `Gemfile`/`Gemfile.lock`, `config/recurring.yml`, `config/locales/ko.yml`, `test/test_helper.rb`·공유 fixture·`test/support/external_api_stubs.rb`.
 
 **구현 시 확정할 사항** (확정되면 이 파일과 PRD에 반영):
-- **Unified Login 실연결 확인(1단계 운영자 검증)**: PRD 14장 미검증 사항(포트폴리오 일치 여부·토큰 만료 설정·계정 유형 오류 문구·필드 조회·캡션·메뉴 명칭·개발 모드 운영)이 실제 계정 연결로 확정돼야 10.1.1이 최종 계약이 된다.
-- **게시글 캡션**: Unified Login에서 `caption` 조회 가능 여부가 확인되지 않았다(PRD 10.1.1, 14장 #5, 17장 #11). 1단계 실연결 검증 결과에 따라 답글 생성의 게시글 맥락을 2단계(F3·F4) 설계 전에 정한다.
+- **Unified Login 실연결 확인(1단계 운영자 검증)**: 2026-12-11 실제 계정으로 PRD 14장 7건 중 5건을 확인했다(포트폴리오 일치·토큰 만료 없음·댓글 권한과 필드 조회·캡션·발급 절차). 남은 것은 계정 유형 오류 문구와 계정 없는 토큰의 응답(14장 #3), 숨긴 댓글에 대댓글 등록 시 오류 코드(#6, 3단계 F6), 개발 모드 장기 운영(#7)이다.
+- **게시글 캡션(확정, 2026-12-11)**: 실연결에서 `caption`·`media_product_type` 조회와 `GET /{계정ID}/media`의 `since`·`until`(유닉스 초) 적용을 확인했다. 캡션을 답글 생성의 게시글 맥락으로 쓴다(PRD 10.1.1, 17장 #11). `since`는 그 시각 이후·`until`은 이전 글만 돌려주고 경계 포함 여부는 확인하지 못했으니 수집 설계(F4)에서는 하루 여유를 둔다.
 - **발송 경로의 연결 상태 가드(3단계 F6)**: 봇 정지는 상태를 다시 판정하는 시점(연결 확인 주기, 하루 2회)에만 걸려, 토큰이 무효가 된 뒤 최대 12시간은 봇이 켜져 있을 수 있다. 발송 직전에 연결의 `computed_status`를 직접 확인하는 가드를 반드시 둔다(ACC-005·RPL-004).
 - **대댓글 등록 본문(3단계 F6)**: `Instagram::Client#create_reply`는 지금 `message`를 URL 쿼리로 보낸다. 발송 구현 시 POST 본문 전송으로 바꾸고 테스트와 함께 확인한다.
 - **토큰 교체 경합(3단계)**: 연결 확인 잡이 돌던 중 운영자가 토큰을 교체하면 `CheckConnectionService`가 오래된 객체로 저장할 수 있다(창은 수 초). 연결 교체·발송 설계 때 다룬다.
