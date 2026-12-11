@@ -139,7 +139,7 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 
 **승인 게이트:** 오케스트레이터는 플랜을 요약 보고한 뒤 `AskUserQuestion` 선택 질의(`승인 — 계속 진행` / `수정 요청` / `중단`)로 사용자 승인을 받는다. **승인 선택 전에는 어떤 Developer/Reviewer/Tester 서브에이전트도 호출하지 않고 코드도 수정하지 않는다.** 승인 선택 시 같은 턴에서 재승인 없이 진행하고, 질의가 취소·닫히면 텍스트로 승인을 요청하고 턴을 종료한다.
 
-**배포·커밋:** "git 배포", "커밋", "푸시", "배포", "push", "kamal 배포" 요청 시 `$insta-management-bot-git-deploy` 스킬을 사용한다. 사용자의 명시적 요청 없이는 커밋·푸시·배포를 하지 않는다. 하네스 구성·점검·동기화는 전역 `$harness` 메타 스킬을 사용한다.
+**배포·커밋:** "git 배포", "커밋", "푸시", "배포", "push", "kamal 배포" 요청 시 `$insta-management-bot-git-deploy` 스킬을 사용한다. 사용자의 명시적 요청 없이는 커밋·푸시·배포를 하지 않는다. **커밋·푸시는 main 브랜치에서 직접 한다(2026-12-12 사용자 지정 — 기능 브랜치를 따로 만들지 않는다).** 하네스 구성·점검·동기화는 전역 `$harness` 메타 스킬을 사용한다.
 
 **구성 요소:** 명령어 4종 `.zcode/commands/` · 스킬 `.zcode/skills/`(orchestrator, git-deploy) · 서브에이전트 프로필 6개 `.zcode/agents/` · 진행 상태 `.zcode/progress.json` · 산출물 `_workspace/`. 적용 버전과 예외 규칙은 `HARNESS_CONVENTION.md`(v4.2.6).
 
