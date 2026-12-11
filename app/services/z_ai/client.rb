@@ -22,8 +22,9 @@ module ZAi
       EOFError
     ].freeze
 
+    # API 키 출처: Rails credentials(z_ai.api_key — 마스터 키로 암호화, PRD 10.2)
     def self.api_key
-      ENV["ZAI_API_KEY"]
+      Rails.application.credentials.dig(:z_ai, :api_key)
     end
 
     def self.configured?

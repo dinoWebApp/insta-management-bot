@@ -170,12 +170,25 @@ module ZAi
       assert_raises(ConfigurationError) { Client.new(api_key: nil) }
     end
 
-    test "ENV에 ZAI_API_KEY가 없으면 configured?가 false다 (10.2)" do
-      original = ENV["ZAI_API_KEY"]
-      ENV["ZAI_API_KEY"] = nil
+    test "credentials에 z_ai.api_key가 없으면 configured?가 false다 (10.2)" do
+      original = Rails.application.credentials.config[:z_ai]
+      Rails.application.credentials.config[:z_ai] = { api_key: "" }
+      # Rails 8.1 credentials.dig는 별도 캐시(@options)를 쓴다 — 재구성해야 변경이 반영된다
+      Rails.application.credentials.instance_variable_set(:@options, nil)
       assert_not Client.configured?
     ensure
-      ENV["ZAI_API_KEY"] = original
+      Rails.application.credentials.config[:z_ai] = original
+      Rails.application.credentials.instance_variable_set(:@options, nil)
+    end
+
+    test "credentials에 z_ai.api_key가 있으면 configured?가 true다 (10.2)" do
+      original = Rails.application.credentials.config[:z_ai]
+      Rails.application.credentials.config[:z_ai] = { api_key: "fake-zai-key-for-true-path" }
+      Rails.application.credentials.instance_variable_set(:@options, nil)
+      assert Client.configured?
+    ensure
+      Rails.application.credentials.config[:z_ai] = original
+      Rails.application.credentials.instance_variable_set(:@options, nil)
     end
 
     private

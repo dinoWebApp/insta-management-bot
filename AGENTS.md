@@ -36,7 +36,7 @@ Rails 단일 앱 (Puma + Thruster) — 컨트롤러·뷰가 HTML을 렌더링
 - 테스트 HTTP 스텁(2026-12-10 확정): `webmock` 4 + 전역 `disable_net_connect!` — 테스트에서 외부 API 실호출을 원천 차단한다. **WebMock 4는 `require "webmock/minitest"`(= `WebMock.enable!`)이 있어야 Net::HTTP를 가로챈다**(`test/test_helper.rb`). `bin/rails runner`·콘솔에는 WebMock이 꺼져 있어 그대로 두면 실제 호출이 나간다. 스텁은 `stub_instagram`·`stub_z_ai`(`test/support/external_api_stubs.rb`)로 만든다
 - 시간대(2026-12-10 확정): `config.time_zone = "Seoul"` — DB는 UTC로 저장하고 화면은 한국 시간으로 표시한다(DSH-001, PRD 11장)
 - 토큰 암호화: Active Record `encrypts` — 키는 credentials에 등록(키 값은 출력·기록 금지), 테스트 환경은 고정 테스트 키
-- AI 제공자: Z.ai — 일반 API 키를 환경 변수 `ZAI_API_KEY`로 등록한다. 코딩 플랜 키는 플랜 밖 API 호출에 쓸 수 없다(PRD 10.2)
+- AI 제공자: Z.ai — 일반 API 키를 credentials(`z_ai.api_key`)에 등록한다(마스터 키로 암호화·운영은 등록 뒤 재배포 — 환경 변수가 아니다). 코딩 플랜 키는 플랜 밖 API 호출에 쓸 수 없다(PRD 10.2)
 - 이미지 처리 미사용: Active Storage 첨부·variant를 쓰지 않는다 — `image_processing` 젬을 두지 않고 `config/application.rb`에서 `config.active_storage.variant_processor = :disabled`(2026-12-10, 젬 보안 검사 실패 해소). 이미지 처리가 필요해지면 Gemfile에 `gem "image_processing", "~> 2.3"`와 `gem "ruby-vips"`를 추가하고 이 설정을 제거한다
 
 ## 빌드 및 실행 명령어
@@ -153,6 +153,7 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 | 2026-12-10~11 | **Batch R — Instagram 연결을 Unified Login으로 전환**: PRD v0.3 문서 선행 뒤 클라이언트·연결 검사 3단계·연결 확인(하루 2회)·화면 구현 | PRD.md, app/, config/, db/, test/, AGENTS.md | 실계정 연결 중 Meta 정책 변경 확인(새 앱은 Instagram 로그인 방식 불가) |
 | 2026-12-11 | **Batch V — 실연결 결과 반영**: PRD v0.4(게시글 캡션·시각 조건, 최초 접속 결함 수정, 연결 절차 안내). GitHub CI `system-test` 작업 가드(Fast) | PRD.md, app/, test/, .github/, AGENTS.md | 운영자 실계정 연결 결과 |
 | 2026-12-11 | **Batch B — 2단계 구현**: PRD v0.5(말투 학습·댓글 수집 계약, 11.2 저장 구조), 마이그레이션 5개·모델 5개·수집·학습 도메인·연결 화면 두 카드·테스트 378개. 구현·테스트·리뷰에서 찾은 결함을 규칙화(키워드 인자 호출, `retry_on` 되던지기, 학습의 게시글 단위 잠금, 스레드 단위 삭제 표시) | PRD.md, app/, config/, db/, test/, AGENTS.md, `_workspace/` | 병렬 배치 Batch B, Phase 8에서 개발 DB 사고 |
+| 2026-12-11 | Z.ai API 키 등록 경로를 환경 변수에서 credentials로 이전 — PRD v0.6(10.2), `ZAi::Client`·`ai_key_missing` 안내 문구·테스트 2파일 | app/services/z_ai/, app/services/tone_learnings.rb, test/, PRD.md, AGENTS.md | 서버 전달 비밀을 마스터 키 하나로 단일화(토큰 암호화·AI 키 공용) |
 
 ## 구현 진행 상황 (로드맵)
 
@@ -189,7 +190,7 @@ PRD.md 15장(v1.0 MVP) 기준. 1단계는 Batch A·R·V로 구현했다(2026-12-
 - 공유 파일(병렬 태스크에서 직접 수정 금지 → 기반 또는 통합 3-S에서 단 1회 처리): 마이그레이션 체인·`db/schema.rb`, `config/routes.rb`, `config/recurring.yml`, `config/locales/ko.yml`, 공통 레이아웃·파셜, `Gemfile`/`Gemfile.lock`, `test/test_helper.rb`·공유 fixture·공유 스텁
 
 **구현 시 확정할 사항** (확정되면 이 파일과 PRD에 반영):
-- **운영자 실계정으로 남은 확인**(개발 DB 토큰으로 하네스가 호출하지 않는다): 1단계 14장 #3(계정 유형 오류 문구)·#7(개발 모드 장기 운영), 2단계 14장 #8(대댓글 묶음 잘림)·#9(최신순 정렬·숨긴 댓글·댓글 수 변동)·#10(수집 소요 시간·한도 사용량)·#11(게시물 유형 값). 2단계 확인 절차(개발 DB 복원 뒤): '다시 학습'(최근 게시글 30개 수집 + 프로필 생성, `ZAI_API_KEY` 등록 필요)과 `bin/rails runner "CollectCommentsJob.perform_later"`.
+- **운영자 실계정으로 남은 확인**(개발 DB 토큰으로 하네스가 호출하지 않는다): 1단계 14장 #3(계정 유형 오류 문구)·#7(개발 모드 장기 운영), 2단계 14장 #8(대댓글 묶음 잘림)·#9(최신순 정렬·숨긴 댓글·댓글 수 변동)·#10(수집 소요 시간·한도 사용량)·#11(게시물 유형 값). 2단계 확인 절차(개발 DB 복원 뒤): '다시 학습'(최근 게시글 30개 수집 + 프로필 생성, credentials `z_ai.api_key` 등록 필요)과 `bin/rails runner "CollectCommentsJob.perform_later"`.
 - **3단계(F5·F6)에서 확정**: 발송 직전 연결 상태 가드(연결 확인은 하루 2회라 토큰 무효 뒤 최대 12시간 봇이 켜져 있을 수 있다 — ACC-005·RPL-004) · `create_reply` POST 본문 전송(지금은 URL 쿼리) · 연결 확인 잡과 토큰 교체 경합 · 숨긴 댓글에 대댓글 등록 시 오류 코드(14장 #6) · Z.ai 추가 오류 코드 분류(1308~1321·1220·1221·1222·1005는 재시도 없이 실패) · 2단계 리뷰 SUGGEST(숨김 댓글에 단 답글의 학습 제외 여부·학습 총 페이지 예산·'수집한 댓글' 수 기준) · 위조 방지를 켠 통합 테스트(테스트 환경은 꺼져 있다 — 실행 검증 스크립트로만 확인)
 - **3단계가 지켜야 할 2단계 계약**(PRD 11.2): 봇 답글은 발송 직후 그 행을 `author_kind=bot`으로 저장(수집이 작성자 구분을 덮지 않는다 — LRN-002) · '발견 시점'은 댓글 `created_at`, '봇 꺼짐 기간'은 `collected_with_bot_on`(GEN-001·002) · 지시문은 말투 가이드를 프로필보다 앞에 두고 충돌 시 가이드를 따른다(LRN-003) · `deleted_on_instagram`은 끝까지 살펴본 범위에서만 확인된 값이다(상한 밖 스레드는 표시되지 않는다)
 - **봇 켜기 3조건(RPL-014·LRN-005)**: 판정 기준 확정(PRD F9 — 연결 `active` · AI 키 등록 · 학습 예시 1쌍 이상 또는 말투 가이드). 검증 서비스·설정 화면·말투 가이드 입력 창은 4단계에서 만든다.

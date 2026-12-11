@@ -9,12 +9,14 @@ class LearnToneJobTest < ActiveJob::TestCase
 
   def setup
     travel_to Time.current
-    @original_key = ENV["ZAI_API_KEY"]
-    ENV["ZAI_API_KEY"] = FAKE_ZAI_KEY
+    @original_z_ai = Rails.application.credentials.config[:z_ai]
+    Rails.application.credentials.config[:z_ai] = { api_key: FAKE_ZAI_KEY }
+    Rails.application.credentials.instance_variable_set(:@options, nil)
   end
 
   def teardown
-    ENV["ZAI_API_KEY"] = @original_key
+    Rails.application.credentials.config[:z_ai] = @original_z_ai
+    Rails.application.credentials.instance_variable_set(:@options, nil)
     WebMock.reset!
     travel_back
   end
@@ -227,7 +229,8 @@ class LearnToneJobTest < ActiveJob::TestCase
     # PRD 10.2 — ConfigurationError
     create_connection!
     stub_learning_data
-    ENV["ZAI_API_KEY"] = nil
+    Rails.application.credentials.config[:z_ai] = { api_key: "" }
+    Rails.application.credentials.instance_variable_set(:@options, nil)
 
     assert_nothing_raised { LearnToneJob.perform_now }
 

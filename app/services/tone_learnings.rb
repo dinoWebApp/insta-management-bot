@@ -32,7 +32,7 @@ module ToneLearnings
   FAILURE_MESSAGES = {
     "unconnected" => "연결된 인스타그램 계정이 없습니다. 먼저 인스타그램을 연결해 주세요.",
     "no_examples" => "학습할 계정주인 답글이 없습니다. 방문자 댓글에 답글을 몇 개 더 단 뒤 다시 학습하거나 말투 가이드를 작성해 주세요.",
-    "ai_key_missing" => "Z.ai API 키가 등록되어 있지 않습니다. 서버에 환경 변수 ZAI_API_KEY를 등록한 뒤 다시 학습해 주세요.",
+    "ai_key_missing" => "Z.ai API 키가 등록되어 있지 않습니다. `bin/rails credentials:edit`에서 z_ai.api_key를 등록한 뒤 다시 학습해 주세요.",
     "ai_authentication" => "Z.ai API 키가 유효하지 않습니다. 키를 확인해 다시 등록해 주세요.",
     "ai_balance" => "Z.ai 사용 잔액이 부족합니다. 잔액을 충전한 뒤 다시 학습해 주세요.",
     "ai_sensitive" => "AI가 응답을 거부했습니다(민감 내용). 잠시 뒤 다시 학습해 주세요.",
