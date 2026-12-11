@@ -1,0 +1,76 @@
+<%# 말투 학습 카드 — 로컬 summary: ToneLearnings::SummaryQuery::Result. 조치가 필요한 상태에만 안내 상자를 둔다(DSH-003) %>
+<div class="rounded-lg border border-gray-200 bg-white p-6">
+  <div class="flex items-center justify-between">
+    <h2 class="text-base font-semibold text-gray-900">말투 학습</h2>
+    <span class="inline-flex items-center rounded-md px-2.5 py-0.5 text-sm font-medium <%= learning_state_class(summary.state) %>">
+      <%= learning_state_text(summary.state) %>
+    </span>
+  </div>
+
+  <% if summary.state == "failed" %>
+    <div class="mt-4 rounded-lg border border-red-300 bg-red-50 p-4 text-red-800">
+      <p class="text-sm font-semibold">말투 학습에 실패했습니다.</p>
+      <% if summary.error_message.present? %>
+        <p class="mt-1 text-sm"><%= summary.error_message %></p>
+      <% end %>
+    </div>
+  <% elsif summary.state == "interrupted" %>
+    <div class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-800">
+      <p class="text-sm font-semibold">학습이 중단되었습니다. 다시 학습을 눌러 주세요.</p>
+    </div>
+  <% end %>
+
+  <dl class="mt-4">
+    <div class="flex items-center justify-between border-b border-gray-100 py-2">
+      <dt class="text-sm text-gray-500">학습 예시</dt>
+      <dd class="text-sm text-gray-900"><%= number_with_delimiter(summary.example_count) %>쌍</dd>
+    </div>
+    <div class="flex items-center justify-between border-b border-gray-100 py-2">
+      <dt class="text-sm text-gray-500">수집 범위</dt>
+      <dd class="text-sm text-gray-900">
+        <% if summary.post_count %>
+          최근 게시글 <%= number_with_delimiter(summary.post_count) %>개
+        <% else %>
+          —
+        <% end %>
+      </dd>
+    </div>
+    <div class="flex items-center justify-between py-2">
+      <dt class="text-sm text-gray-500">마지막 학습 시각</dt>
+      <dd class="text-sm text-gray-900"><%= summary.learned_at ? l(summary.learned_at, format: :default) : "—" %></dd>
+    </div>
+  </dl>
+
+  <h3 class="text-sm font-medium text-gray-700">말투 프로필</h3>
+  <% if summary.profile.blank? %>
+    <p class="mt-2 text-sm text-gray-500">아직 학습하지 않았습니다. 다시 학습을 누르면 내 답글에서 말투를 분석합니다.</p>
+  <% else %>
+    <div class="mt-2 rounded-md bg-gray-50 p-4 text-sm text-gray-900 whitespace-pre-wrap"><%= summary.profile %></div>
+  <% end %>
+
+  <% if summary.reference_examples.present? %>
+    <details class="mt-4">
+      <summary class="cursor-pointer text-sm text-gray-700">답글 생성에 쓰이는 참조 예시 <%= number_with_delimiter(summary.reference_examples.size) %>쌍 보기</summary>
+      <%= render "tone_learnings/reference_examples", examples: summary.reference_examples %>
+    </details>
+  <% end %>
+
+  <% if summary.insufficient_examples %>
+    <div class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-800">
+      <% if summary.example_count.zero? && !summary.tone_guide_present %>
+        <p class="text-sm">학습 예시와 말투 가이드가 모두 없어 봇을 켤 수 없습니다.</p>
+      <% else %>
+        <p class="text-sm">학습 예시가 <%= number_with_delimiter(summary.example_count) %>쌍으로 10쌍 미만입니다. 말투 가이드를 작성해 주세요.</p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="mt-4 flex items-center justify-end">
+    <% if summary.state == "running" %>
+      <p class="text-sm text-gray-500">학습 중입니다. 잠시 후 자동으로 새로고침됩니다.</p>
+    <% else %>
+      <%= button_to "다시 학습", tone_learning_path, method: :post,
+            class: "rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100" %>
+    <% end %>
+  </div>
+</div>

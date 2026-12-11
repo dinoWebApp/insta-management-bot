@@ -1,7 +1,9 @@
 <% content_for :container_width, "max-w-3xl" %>
 
 <% content_for :head do %>
-  <% refresh_seconds = @latest_check&.running? ? 2 : @auto_refresh_seconds %>
+  <%# 연결 검사 중·'지금 확인' 직후·말투 학습 중에는 화면을 자동으로 새로고침한다(9.5) %>
+  <% learning_running = @tone_summary&.state == "running" %>
+  <% refresh_seconds = @latest_check&.running? ? 2 : (@auto_refresh_seconds || (learning_running ? 3 : nil)) %>
   <% if refresh_seconds %>
     <meta http-equiv="refresh" content="<%= refresh_seconds %>">
   <% end %>
@@ -28,6 +30,9 @@
   <%# 자주 보는 정보(계정 정보·검사 결과)를 먼저 두고, 드물게 쓰는 토큰 입력 폼은 아래에 둔다 %>
   <% if @connection %>
     <%= render "instagram_connections/account_info", connection: @connection %>
+    <%# 2단계 구역 — 연결 뒤 운영자의 다음 할 일이 학습이라 말투 학습을 앞에 둔다(DSH-004) %>
+    <%= render "tone_learnings/card", summary: @tone_summary %>
+    <%= render "comment_collections/status_card", status: @collection_status %>
   <% end %>
 
   <% if @latest_check %>

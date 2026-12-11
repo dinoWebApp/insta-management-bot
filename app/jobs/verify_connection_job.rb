@@ -12,6 +12,7 @@ class VerifyConnectionJob < ApplicationJob
     return unless check   # 멱등 — 없는 검사는 건너뛴다
 
     InstagramConnections::VerifyService.new(check: check).call
+    LearnToneJob.perform_later if check.reload.state == "passed"   # 연결 검사 통과 직후 1회 학습(LRN-006)
   rescue ActiveRecord::RecordNotFound, ActiveJob::DeserializationError
     nil   # 검사 중에 연결을 해제해 검사 기록이 지워진 경우 — 연결을 만들지 않고 끝낸다
   rescue Instagram::TransientError

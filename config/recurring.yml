@@ -17,6 +17,14 @@ production:
   check_instagram_connection:
     class: CheckInstagramConnectionJob
     schedule: "0 3,15 * * * Asia/Seoul"
+  # 댓글 수집 — 매분 큐에 넣고 잡이 설정 주기(기본 1분)를 보고 실행할 시점인지 판정한다(PRD F4)
+  collect_comments:
+    class: CollectCommentsJob
+    schedule: every minute
+  # 말투 학습 — 주 1회, 월요일 04시 서울(LRN-006)
+  learn_tone:
+    class: LearnToneJob
+    schedule: "0 4 * * 1 Asia/Seoul"
   # 끊겨서 '검사 중'으로 남은 연결 검사를 실패로 마감한다(검사용 토큰 삭제, 10.3)
   fail_stale_connection_checks:
     command: "InstagramConnectionCheck.fail_stale_running!"

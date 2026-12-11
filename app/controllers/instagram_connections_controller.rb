@@ -39,6 +39,8 @@ class InstagramConnectionsController < ApplicationController
     @connection = InstagramConnection.current
     @connection_status = @connection&.computed_status   # 저장된 status가 아닌 지금 판정값을 화면에 넘긴다(8.2)
     @latest_check = InstagramConnectionCheck.latest.first
+    @tone_summary = ToneLearnings::SummaryQuery.new(connection: @connection).call # 말투 학습 구역(9.5)
+    @collection_status = CommentCollections::StatusQuery.new(connection: @connection).call # 댓글 수집 구역(9.5)
   end
 
   def set_connection

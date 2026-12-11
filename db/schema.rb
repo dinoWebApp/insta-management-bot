@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_070240) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_051720) do
   create_table "bot_settings", force: :cascade do |t|
     t.integer "singleton_key", default: 0, null: false
     t.boolean "enabled", default: false, null: false
@@ -28,7 +28,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_070240) do
     t.datetime "learned_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "learning_state"
+    t.datetime "learning_started_at"
+    t.string "learning_error_code"
+    t.text "learning_error_message"
+    t.integer "learning_post_count"
     t.index ["singleton_key"], name: "index_bot_settings_on_singleton_key", unique: true
+  end
+
+  create_table "collection_states", force: :cascade do |t|
+    t.integer "singleton_key", default: 0, null: false
+    t.datetime "last_attempt_at"
+    t.datetime "last_success_at"
+    t.datetime "locked_at"
+    t.datetime "paused_until"
+    t.string "pause_reason"
+    t.text "pause_message"
+    t.integer "consecutive_failures", default: 0, null: false
+    t.string "last_error_code"
+    t.text "last_error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["singleton_key"], name: "index_collection_states_on_singleton_key", unique: true
+  end
+
+  create_table "instagram_comments", force: :cascade do |t|
+    t.integer "instagram_post_id", null: false
+    t.integer "parent_id"
+    t.string "instagram_comment_id", null: false
+    t.string "username"
+    t.text "text"
+    t.datetime "commented_at"
+    t.integer "like_count"
+    t.boolean "hidden", default: false, null: false
+    t.boolean "deleted_on_instagram", default: false, null: false
+    t.string "author_kind", null: false
+    t.boolean "collected_with_bot_on", default: false, null: false
+    t.datetime "last_seen_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_kind"], name: "index_instagram_comments_on_author_kind"
+    t.index ["instagram_comment_id"], name: "index_instagram_comments_on_instagram_comment_id", unique: true
+    t.index ["instagram_post_id"], name: "index_instagram_comments_on_instagram_post_id"
+    t.index ["parent_id"], name: "index_instagram_comments_on_parent_id"
   end
 
   create_table "instagram_connection_checks", force: :cascade do |t|
@@ -75,6 +117,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_070240) do
     t.index ["singleton_key"], name: "index_instagram_connections_on_singleton_key", unique: true
   end
 
+  create_table "instagram_posts", force: :cascade do |t|
+    t.string "instagram_account_id", null: false
+    t.string "instagram_media_id", null: false
+    t.string "permalink"
+    t.text "caption"
+    t.string "media_type"
+    t.string "media_product_type"
+    t.datetime "posted_at", null: false
+    t.integer "comments_count"
+    t.datetime "scanned_at"
+    t.datetime "scan_started_at"
+    t.text "scan_cursor"
+    t.string "scan_error_code"
+    t.datetime "scan_failed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["instagram_account_id", "posted_at"], name: "index_instagram_posts_on_instagram_account_id_and_posted_at"
+    t.index ["instagram_media_id"], name: "index_instagram_posts_on_instagram_media_id", unique: true
+  end
+
   create_table "operators", force: :cascade do |t|
     t.string "login_id", null: false
     t.string "password_digest", null: false
@@ -86,5 +148,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_070240) do
     t.index ["singleton_key"], name: "index_operators_on_singleton_key", unique: true
   end
 
+  create_table "tone_examples", force: :cascade do |t|
+    t.integer "source_comment_id", null: false
+    t.text "comment_text", null: false
+    t.text "reply_text", null: false
+    t.datetime "replied_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["source_comment_id"], name: "index_tone_examples_on_source_comment_id", unique: true
+  end
+
+  add_foreign_key "instagram_comments", "instagram_comments", column: "parent_id"
+  add_foreign_key "instagram_comments", "instagram_posts"
   add_foreign_key "instagram_connection_checks", "instagram_connections"
+  add_foreign_key "tone_examples", "instagram_comments", column: "source_comment_id"
 end

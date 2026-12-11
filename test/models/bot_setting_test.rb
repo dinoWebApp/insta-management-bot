@@ -129,4 +129,72 @@ class BotSettingTest < ActiveSupport::TestCase
     assert_not setting.valid?
     assert setting.errors[:blocked_usernames].present?
   end
+
+  test "start_learning!·finish_learning!은 학습 상태를 running → succeeded로 바꾼다" do
+    # 11.2 — 말투 학습 실행 상태(정상)
+    setting = BotSetting.current
+    finished_at = Time.zone.parse("2026-12-11 09:00")
+
+    setting.start_learning!(at: 5.minutes.ago)
+    assert_equal "running", setting.reload.learning_state
+    assert_in_delta 5.minutes.ago, setting.learning_started_at, 1.second
+    assert setting.learning_running?
+
+    setting.finish_learning!(at: finished_at, post_count: 12)
+    setting.reload
+    assert_equal "succeeded", setting.learning_state
+    assert_equal finished_at, setting.learned_at
+    assert_equal 12, setting.learning_post_count
+    assert_nil setting.learning_error_code
+    assert_nil setting.learning_error_message
+    assert_not setting.learning_running?
+  end
+
+  test "fail_learning!은 실패 코드·안내 문구를 남긴다" do
+    # 11.2 — 실패 기록
+    setting = BotSetting.current
+    setting.start_learning!
+    message = ToneLearnings::FAILURE_MESSAGES.fetch("ai_rate_limited")
+
+    setting.fail_learning!(code: "ai_rate_limited", message: message)
+
+    setting.reload
+    assert_equal "failed", setting.learning_state
+    assert_equal "ai_rate_limited", setting.learning_error_code
+    assert_equal message, setting.learning_error_message
+    assert_not setting.learning_running?
+  end
+
+  test "learning_stale?은 시작 뒤 10분을 넘으면 참이다(경계)" do
+    # 11.2 — LEARNING_STALE_AFTER 경계
+    setting = BotSetting.current
+    setting.start_learning!(at: Time.current)
+
+    assert_not setting.learning_stale?(at: Time.current)
+    assert_not setting.learning_stale?(at: 9.minutes.from_now)      # 10분 안 — 아직 끊긴 것이 아니다
+    assert setting.learning_stale?(at: 10.minutes.from_now + 1.second)
+  end
+
+  test "learning_display_state는 5종을 돌려준다" do
+    # 9.5 · 11.2 — 화면 표시용 상태
+    setting = BotSetting.current
+
+    assert_equal "never", setting.learning_display_state   # 한 번도 실행하지 않음
+    setting.start_learning!(at: Time.current)
+    assert_equal "running", setting.learning_display_state
+    assert_equal "interrupted", setting.learning_display_state(at: 11.minutes.from_now)   # 끊김
+    setting.finish_learning!(at: Time.current, post_count: 1)
+    assert_equal "succeeded", setting.learning_display_state
+    setting.fail_learning!(code: "ai_response", message: "안내")
+    assert_equal "failed", setting.learning_display_state
+  end
+
+  test "learning_state는 허용 값 밖을 저장할 수 없다" do
+    # 11.2 — 검증
+    setting = BotSetting.current
+    setting.learning_state = "pending"
+
+    assert_not setting.valid?
+    assert setting.errors[:learning_state].present?
+  end
 end

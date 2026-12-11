@@ -3,6 +3,10 @@ class BotSetting < ApplicationRecord
   MODES = %w[auto approval].freeze
   # JSON 모드를 지원하는 모델(PRD 10.2) — 기본값 glm-5.3-flash
   AI_MODELS = %w[glm-5.3-flash glm-5.3 glm-5.4].freeze
+  # 말투 학습 실행 상태 — running 진행 중 / succeeded 완료 / failed 실패(nil은 아직 한 번도 안 함)
+  LEARNING_STATES = %w[running succeeded failed].freeze
+  # 학습이 끊긴 것으로 보는 시간 — 실행 중 표시가 이보다 오래 되면 '중단'으로 판정한다(PRD 11.2)
+  LEARNING_STALE_AFTER = 10.minutes
 
   validates :singleton_key, presence: true, uniqueness: true
   validates :enabled, inclusion: { in: [ true, false ] }
@@ -19,6 +23,7 @@ class BotSetting < ApplicationRecord
                                numericality: { only_integer: true, in: 50..1000 }
   validates :tone_guide, length: { maximum: 2000 }, allow_nil: true
   validates :ai_model, presence: true, inclusion: { in: AI_MODELS }
+  validates :learning_state, inclusion: { in: LEARNING_STATES }, allow_nil: true
   validates :blocked_usernames, :blocked_keywords, presence: true
   validate :blocked_lists_are_string_arrays
 
@@ -58,6 +63,58 @@ class BotSetting < ApplicationRecord
 
   def bot_on?
     enabled?
+  end
+
+  # 말투 학습 실행 상태 관리 — F3(PRD 11.2).
+
+  def learning_running?
+    learning_state == "running"
+  end
+
+  # 실행 중 표시가 10분을 넘게 되어 있으면 끊긴 것으로 본다(잡 재시작 등).
+  def learning_stale?(at: Time.current)
+    learning_running? && (learning_started_at.nil? || learning_started_at < at - LEARNING_STALE_AFTER)
+  end
+
+  def start_learning!(at: Time.current)
+    update!(learning_state: "running", learning_started_at: at)
+  end
+
+  # 학습 실행을 선점한다 — 이미 10분 안에 시작된 학습이 있으면 false를 돌려 중복 실행을 막는다
+  # (원자적 조건부 UPDATE, LRN-006). force(재시도 실행)면 선점 조건을 거치지 않고 바로 실행 중으로 바꾼다.
+  def claim_learning!(at: Time.current, force: false)
+    scope = self.class.where(id: id)
+    unless force
+      scope = scope.where(
+        "learning_state IS NULL OR learning_state != ? OR learning_started_at IS NULL OR learning_started_at < ?",
+        "running", at - LEARNING_STALE_AFTER
+      )
+    end
+    scope.update_all(learning_state: "running", learning_started_at: at) == 1
+  end
+
+  def finish_learning!(at:, post_count:)
+    update!(
+      learning_state: "succeeded",
+      learned_at: at,
+      learning_error_code: nil,
+      learning_error_message: nil,
+      learning_post_count: post_count
+    )
+  end
+
+  def fail_learning!(code:, message:)
+    update!(learning_state: "failed", learning_error_code: code.to_s, learning_error_message: message)
+  end
+
+  # 화면 표시용 상태 — running은 끊김 여부에 따라 '중단(interrupted)' 또는 '진행 중(running)',
+  # 한 번도 실행하지 않았으면 'never'.
+  def learning_display_state(at: Time.current)
+    if learning_running?
+      learning_stale?(at:) ? "interrupted" : "running"
+    else
+      learning_state || "never"
+    end
   end
 
   private

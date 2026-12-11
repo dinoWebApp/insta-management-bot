@@ -1,0 +1,69 @@
+<%# 댓글 수집 상태 카드 — 로컬 status: CommentCollections::StatusQuery::Result. 조치가 필요한 상태에만 안내 상자를 둔다(DSH-003) %>
+<div class="rounded-lg border border-gray-200 bg-white p-6">
+  <div class="flex items-center justify-between">
+    <h2 class="text-base font-semibold text-gray-900">댓글 수집</h2>
+    <span class="inline-flex items-center rounded-md px-2.5 py-0.5 text-sm font-medium <%= collection_status_class(status.status) %>">
+      <%= collection_status_text(status.status) %>
+    </span>
+  </div>
+
+  <% if status.status == "stopped" %>
+    <div class="mt-4 rounded-lg border border-red-300 bg-red-50 p-4 text-red-800">
+      <p class="text-sm font-semibold">댓글 수집이 멈춰 있습니다.</p>
+      <% if status.pause_message.present? %>
+        <p class="mt-1 text-sm"><%= status.pause_message %></p>
+      <% end %>
+      <p class="mt-1 text-sm">
+        <% if status.paused_until %>
+          복구 시각 <%= l(status.paused_until, format: :default) %>에 자동으로 재개됩니다.
+        <% else %>
+          연결을 다시 확인해 주세요.
+        <% end %>
+      </p>
+      <% if status.last_error_message.present? %>
+        <p class="mt-1 text-sm"><%= status.last_error_message %></p>
+      <% end %>
+    </div>
+  <% elsif status.status == "delayed" %>
+    <div class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-800">
+      <p class="text-sm font-semibold">
+        <% if status.last_success_at %>
+          수집이 늦어지고 있습니다. 마지막 수집 <%= l(status.last_success_at, format: :default) %>.
+        <% else %>
+          수집이 늦어지고 있습니다.
+        <% end %>
+      </p>
+    </div>
+  <% end %>
+
+  <% if status.last_success_at.nil? %>
+    <p class="mt-4 text-sm text-gray-500">아직 수집하지 않았습니다. 연결 뒤 1분 안에 자동으로 시작됩니다.</p>
+  <% end %>
+
+  <dl class="mt-4">
+    <div class="flex items-center justify-between border-b border-gray-100 py-2">
+      <dt class="text-sm text-gray-500">마지막 수집</dt>
+      <dd class="text-sm text-gray-900"><%= status.last_success_at ? l(status.last_success_at, format: :default) : "—" %></dd>
+    </div>
+    <div class="flex items-center justify-between border-b border-gray-100 py-2">
+      <dt class="text-sm text-gray-500">대상 게시글</dt>
+      <dd class="text-sm text-gray-900"><%= number_with_delimiter(status.post_count) %>개</dd>
+    </div>
+    <div class="flex items-center justify-between border-b border-gray-100 py-2">
+      <dt class="text-sm text-gray-500">수집한 댓글</dt>
+      <dd class="text-sm text-gray-900"><%= number_with_delimiter(status.comment_count) %>개</dd>
+    </div>
+    <div class="flex items-center justify-between py-2">
+      <dt class="text-sm text-gray-500">다음 수집</dt>
+      <dd class="text-sm text-gray-900">
+        <% if status.paused_until %>
+          <%= l(status.paused_until, format: :default) %> (복구 예정)
+        <% elsif status.next_run_at %>
+          <%= l(status.next_run_at, format: :default) %>
+        <% else %>
+          —
+        <% end %>
+      </dd>
+    </div>
+  </dl>
+</div>

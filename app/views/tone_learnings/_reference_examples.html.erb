@@ -1,0 +1,9 @@
+<%# 참조 예시 접힌 목록 — 로컬 examples: ToneExample 배열. 방문자 댓글(회색) → 계정주인 답글(기본색) %>
+<ul class="mt-3 space-y-3">
+  <% examples.each do |example| %>
+    <li>
+      <p class="text-sm text-gray-500 whitespace-pre-wrap">댓글: <%= example.comment_text %></p>
+      <p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap">답글: <%= example.reply_text %></p>
+    </li>
+  <% end %>
+</ul>

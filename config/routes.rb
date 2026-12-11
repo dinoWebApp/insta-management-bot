@@ -11,6 +11,9 @@ Rails.application.routes.draw do
   resource :instagram_connection, only: %i[show create destroy]
   post "instagram_connection/check", to: "instagram_connections#check", as: :check_instagram_connection
 
+  # 말투 학습 — 연결 화면의 '다시 학습' 버튼(LRN-006). 화면은 연결 화면 안에 있다(9.5)
+  resource :tone_learning, only: :create
+
   # 임시 루트 — 대시보드(F7)는 4단계 배치에서 연결한다.
   root "instagram_connections#show"
 end
