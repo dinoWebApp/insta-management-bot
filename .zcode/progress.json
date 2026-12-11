@@ -1,5 +1,5 @@
 {
-  "domain": "instagram-unified-login-retarget (Instagram 연결을 Unified Login으로 전환: PRD 10.1.1·클라이언트·연결 검사·연결 확인·화면)",
+  "domain": "verified-connection-reflection (Batch V: 실연결 검증 결과를 PRD·AGENTS에 반영, 게시글 필드·시각 조건 추가, 최초 접속 결함 수정, 연결 절차 안내 보강)",
   "currentPhase": null,
   "pipelineType": "full",
   "phaseHistory": [
@@ -8,36 +8,39 @@
     {"phase": "awaiting_approval", "status": "APPROVED"},
     {"phase": "phase2_docs", "status": "DONE"},
     {"phase": "phase3_implement", "status": "DONE"},
-    {"phase": "phase7_test_rewrite", "status": "DONE"},
+    {"phase": "phase7_test", "status": "DONE"},
     {"phase": "phase4_cleanup_gate", "status": "DONE"},
     {"phase": "phase5_review", "status": "DONE_ROUND_1"},
     {"phase": "phase6_fix", "status": "DONE"},
-    {"phase": "phase7_test", "status": "DONE"},
+    {"phase": "phase7_test_round2", "status": "DONE"},
+    {"phase": "phase4_cleanup_gate", "status": "DONE_FINAL"},
     {"phase": "phase8_run", "status": "DONE"},
     {"phase": "phase9_report", "status": "DONE"}
   ],
   "delegations": [
-    {"id": "D1", "profile": "developer-lite", "scope": "클라이언트·오류 계층(+클라이언트 테스트 2개·스텁 상수)", "status": "VERIFIED", "note": "34테스트 통과·rubocop 0·zeitwerk OK — 오케스트레이터 직접 확인"},
-    {"id": "D2", "profile": "developer-lite", "scope": "모델·마이그레이션·서비스 4종·잡·컨트롤러·라우트·주기 설정·화면·헬퍼", "status": "VERIFIED", "note": "변경 범위·린트·로딩·잔존 0건 확인. 마이그레이션 상태값 SQL 열 오류는 지적 뒤 status 열로 교정·재적용 확인(두 DB 버전 20261210070240, 연결 행 0)"},
-    {"id": "T1", "profile": "tester-lite", "scope": "공유 지원 파일·클라이언트·에러·서비스·잡 테스트 재작성", "status": "VERIFIED", "note": "67테스트·289단언 통과·rubocop 0 — 오케스트레이터 직접 실행 확인"},
-    {"id": "T2", "profile": "tester-lite", "scope": "모델·컨트롤러·통합 테스트 재작성, 전체 스위트 실행", "status": "VERIFIED", "note": "전체 178테스트·827단언 통과 — 오케스트레이터 재실행 확인"},
-    {"id": "R1", "profile": "reviewer-lite", "scope": "변경 전체 읽기 전용 리뷰(1-hop)", "status": "APPROVED_WITH_WARNINGS", "note": "BLOCKER 0·CRITICAL 0·WARNING 3 (비Instagram 예외 누출 / 368 계정 제한 분류 / 계정 유형 문구 의존)"},
-    {"id": "F1", "profile": "developer-lite", "scope": "리뷰 WARNING 2건 최소 수정(예외 마감·368 분기) + 확인 실패 기록 전 reload 1줄", "status": "VERIFIED"},
-    {"id": "T3", "profile": "tester-lite", "scope": "리뷰 반영 시나리오 추가(368·응답 형태 오류·잡 마감)·안내 문구 8종 정비·전체 스위트", "status": "VERIFIED", "note": "전체 185테스트·863단언 통과 — bin/ci 종료 0으로 재확인"}
+    {"id": "D1", "profile": "developer-lite", "scope": "클라이언트 게시글 필드·시각 조건, 관리자 없을 때 최초 설정 화면으로 이동, 연결 절차 안내 문구(코드만, 테스트 금지)", "status": "VERIFIED", "note": "diff 4건 계획대로 확인. since/until 인자는 until이 Ruby 예약어라 until_ts로 받음(문법 오류 재현·문서 반영)"},
+    {"id": "T1", "profile": "tester-lite", "scope": "클라이언트 필드·시각 조건, 최초 접속 리다이렉트, 연결 절차 안내 문구 테스트 추가", "status": "VERIFIED", "note": "테스트 6개 추가(4개 파일) — 오케스트레이터 게이트로 재확인"},
+    {"id": "R1", "profile": "reviewer-lite", "scope": "변경 전체 읽기 전용 리뷰(1-hop) + 문서·코드 일관성", "status": "APPROVED_WITH_WARNINGS", "note": "APPROVED — BLOCKER 0·CRITICAL 0·WARNING 2 (POST /session 관리자 없음 재렌더 / 관리자 없음 POST·logout 테스트 미고정)"},
+    {"id": "F1", "profile": "developer-lite", "scope": "리뷰 WARNING 1 최소 수정(SessionsController#create 관리자 없음 가드)", "status": "VERIFIED", "note": "create 첫 줄 가드 2줄만 추가 — diff 직접 확인"},
+    {"id": "T2", "profile": "tester-lite", "scope": "리뷰 반영 시나리오 추가(POST /session·보호 POST·logout 관리자 없음)", "status": "VERIFIED", "note": "테스트 3개 추가 — 최종 게이트 194테스트·917단언·0실패로 재확인"}
   ],
-  "review": {"round": 1, "status": "APPROVED", "blocking": [], "warnings": 3, "fixRound": 1,
-    "warningHandling": {"W1 비Instagram 예외 누출": "수정(서비스 StandardError 마감·잡 마감)", "W2 368 계정 제한 분류": "수정(오류로 보고·봇 정지, PRD 8.2·F2·ACC-004·10.1.1 갱신)", "W3 계정 유형 문구 의존": "수정 없음 — 실연결 뒤 조정(PRD 14장 #3)"}},
-  "testSummary": {"runs": 185, "assertions": 863, "source": "bin/ci (Phase 4 최종 게이트) — RuboCop 0·Brakeman 0 경고·bundler-audit 0"},
+  "review": {"round": 1, "status": "APPROVED", "blocking": [], "warnings": 2, "fixRound": 1,
+    "warningHandling": {"W1 세션 create 관리자 없음 재렌더": "수정(create 첫 줄 가드 + 테스트 1개)", "W2 관리자 없음 POST·logout 테스트 격차": "수정(login_required_test 테스트 2개 추가)"}},
+  "testSummary": {"runs": 194, "assertions": 917, "source": "최종 게이트 — 오케스트레이터 직접 실행(rubocop 0·zeitwerk OK·brakeman 0경고)"},
+  "operatorAnswers": {
+    "테스터 초대 수락 경로": "PC 브라우저 instagram.com (2026-12-11)",
+    "토큰 만료": "만료 없음 — 시스템 사용자 액세스 토큰, 대시보드 구성 미리보기 스크린샷으로 확인 (2026-12-11)",
+    "대시보드 메뉴": "탭 이름 'API setup with Unified login'은 한국어 대시보드에서도 영문 그대로, 만든 구성은 '비즈니스 Facebook 로그인 > 구성'에 'Instagram API(통합 로그인)'로 표시"
+  },
   "previousBatches": [
     {"id": "A", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": false, "record": "_workspace_prev/"},
-    {"id": "R", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": false, "record": "_workspace/"}
+    {"id": "R", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": false, "record": "_workspace_prev2/"},
+    {"id": "V", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": false, "record": "_workspace/"}
   ],
   "operatorTodo": [
-    "Meta for Developers: Facebook 계정으로 로그인·개발자 등록 → 앱 만들기(사용 사례 Manage messaging & content on Instagram) → 비즈니스 포트폴리오 연결",
-    "실제 인스타그램 계정으로 연결 검사 3단계 통과 확인(대시보드 메뉴 명칭·토큰 만료 설정·캡션 조회 가능 여부 포함)",
     "Z.ai 일반 API 키 등록(환경 변수 ZAI_API_KEY)",
     "운영 배포 뒤 연결 정기 확인(하루 2회) 이력 확인",
-    "batch-a-foundation → main 병합은 사용자 요청 시 진행(Batch A·R 커밋 완료)"
+    "batch-a-foundation → main 병합은 사용자 요청 시 진행(Batch A·R·V 커밋 완료)"
   ],
-  "lastUpdated": "2026-12-11T07:52:00+09:00"
+  "lastUpdated": "2026-12-11T13:08:10+09:00"
 }

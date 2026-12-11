@@ -1,32 +1,39 @@
-# 08_run_report.md — 실행 검증 기록 (Batch R, Phase 8)
+# 08_run_report.md — 실행 검증 기록 (Batch V, Phase 8)
 
-- 일자: 2026-12-10 · 환경: `RAILS_ENV=test bin/rails server -p 3100`(잡 어댑터 `:test` — 어떤 요청을 보내도 외부 API가 호출되지 않음) · 방법: curl + 테스트 DB 직접 조작
+- 일자: 2026-12-11 · 환경: `RAILS_ENV=test bin/rails server -p 3100`(잡 어댑터 `:test` — 외부 API가 호출되지 않음) · 방법: curl + 테스트 DB 직접 확인
 
 ## 기동
 
 - 자산 빌드 `bin/rails tailwindcss:build` 성공
-- 기동 전 확인: 테스트 DB 연결 행 0·운영자 0(임시 운영자 1명 생성 후 검증), 실제 토큰 없음
+- 기동 전 확인: 테스트 DB(`storage/test.sqlite3` — 운영자 개발 DB와 별개)의 운영자·연결·검사·봇 설정 4개 표를 비움, 실제 토큰 없음
 - 기동 신호(`Listening on`·`Use Ctrl-C to stop`) 확인, `/up` 응답 200
+- 운영자의 개발 서버(3000 포트)는 그대로 두고 다른 포트(3100)를 썼다
 
-## 화면·동작 확인 (로그인 후)
+## 화면·동작 확인
 
 | # | 상태 | 확인 내용 | 결과 |
 |:---|:---|:---|:---|
-| 1 | 비로그인 | `/instagram_connection` → 로그인 화면 리다이렉트 | OK |
-| 2 | 연결 전 | 절차 안내 5단계, 'API setup with Unified login'·`instagram_basic`·`instagram_manage_comments`·'Instagram Tester'·비즈니스 포트폴리오 문구 표시. 옛 권한 이름·'지금 갱신'·'만료까지'·`graph.instagram.com` 노출 0건 | OK |
-| 3 | 지금 확인 | `POST /instagram_connection/check` → 303(`/instagram_connection?checking=1`), 안내 문구·자동 새로고침 표시 | OK |
-| 4 | 토큰 제출 | 303 리다이렉트, '검사 중' 안내, 단계 라벨 ①②③ 표시, 토큰 원문 HTML 노출 0건 | OK |
-| 5 | 정상 연결 | 배지 '정상', 계정 정보에 '마지막 확인'·'확인 이력 없음'·'지금 확인'(액션 `/instagram_connection/check`)·'연결 해제', 토큰은 마지막 4자리만. 만료·갱신 행 없음 | OK |
-| 6 | 확인 실패 | 배지 '확인 실패', 안내 "연결 확인에 실패했습니다. 다음 검사 때 다시 시도합니다." + 오류 메시지 | OK |
-| 7 | 오류 | 배지 '오류', 안내 "연결에 문제가 있습니다. 봇을 멈췄습니다." + 오류 메시지 + 재연결 안내 | OK |
+| 1 | 관리자 없음 | `GET /` → 302 `/setup/new` | OK |
+| 2 | 관리자 없음 | `GET /login` → 303 `/setup/new` | OK |
+| 3 | 관리자 없음 | `GET /instagram_connection` → 302 `/setup/new` | OK |
+| 4 | 관리자 없음 | `GET /setup/new` → 200, '최초 설정'·'계정 만들기' 표시 | OK |
+| 5 | 관리자 없음 | `POST /session`(로그인 폼 직접 제출) → 303 `/setup/new` | OK |
+| 6 | 관리자 없음 | `POST /instagram_connection`(가짜 토큰) → 302 `/setup/new`, 연결·검사 행 만들어지지 않음 | OK |
+| 7 | 관리자 없음 | `DELETE /logout` → 303 `/login` | OK |
+| 8 | 계정 만들기 | `POST /setup` → 303 `/`, 로그인 상태로 `GET /` 200 | OK |
+| 9 | 로그인 상태 | 연결 화면에 '테스터 초대' 탭 안내와 '비즈니스 Facebook 로그인 > 구성'·'Instagram API(통합 로그인)' 문구 표시 | OK |
+| 10 | 로그인 상태 | `GET /login` → 303 `/` | OK |
+| 11 | 관리자 있음·비로그인 | `GET /` → 302 `/login`(로그인 화면 표시), `GET /setup/new` → 303 `/login` | OK |
+| 12 | 관리자 있음·비로그인 | 틀린 비밀번호 `POST /session` → 422 | OK |
 
 ## 로그 스캔
 
 - 오류 키워드(`FATAL`·`Error`·`Exception`·`NameError`·`Uninitialized constant`·`Zeitwerk`·`RoutingException`·`ECONNREFUSED`·`timed out`) 0건
 - 경고(Warn) 0건 — [수정 필요] 0건
-- 외부 호스트(`graph.facebook.com`·`graph.instagram.com`) 0건 — 외부 API 실호출 없음(PRD 12.6)
+- 외부 호스트(`graph.facebook.com`·`graph.instagram.com`·`api.z.ai`) 0건 — 외부 API 실호출 없음(PRD 12.6)
+- 요청 로그는 테스트 환경의 stdout 파일에 남지 않아, 동작은 응답 코드와 화면 문구로 확인했다
 
 ## 마무리
 
-- 서버 종료(포트 3100 비움), 테스트 DB 임시 행 삭제(운영자·연결·검사·봇 설정 모두 0), 쿠키·CI 로그 삭제
-- 미실시: 브라우저 스크린샷(구성·클래스 변경 없이 문구·행만 바뀌었고, 컨트롤러 테스트가 화면 문구를 고정함)
+- 서버 종료(포트 3100 비움), 운영자 개발 서버(3000) 가동 확인(`/up` 200), 테스트 DB 임시 행 삭제(4개 표 모두 0), 쿠키·로그 파일 삭제
+- 미실시: 브라우저 스크린샷(구조 변경 없이 문구·이동만 바뀌었고, 컨트롤러·통합 테스트가 동작을 고정함)

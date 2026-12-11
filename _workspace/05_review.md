@@ -1,34 +1,33 @@
-# 05_review.md — Batch R (Instagram 연결 Unified Login 전환)
+# Batch V / Phase 5 코드 리뷰 (2026-12-11, Reviewer)
 
-- 일자: 2026-12-10 · 리뷰어: reviewer-lite(절약) · 판정: **APPROVED** (BLOCKER 0 · CRITICAL 0 · WARNING 3)
-- 검증: `bin/rubocop` 0 위반(69파일) · `bin/rails zeitwerk:check` 성공 · `tmp/rt.sh bin/rails test` **178 runs, 827 assertions, 0 failures, 0 errors** · 외부 API 실호출 0건(WebMock disable_net_connect + 스텁·가짜만 사용)
+- 진입점: `git diff`(미커밋 12파일) + 1-hop 호출부·라우트·PRD v0.4 지정 범위 부분 읽기
+- 검증: `bin/rubocop` 69 files 0 위반 · 변경 4 테스트 파일 56 runs 313 단언 0 실패 · 전체 `bin/rails test` 191 runs 898 단언 0 실패(Tester 보고와 일치, 외부 API 실호출 0 — WebMock)
 
 ## 4줄 체크리스트
 
-- **Rule ID 정합성**: ACC-001(1행·singleton_key·계정ID 유니크, 계정 판정은 코드 10+`/account type/i` — 14장 #3 미검증 전제와 일치) · ACC-002·007(3단계 통과 토큰만 교체, 실패 토큰 무교체 — 테스트 양방향 확인) · ACC-003(recurring 3·15시 서울 2회 + '지금 확인', 갱신 API·메서드 제거) · ACC-004(무효·권한·계정유형→error, 일시·한도·기타→check_failed, 8.2 우선순위 일치) · ACC-005(봇 정지는 `recompute_status!` 한 곳 — 신규 서비스 전부 mark_broken!/recompute 경유, grep으로 타 경로 없음 확인) · SEC-004(encrypts·token_last4·log 쿼리 제외·encode_www_form 특수문자 인코딩 확인) · 10.3(클라이언트 무재시도 times:1 단언, verify 잡 attempts:2=원실행 포함 총 2회 — Rails 8.1 문구로 확인, check 잡 무재시도+enqueued 0 단언)
-- **엣지케이스·에러 처리**: assigned_accounts `data` 이상(빈 배열·id 없음)→no_account 기록 확인 · 계정ID 특수문자·비정형 값은 URI::InvalidURIError/TypeError로 새나감 — verify 경로는 잡의 fail_unexpected가 temporary 마감(테스트 있음), check 경로는 잡 실패로 다음 주기 재시도(WARNING 1) · 마이그레이션 up/down 정확(down이 token_expires_at을 connected_at+60일로 채워 not null 복원, 상태값 양방향 전환) · 제거 심볼·컬럼·라우트·ko.yml 잔존 참조 grep 0건
-- **기존 타입·호출부 영향**: 1-hop 호출부 전수 확인 — 컨트롤러(check 큐잉·303), 레이아웃 링크, DisconnectService(무변경, 호출부 영향 없음), recurring.yml 클래스명, ERROR_GUIDES 7종, 뷰 5종·헬퍼 문구 — 옛 만료·갱신 표현 화면 미노출 단언 테스트로 고정
+- **Rule ID 정합성**: SEC-001·002(F1 L184·L192, 9.1 L524와 일치 — 관리자 없으면 보호 화면·로그인 화면 모두 최초 설정으로, `SetupsController#new`의 `Operator.exists?` 가드와 순환 리다이렉트 없음을 테스트로 고정) · SEC-003(rate_limit only: :create 3분 10회 무변경) · COL-003·10.1.1(`MEDIA_FIELDS`가 계약 표 L627과 구성·순서까지 정확히 일치, `since:`·`until_ts:` → 쿼리 `since`·`until` 유닉스 초, 의미 주석이 PRD와 동일) · DSH-004·9.5(뷰 3·4단계 문구가 PRD F2 전제 L203–204와 내용 일치, 한국어, 정적 파셜 — 뷰 쿼리 없음) · SEC-004(로그는 경로·상태만, 쿼리·토큰 제외 유지 — 기존 테스트 통과로 재확인)
+- **엣지케이스·에러 처리**: `params.compact`는 nil만 제거하고 0은 유지(`since: 0` → `since=0` 전송) — 미지정 생략은 기존 테스트(since·until 없음)와 새 테스트(둘 다 전송)로 양방향 고정 · 관리자 없음 상태 이동 경로 전수 확인: `/`→setup(200) · `/login`→303 setup · `/setup/new`→200 · 보호 POST→require_login 차단 · `/logout`(skip)→303 login→303 setup 2-hop 종착, 순환 없음 · `Operator.delete_all`은 트랜잭셔널 롤백으로 복원되어 타 테스트 격리 유지(전체 스위트 독립 재현) · 병렬 첫 방문 경합은 setup create의 RecordNotUnique 마감(SEC-002, 기존 설계)
+- **기존 타입·호출부 영향**: `media_list` 유일 호출부 `VerifyService`(limit: 1, 키워드 미지정 — 동작 불변; fields에 caption·media_product_type 추가는 2026-12-11 실연결 확인 필드라 안전) · `FakeInstagramClient`(`**_options`)·`connection_test_data` 영향 없음 · `new_setup_path` 라우트 존재(`resource :setup`) · `require_login`은 초기 return으로 미로그인 요청에서만 `Operator.none?` 실행(Sessions#new는 GET /login 전체에서 실행되나 단일 행 `SELECT 1 … LIMIT 1`이라 부하 무시 가능) · require_login이 before_action 체인 선두라 `set_screen` 등 후속 액션은 미로그인 시 미실행
 - **판정**: APPROVED
 
-## WARNING (3건 — 코드 수정 강제 아님, 후속 판단 필요)
+## 지적 목록 (BLOCKER 0 · CRITICAL 0 · WARNING 2 — 코드 수정 강제 아님)
 
-1. **CheckConnectionService 비(非)Instagram 예외 누출** — `app/services/instagram_connections/check_connection_service.rb:26-50` · `app/jobs/check_instagram_connection_job.rb:8-13`. `attempt!`의 rescue는 `Instagram::Error, KeyError, ArgumentError`뿐이라, `data` 항목이 배열 쌍이면 TypeError, id가 비정형이면 URI::InvalidURIError(로컬 ruby로 재현 확인), `account_info`에 `username`이 없으면 RecordInvalid(`connection.update!`)가 서비스·잡 밖으로 나옴. VerifyConnectionJob의 `fail_unexpected` 대응물이 없어 주기 실행이 실패로 끝나고 `last_check_state`가 갱신되지 않음(다음 12시간 주기 자기 치유, `ensure recompute_status!`는 기존 상태 유지). 제안: 잡에 `rescue StandardError` 최후 마감(기록 후 Rails.error.report) 또는 서비스에 일반 예외 rescue 추가 — VerifyConnectionJob과 같은 패턴.
-2. **계정 제한(368)의 확인 분류** — `app/services/instagram_connections/check_connection_service.rb:46`. `AccountRestrictedError`가 `Instagram::Error` 일반 분기로 떨어져 check_failed·봇 유지인데, PRD 10.1.1 오류 분류표의 계정 제한 행은 "재시도 금지, 봇 자동 정지(RPL-010)". 발송 경로(F6)가 없어 현재 런타임 영향은 없으나 3단계에서 load-bearing이 된다. 제안: check에서도 mark_broken!로 정지시키거나 PRD 8.2에 "368은 확인 시점엔 '확인 실패'"를 명시해 규칙·코드를 일치시킬 것.
-3. **계정 유형 판정의 문구 의존** — `app/services/instagram.rb:10,76-81`. `/account type/i`는 PRD 10.1.1의 "account type is not business or creator"보다 넓고, 다른 문구 변형("Only professional accounts…")은 놓쳐 권한 부족 안내로 표시됨. 안내 문구 차이일 뿐 연결 거부·봇 안전성은 유지되고, 14장 #3에서 실연결 확인 예정이라 현재 조치 불요. 실연결 후 패턴 조정 권장.
+1. **WARNING** — `app/controllers/sessions_controller.rb:20-31` · F1·9.1. 관리자가 없는 상태에서 POST /session을 직접 제출하면(생성 전에 열어둔 로그인 폼·수동 요청) 로그인 폼이 422 "로그인 ID 또는 비밀번호가 올바르지 않습니다"로 다시 렌더된다. "관리자가 없으면 로그인 화면은 최초 설정 화면으로 이동"(F1 구현 방식, 9.1)과 부분 불일치. GET /login은 새 가드로 막혀 실사용 도달 경로가 사실상 없고 rate_limit(SEC-003)은 유지돼 위험도 낮음. 제안: create 첫 줄에 `return redirect_to new_setup_path, status: :see_other if Operator.none?` 추가(테스트 1개 동반).
+2. **WARNING** — `test/integration/login_required_test.rb:37-53` · F1·SEC-001(테스트 보강). 관리자 없음 상태의 POST 보호 경로·DELETE /logout 이동 결과는 고정돼 있지 않다(기존 무효 접근 테스트는 관리자 있음 상태만). require_login이 모든 요청에 앞서 동작해 코드 위험은 없으나 새 가드의 POST 경로(Turbo 폼 제출 후 302→setup 도달)가 회귀 시 눈에 안 보임. 제안: 관리자 없음 테스트에 `post instagram_connection_path` → `assert_redirected_to new_setup_path` + `assert_enqueued_jobs 0`, `delete logout_path` 후 최종 setup 도달 단언 추가.
 
 ## 확인 특이사항 (지적 아님)
 
-- ACC-005 정지 결선: `recompute_status!`와 사전 검토된 `DisconnectService`뿐 — 신규 경로 전부 결선 통과 확인.
-- check 성공 시 지난 error 해소 후 `status active`·봇 재가동 없음 — 8.1·8.2 계약대로(테스트 고정).
-- `record_api_usage!`가 `pass!` 앞에 두어 크래시 시 검사 running 잔류 — stale sweeper(10분)가 temporary 마감, 기존 설계 그대로.
-- 마이그레이션 down의 `expiring` 복원 불가(손실 전환) — 주석으로 의도 문서화됨.
+- `until_ts:` 인자명은 이미 승인된 편차로 AGENTS.md 코딩 컨벤션·클라이언트 주석·구현 기록에 일관 문서화 — 결함 아님(브리핑 ② 지시대로 반영 정확성만 확인).
+- 기존 테스트 "media_list는 … limit과 after만 보낸다"는 새 구현(nil 생략)과 모순 없음 — 기존 계약 유지 확인.
+- require_login의 setup 리다이렉트는 기본 302(기존 로그인 가드와 동일 패턴) — Turbo 폼 제출도 302 추적에 문제 없음, 성공 303 규약 대상 아님.
+- PRD v0.4(F1·9.1·9.5·10.1·10.1.1·F4 수집 항목·14·16·17·19장)와 AGENTS.md 서술이 코드와 일치. Batch R 때 지적 3건(CheckConnectionService 예외·368 분류·계정 유형 문구)은 이번 변경과 무관 — 반복 지적 없음.
+- 2단계 F4에서 쓸 호출부 없음(구현 기록과 일치) — `since:`·`until_ts:` 경계(하루 여유)는 PRD 10.1.1에 기재돼 있어 설계 시 적용 몫.
 
-## 처리 방침 (오케스트레이터, Phase 6)
+## 처리 방침 (오케스트레이터)
 
-| # | 경고 | 처리 | 내용 |
-|:---|:---|:---|:---|
-| 1 | 비(非)Instagram 예외 누출 | 수정 | `CheckConnectionService#attempt!`의 일반 예외 분기를 `rescue StandardError`로 닫아 '확인 실패'로 기록한다. 기록 전에 `connection.reload`로 실패한 `update!`가 남긴 변경값을 버린다. 잡에도 `rescue StandardError` 마감과 `Rails.error.report`를 두었다 |
-| 2 | 계정 제한(368)의 확인 분류 | 수정 | 연결 확인에서도 '오류'로 기록하고 봇을 멈춘다(RPL-010). PRD F2·8.2·10.1.1·ACC-004에 명시 |
-| 3 | 계정 유형 판정의 문구 의존 | 보류 | 코드 수정 없음. 판정 패턴(`/account type/i`)이 실제 오류 문구보다 넓어 안내가 '권한 부족'으로 나올 수 있다. 연결 거부·봇 안전성에는 영향이 없고, PRD 14장 #3에 따라 실연결 때 실제 문구로 조정한다 |
+| # | 경고 | 처리 |
+|:---|:---|:---|
+| 1 | 세션 create의 관리자 없음 미처리 | **수정(Phase 6)** — `SessionsController#create` 첫 줄에 관리자 없음 가드(`new_setup_path`로 303) 추가. 테스트 `POST /session without any operator redirects to setup instead of rendering the login form` 추가 |
+| 2 | 관리자 없음 POST·logout 테스트 격차 | **수정(Phase 7)** — `login_required_test`에 보호 POST(설정 화면 이동·잡 큐 0건·연결 행 0)·logout 2-hop 테스트 추가 |
 
-- 반영 뒤 시나리오 추가(T3): 368 계정 제한·응답 형태 오류·잡 마감 등. 반영 후 `bin/ci` 185 runs, 863 assertions, 0 failures, 0 errors
+- 반영 뒤 최종 게이트(오케스트레이터 직접 실행): RuboCop 69파일 0위반 · zeitwerk OK · `bin/rails test` 194 runs, 917 assertions, 0 failures, 0 errors · Brakeman 0경고
