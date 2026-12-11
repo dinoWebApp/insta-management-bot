@@ -66,6 +66,31 @@ module Instagram
       end
     end
 
+    test "MEDIA_FIELDS에 caption과 media_product_type이 있고 기본 fields 매개변수에 둘 다 들어간다 (10.1.1, COL-003)" do
+      assert_includes Client::MEDIA_FIELDS, "caption"
+      assert_includes Client::MEDIA_FIELDS, "media_product_type"
+
+      stub_instagram(:get, "v27.0/#{ACCOUNT_ID}/media", json: { "data" => [] })
+
+      client.media_list(account_id: ACCOUNT_ID)
+
+      media_url = %r{\Ahttps://graph\.facebook\.com/v27\.0/#{ACCOUNT_ID}/media(\?.*)?\z}
+      assert_requested(:get, media_url) do |req|
+        req.uri.to_s.include?("caption") && req.uri.to_s.include?("media_product_type")
+      end
+    end
+
+    test "media_list는 since·until_ts를 요청 쿼리 since·until로 보낸다 (10.1.1, COL-003)" do
+      stub_instagram(:get, "v27.0/#{ACCOUNT_ID}/media", json: { "data" => [] })
+
+      client.media_list(account_id: ACCOUNT_ID, since: 1_700_000_000, until_ts: 1_700_086_400)
+
+      media_url = %r{\Ahttps://graph\.facebook\.com/v27\.0/#{ACCOUNT_ID}/media(\?.*)?\z}
+      assert_requested(:get, media_url) do |req|
+        req.uri.to_s.include?("since=1700000000") && req.uri.to_s.include?("until=1700086400")
+      end
+    end
+
     test "comments는 replies 필드를 포함해 GET /v27.0/{게시글ID}/comments를 호출한다 (10.1.1)" do
       stub_instagram(:get, "v27.0/m1/comments", json: { "data" => [] })
 

@@ -11,10 +11,16 @@ class SessionsController < ApplicationController
              only: :create
 
   def new
+    # 관리자가 아직 없으면 최초 설정 화면으로 보낸다(F1).
+    return redirect_to new_setup_path, status: :see_other if Operator.none?
+
     redirect_to root_path, status: :see_other if logged_in?
   end
 
   def create
+    # 관리자가 아직 없으면 최초 설정 화면으로 보낸다(F1).
+    return redirect_to new_setup_path, status: :see_other if Operator.none?
+
     session_params = params.expect(session: [ :login_id, :password ])
     operator = Operator.find_by(login_id: normalize_login_id(session_params[:login_id]))
 

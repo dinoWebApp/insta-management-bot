@@ -9,7 +9,15 @@ module Authentication
   private
 
   def require_login
-    redirect_to login_path, alert: "로그인이 필요합니다." unless logged_in?
+    return if logged_in?
+
+    # 관리자가 아직 없으면 최초 설정 화면으로 보낸다(SEC-001·002, F1).
+    # 이 조회는 미로그인 요청에서만 실행된다.
+    if Operator.none?
+      redirect_to new_setup_path
+    else
+      redirect_to login_path, alert: "로그인이 필요합니다."
+    end
   end
 
   def current_operator

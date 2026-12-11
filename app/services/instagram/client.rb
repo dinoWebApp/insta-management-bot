@@ -19,8 +19,8 @@ module Instagram
 
     ASSIGNED_ACCOUNT_FIELDS = %w[id username].freeze
     ACCOUNT_FIELDS = %w[id username name followers_count media_count].freeze
-    # caption·media_product_type은 Unified Login에서 조회 가능 여부 미확인(10.1.1 제약)이므로 넣지 않는다.
-    MEDIA_FIELDS = %w[id media_type media_url permalink timestamp comments_count alt_text].freeze
+    # caption·media_product_type은 2026-12-11 실연결에서 조회를 확인했다(10.1.1).
+    MEDIA_FIELDS = %w[id media_type media_product_type media_url permalink caption timestamp comments_count alt_text].freeze
     COMMENT_FIELDS = %w[id text username from timestamp like_count hidden parent_id replies{id,text,username,from,timestamp,like_count,hidden}].freeze
     REPLY_FIELDS = %w[id text username from timestamp like_count hidden].freeze
 
@@ -52,12 +52,16 @@ module Instagram
       get(path: account_id.to_s, params: { "fields" => fields.join(",") })
     end
 
-    # GET /{버전}/{계정ID}/media — 시각 구간 매개변수는 새 방식에서 미확인이라 싣지 않는다(10.1.1).
-    def media_list(account_id:, fields: MEDIA_FIELDS, limit: nil, after: nil)
+    # GET /{버전}/{계정ID}/media — 시각 조건 since·until(유닉스 초)은 2026-12-11 실연결에서
+    # 적용을 확인했다(10.1.1) — since는 그 시각 이후, until은 이전 글.
+    # `until`은 Ruby 예약어라 키워드 이름으로 쓸 수 없어 until_ts로 받는다.
+    def media_list(account_id:, fields: MEDIA_FIELDS, limit: nil, after: nil, since: nil, until_ts: nil)
       get(path: "#{account_id}/media", params: {
         "fields" => fields.join(","),
         "limit" => limit,
-        "after" => after
+        "after" => after,
+        "since" => since,
+        "until" => until_ts
       })
     end
 

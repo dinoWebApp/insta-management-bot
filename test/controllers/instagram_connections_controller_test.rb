@@ -29,6 +29,17 @@ class InstagramConnectionsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/IGAAfake/, response.body) # SEC-004
   end
 
+  test "연결 전 절차 안내에 테스터 초대 탭 안내와 비즈니스 Facebook 로그인 문구가 있다" do
+    # DSH-004 · 9.5
+    log_in_as
+    get instagram_connection_path
+    assert_response :success
+    assert_match "테스터 초대", response.body
+    assert_match "대기 중인 초대가 있을 때만", response.body
+    assert_match "비즈니스 Facebook 로그인", response.body
+    assert_match "Instagram API(통합 로그인)", response.body
+  end
+
   test "빈 토큰 제출은 422로 검사도 잡도 만들지 않는다" do
     # ACC-002 · SEC-004
     log_in_as

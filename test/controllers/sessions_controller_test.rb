@@ -16,11 +16,26 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "로그인"
   end
 
+  test "GET /login redirects to setup when no operator exists" do # F1 · SEC-001
+    Operator.delete_all
+    get login_path
+    assert_response :see_other
+    assert_redirected_to new_setup_path
+  end
+
   test "GET /login redirects to root when already logged in" do
     log_in_as
     get login_path
     assert_response :see_other
     assert_redirected_to root_path
+  end
+
+  test "POST /session without any operator redirects to setup instead of rendering the login form" do # F1 · SEC-001 · SEC-002
+    Operator.delete_all
+    post session_path, params: { session: { login_id: "someone", password: "whatever" } }
+    assert_response :see_other
+    assert_redirected_to new_setup_path
+    assert session[:operator_id].blank?
   end
 
   test "POST /session with correct credentials logs in" do
