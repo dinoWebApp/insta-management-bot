@@ -1,20 +1,56 @@
 {
-  "domain": "ci-system-test-guard (GitHub CI의 system-test 작업이 시스템 테스트 없을 때 실패하는 문제 수정 — Fast)",
+  "domain": "stage-2-learning-collection (2단계 — 말투 학습 F3과 댓글 수집 F4 구현, 문서 단계에서 AGENTS.md 200줄 이내 정리 포함)",
   "currentPhase": null,
-  "pipelineType": "fast",
+  "pipelineType": "parallel",
   "phaseHistory": [
     {"phase": "phase0_context", "status": "DONE"},
-    {"phase": "phase1_plan", "status": "DONE"},
-    {"phase": "awaiting_approval", "status": "APPROVED"},
-    {"phase": "phase3_implement", "status": "DONE"},
-    {"phase": "phase9_report", "status": "DONE"}
+    {"phase": "phase1_parallel_plan", "status": "DONE"},
+    {"phase": "awaiting_approval", "status": "APPROVED", "tasks": ["F4C", "F3L", "UI"], "at": "2026-12-11"},
+    {"phase": "phase2_docs", "status": "DONE", "note": "PRD v0.5, AGENTS.md 189줄, UI 참조"},
+    {"phase": "phase3_foundation", "status": "DONE", "note": "F1 기반 — 마이그레이션 5개 추가 전용·게이트 통과·개발 DB 기존 행 보존. 통합 검증에서 Query 2건(위치 인자) 수정"},
+    {"phase": "phase3_fetch_core", "status": "DONE", "note": "F2 조회 코어 — 개발자 수정 4건 + 스모크로 2건 수정. 스모크 38개 확인"},
+    {"phase": "phase3_parallel", "status": "DONE", "note": "3-P F4C ∥ F3L ∥ UI"},
+    {"phase": "phase3_integration", "status": "DONE", "note": "3-S 결선·문서 동기화·종단 간 스모크 33개·게이트 통과"},
+    {"phase": "phase7_parallel_tests", "status": "DONE", "note": "T-C 87·T-L +50·T-INT(+31). T-L이 LearnToneJob 재시도 미동작을 찾음 → 수정"},
+    {"phase": "phase7_gate", "status": "DONE", "note": "1차 364 runs 1756 assertions → 리뷰 수정 뒤 재게이트 378 runs 1809 assertions 0 failures·RuboCop 112 files 0·zeitwerk OK·Brakeman 0 경고 → _workspace/07_test_report.md"},
+    {"phase": "phase4_cleanup", "status": "DONE", "note": "03_implementation.md·07_test_report.md 작성"},
+    {"phase": "phase5_review", "status": "CHANGES_REQUESTED", "note": "BLOCKER 0 / MAJOR 2(삭제 표시 오탐·학습·수집 동시 실행) / MINOR 5 / SUGGEST 3 → _workspace/05_review.md"},
+    {"phase": "phase6_fix", "status": "DONE", "note": "R-FIX: MAJOR 2·MINOR 5·커버리지 구멍 3 수정. 재리뷰에서 나온 MINOR 1건(학습 잠금 시각 노화)은 오케스트레이터가 수정 + 회귀 테스트"},
+    {"phase": "phase5_rereview", "status": "APPROVED", "note": "BLOCKER 0 / MAJOR 0 / MINOR 1(신규·비차단 → 수정 완료) / SUGGEST 3은 후속 → _workspace/05_review.md"},
+    {"phase": "phase8_run", "status": "DONE", "note": "테스트 환경 서버(3100) 33개 확인 통과·요청 17건·외부 API 호출 0건·잡 실행 0건 → _workspace/08_run_report.md. 실행 중 개발 DB 사고 발생(아래 incident)"},
+    {"phase": "phase9_close", "status": "DONE", "note": "보고서 최종화(02·03·05·07·08)·AGENTS.md 198줄·최종 게이트 재실행 통과(378 runs 1809 assertions 0 failures·RuboCop 112 files 0·zeitwerk OK·Brakeman 0 경고)·최종 보고. 브랜치 batch-b-stage2에 3분할 커밋(main 병합 전)"}
   ],
-  "delegations": [],
-  "review": null,
-  "testSummary": {"runs": 194, "assertions": 917, "source": "CI 수정 커밋 직전 로컬 게이트(rubocop 0·brakeman 0경고·audit 0)"},
-  "ciFix": {"date": "2026-12-11", "branch": "ci/system-test-guard", "pullRequest": 5, "commit": "4683ed4",
-    "change": "test/system/*_test.rb가 있을 때만 test:system 실행, 없으면 건너뜀",
-    "result": "PR CI 5개 작업 모두 성공 → main에 빠르게 감기 병합"},
+  "delegations": [
+    {"phase": "phase3_foundation", "task": "F1", "profile": "insta-management-bot-developer-lite", "status": "DONE", "verified": "통합 검증에서 Query 2건(위치 인자)을 오케스트레이터가 수정", "record": "_workspace/parallel/F1/03_implementation.md"},
+    {"phase": "phase3_fetch_core", "task": "F2", "profile": "insta-management-bot-developer-lite", "status": "DONE", "verified": "개발자 수정 4건 + 스모크로 2건 추가 수정 뒤 재검증", "record": "_workspace/parallel/F2/03_implementation.md"},
+    {"phase": "phase3_parallel", "task": "F4C", "profile": "insta-management-bot-developer-lite", "status": "DONE", "verified": "코드 대조·스모크·테스트로 확인", "record": "_workspace/parallel/F4C/03_implementation.md"},
+    {"phase": "phase3_parallel", "task": "F3L", "profile": "insta-management-bot-developer-lite", "status": "DONE", "verified": "코드 대조·스모크·테스트. 재시도 결함 1건은 오케스트레이터가 수정", "record": "_workspace/parallel/F3L/03_implementation.md"},
+    {"phase": "phase3_parallel", "task": "UI", "profile": "insta-management-bot-developer-lite", "status": "DONE", "verified": "코드 대조·화면 테스트", "record": "_workspace/parallel/UI/03_implementation.md"},
+    {"phase": "phase7_parallel_tests", "task": "T-C", "profile": "insta-management-bot-tester-lite", "status": "DONE", "verified": "재실행 87 runs 385 assertions 0 failures", "record": "_workspace/parallel/T-C/07_test_report.md"},
+    {"phase": "phase7_parallel_tests", "task": "T-L", "profile": "insta-management-bot-tester-lite", "status": "DONE", "verified": "앱 결함 1건 보고 → 수정 뒤 62 runs 304 assertions 0 failures", "record": "_workspace/parallel/T-L/07_test_report.md"},
+    {"phase": "phase7_parallel_tests", "task": "T-INT", "profile": "insta-management-bot-tester-lite", "status": "DONE", "verified": "재실행 82 runs 538 assertions 0 failures", "record": "_workspace/parallel/T-INT/07_test_report.md"},
+    {"phase": "phase5_review", "task": "R", "profile": "insta-management-bot-reviewer-lite", "status": "DONE", "scope": "Batch B 전체 diff(읽기 전용)", "result": "CHANGES_REQUESTED — BLOCKER 0 / MAJOR 2 / MINOR 5 / SUGGEST 3. 게이트 재검증 통과", "record": "_workspace/05_review.md"},
+    {"phase": "phase6_fix", "task": "R-FIX", "profile": "insta-management-bot-developer-lite", "status": "DONE", "scope": "M1 스레드 단위 삭제 표시 · M2 학습 진입점 잠금·저장 경합 방어 · MINOR 1~5 · 커버리지 구멍 3 + 테스트", "verified": "재리뷰 APPROVED(MINOR 1건 신규 → 오케스트레이터 수정)·최종 게이트 378 runs 1809 assertions 0 failures", "record": "_workspace/parallel/R-FIX/06_fix.md"},
+    {"phase": "phase5_rereview", "task": "R2", "profile": "insta-management-bot-reviewer-lite", "status": "DONE", "scope": "R-FIX 수정분(읽기 전용)", "result": "APPROVED — BLOCKER 0 / MAJOR 0 / MINOR 1(신규·비차단) / SUGGEST 0", "record": "_workspace/05_review.md"}
+  ],
+  "review": {"verdict": "APPROVED", "initial": "CHANGES_REQUESTED", "blocker": 0, "major": 0, "minor": 0, "suggest": 3, "fixed": "MAJOR 2 / MINOR 5 / 재리뷰 MINOR 1", "followUps": "SUGGEST 3(숨김 댓글 학습 제외 여부·학습 총 페이지 예산·'수집한 댓글' 기준)", "record": "_workspace/05_review.md", "fixRound": 1},
+  "testSummary": {"runs": 378, "assertions": 1809, "failures": 0, "errors": 0, "rubocop": "112 files, no offenses", "brakeman": "0 warnings", "previous": "194 runs, 917 assertions", "report": "_workspace/07_test_report.md"},
+  "runVerification": {"server": "RAILS_ENV=test bin/rails server -p 3100", "script": "sh tmp/phase8_run.sh", "checks": 33, "failures": 0, "requests": 17, "externalApiCalls": 0, "jobsPerformed": 0, "report": "_workspace/08_run_report.md"},
+  "batch": {"id": "B", "name": "2단계(말투 학습 F3 + 댓글 수집 F4)", "status": "IMPLEMENTED_VERIFIED",
+    "waves": "2 → 3-F1 → 3-F2 → 3-P(F4C ∥ F3L ∥ UI) → 3-S → 7-P(T-C ∥ T-L ∥ T-INT) → 7-S → 4 → 5 → 6(리뷰 수정) → 7?(재게이트) → 5?(재리뷰) → 8 → 9",
+    "note": "1차 직렬 플랜에 사용자가 병렬 배치로 수정 요청(2026-12-11)",
+    "backup": "tmp/backup/batch-b-pre-3p-20261211-143941.tgz (3-P 직전 작업 트리 백업, 32 files — tmp/는 Git 추적 대상이 아님)",
+    "committed": true, "commits": 3, "commitBranch": "batch-b-stage2", "mergedToMain": false
+  },
+  "incident": {
+    "what": "Phase 8 검증 스크립트(tmp/phase8_run.sh)의 시드 실행 줄에 RAILS_ENV=test가 빠져 있어, 행을 전부 지우는 가짜 데이터 시드(tmp/seed_phase8.rb)가 개발 DB(storage/development.sqlite3)에서 실행됨 — 2026-12-11 15:50",
+    "impact": "개발 DB의 운영자 계정 1건·인스타그램 연결 1건(암호화 토큰)·연결 검사 이력 1건·봇 설정 1건이 삭제되고 가짜 데이터(가짜 계정, 게시글 18·댓글 60·예시 12)로 바뀜. 같은 실행으로 2단계 마이그레이션 5건이 개발 DB에 적용됨(허용 범위). 실제 API 호출 없음. 운영 DB는 별개라 영향 없음",
+    "rule": "사용자 지시·AGENTS.md가 금지한 개발 DB 행 삭제(하네스 오케스트레이터 실수)",
+    "state": "사고 뒤 개발 DB는 건드리지 않음. 현재 상태를 tmp/backup/dev-db-after-incident-20261211-1554/에 보존. log/development.log의 원래 SQL 13건(INSERT 4·UPDATE 9)으로 복원본을 임시 파일에서 만들고 검증 완료",
+    "restoreFile": "tmp/restore/development.restored.sqlite3 (운영자·연결·검사·설정 각 1행 id 1, 토큰 복호화 확인, 새 표 4개 0행). tmp/는 Git 추적 대상이 아니고 지워지면 tmp/incident/restore.rb가 로그에서 다시 만들 수 있다",
+    "pending": "사용자 승인 뒤 복원본을 storage/development.sqlite3에 적용(개발 서버 정지 상태에서 파일 교체 — 적용한 세션은 AGENTS.md 데이터베이스 절의 사고 문단을 1줄로 줄인다). 적용 전까지 개발 DB의 계정·연결은 가짜 데이터다",
+    "recurrenceGuard": "시드·상태 전환·CSRF 검증 스크립트는 첫 줄에서 테스트 환경이 아니면 중단(개발 환경 실행으로 중단 확인), phase8_run.sh는 RAILS_ENV=test 고정"
+  },
   "operatorAnswers": {
     "테스터 초대 수락 경로": "PC 브라우저 instagram.com (2026-12-11)",
     "토큰 만료": "만료 없음 — 시스템 사용자 액세스 토큰, 대시보드 구성 미리보기 스크린샷으로 확인 (2026-12-11)",
@@ -23,12 +59,17 @@
   "previousBatches": [
     {"id": "A", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": true, "record": "_workspace_prev/"},
     {"id": "R", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": true, "record": "_workspace_prev2/"},
-    {"id": "V", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": true, "record": "_workspace/"}
+    {"id": "V", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": true, "record": "_workspace_prev3/"},
+    {"id": "CI-guard", "status": "COMPLETED", "committed": true, "commitBranch": "ci/system-test-guard", "pullRequest": 5, "commit": "4683ed4", "mergedToMain": true}
   ],
   "operatorTodo": [
+    "[사고] 개발 DB 복원 적용 승인 — 복원본은 검증 완료(tmp/restore). 승인하면 개발 서버를 멈춘 상태에서 파일을 교체한다. 적용 전까지는 개발 화면의 계정·연결이 가짜 데이터다",
+    "main 병합은 따로 요청한다(브랜치 batch-b-stage2 푸시 완료, CI는 main 푸시나 PR에서만 실행). 운영 배포는 별도 승인(git-deploy 스킬)",
     "Z.ai 일반 API 키 등록(환경 변수 ZAI_API_KEY)",
-    "운영 배포 뒤 연결 정기 확인(하루 2회) 이력 확인",
-    "3단계(F6)에서 테스트 게시글 1건으로 실제 대댓글 등록·삭제 확인(PRD 14장 #6·#3도 그때 확인)"
+    "실계정 확인(PRD 14장 #8~#11): 개발 DB 복원 뒤 '다시 학습' 버튼과 bin/rails runner \"CollectCommentsJob.perform_later\"로 대댓글 묶음·최신순 정렬·수집 소요 시간·한도 사용량 확인",
+    "운영 배포 뒤 주기 작업 확인(매분 수집·주 1회 학습 — config/recurring.yml)과 연결 정기 확인(하루 2회) 이력 확인",
+    "3단계(F6)에서 테스트 게시글 1건으로 실제 대댓글 등록·삭제 확인(PRD 14장 #6·#3도 그때 확인)",
+    "후속 제안: 리뷰 SUGGEST 3건과 위조 방지가 켜진 통합 테스트 추가"
   ],
-  "lastUpdated": "2026-12-11T13:20:35+09:00"
+  "lastUpdated": "2026-12-11T16:44:00+09:00"
 }
