@@ -1,46 +1,81 @@
 {
-  "domain": "stage-2-learning-collection (2단계 — 말투 학습 F3과 댓글 수집 F4 구현, 문서 단계에서 AGENTS.md 200줄 이내 정리 포함)",
+  "domain": "zai-key-to-credentials (Z.ai API 키 등록 경로를 환경 변수 ZAI_API_KEY에서 credentials z_ai.api_key로 이전 — PRD v0.6)",
   "currentPhase": null,
-  "pipelineType": "parallel",
+  "pipelineType": "fast",
   "phaseHistory": [
-    {"phase": "phase0_context", "status": "DONE"},
-    {"phase": "phase1_parallel_plan", "status": "DONE"},
-    {"phase": "awaiting_approval", "status": "APPROVED", "tasks": ["F4C", "F3L", "UI"], "at": "2026-12-11"},
-    {"phase": "phase2_docs", "status": "DONE", "note": "PRD v0.5, AGENTS.md 189줄, UI 참조"},
-    {"phase": "phase3_foundation", "status": "DONE", "note": "F1 기반 — 마이그레이션 5개 추가 전용·게이트 통과·개발 DB 기존 행 보존. 통합 검증에서 Query 2건(위치 인자) 수정"},
-    {"phase": "phase3_fetch_core", "status": "DONE", "note": "F2 조회 코어 — 개발자 수정 4건 + 스모크로 2건 수정. 스모크 38개 확인"},
-    {"phase": "phase3_parallel", "status": "DONE", "note": "3-P F4C ∥ F3L ∥ UI"},
-    {"phase": "phase3_integration", "status": "DONE", "note": "3-S 결선·문서 동기화·종단 간 스모크 33개·게이트 통과"},
-    {"phase": "phase7_parallel_tests", "status": "DONE", "note": "T-C 87·T-L +50·T-INT(+31). T-L이 LearnToneJob 재시도 미동작을 찾음 → 수정"},
-    {"phase": "phase7_gate", "status": "DONE", "note": "1차 364 runs 1756 assertions → 리뷰 수정 뒤 재게이트 378 runs 1809 assertions 0 failures·RuboCop 112 files 0·zeitwerk OK·Brakeman 0 경고 → _workspace/07_test_report.md"},
-    {"phase": "phase4_cleanup", "status": "DONE", "note": "03_implementation.md·07_test_report.md 작성"},
-    {"phase": "phase5_review", "status": "CHANGES_REQUESTED", "note": "BLOCKER 0 / MAJOR 2(삭제 표시 오탐·학습·수집 동시 실행) / MINOR 5 / SUGGEST 3 → _workspace/05_review.md"},
-    {"phase": "phase6_fix", "status": "DONE", "note": "R-FIX: MAJOR 2·MINOR 5·커버리지 구멍 3 수정. 재리뷰에서 나온 MINOR 1건(학습 잠금 시각 노화)은 오케스트레이터가 수정 + 회귀 테스트"},
-    {"phase": "phase5_rereview", "status": "APPROVED", "note": "BLOCKER 0 / MAJOR 0 / MINOR 1(신규·비차단 → 수정 완료) / SUGGEST 3은 후속 → _workspace/05_review.md"},
-    {"phase": "phase8_run", "status": "DONE", "note": "테스트 환경 서버(3100) 33개 확인 통과·요청 17건·외부 API 호출 0건·잡 실행 0건 → _workspace/08_run_report.md. 실행 중 개발 DB 사고 발생(아래 incident)"},
-    {"phase": "phase9_close", "status": "DONE", "note": "보고서 최종화(02·03·05·07·08)·AGENTS.md 198줄·최종 게이트 재실행 통과(378 runs 1809 assertions 0 failures·RuboCop 112 files 0·zeitwerk OK·Brakeman 0 경고)·최종 보고. 브랜치 batch-b-stage2에 3분할 커밋·main 병합 완료"}
+    {
+      "phase": "phase0_context",
+      "status": "DONE",
+      "note": "ENV→credentials 이전. 대상 4파일 확정(app 2·test 2), 자리표시자는 오케스트레이터 몫"
+    },
+    {
+      "phase": "phase1_plan_approval",
+      "status": "APPROVED",
+      "at": "2026-12-11",
+      "note": "AskUserQuestion 닫힘 → 사용자가 '계속해주세요'로 텍스트 승인. ENV 폴백 없음(credentials 전용) 확정"
+    },
+    {
+      "phase": "phase2_docs",
+      "status": "DONE",
+      "note": "PRD v0.6(문서 정보·186행·10.2 키 관리), AGENTS.md 기술 스택·확인 절차·이력 행(199줄)"
+    },
+    {
+      "phase": "phase3_implement",
+      "status": "DONE",
+      "note": "developer-lite — 4파일(앱 2·테스트 2). 75 runs 395 assertions 0 failure·zeitwerk·rubocop 통과·grep ZAI_API_KEY 0건. 발견: credentials.dig는 @options를 별도 메모이즈 — 테스트 주입은 config 대입 + @options nil 재구성으로 해결"
+    },
+    {
+      "phase": "phase3_integration",
+      "status": "DONE",
+      "note": "자리표시자 단계 취소 — 운영자가 이미 실제 키(49자)를 credentials에 등록한 것을 확인(기존 secret_key_base·active_record_encryption은 바이트 동일 보존). 스모크 5건 통과(읽기 경로·빈 키·복구). 유출 발견: 개발자 중간 테스트(주입 결함 시절)의 WebMock 예외 덤프로 실제 키가 log/test.log에 8행 기록 → 로그 폐기·최종 코드 재실행 0건 확인. 게이트 통과(378 runs 1809 assertions 0 failure·rubocop 0·zeitwerk·brakeman 0)"
+    },
+    {
+      "phase": "phase5_review",
+      "status": "DONE",
+      "note": "오케스트레이터 수정분 — MINOR 2(사건 기록 보강)·SUGGEST 4(configured? true 경로 테스트 추가). MINOR 1·SUGGEST 3은 후속. 재검증 379 runs 1810 assertions 0 failure·rubocop 0"
+    },
+    {
+      "phase": "phase9_close",
+      "status": "DONE",
+      "note": "최종 보고. 브랜치 zai-key-credentials에 커밋(main 병합 전). 평문 경보는 커밋 전 평문 경보의 원인은 git textconv(rails_credentials) — diff 화면에만 복호화 표시, 원문 스캔(--no-textconv) CLEAN. 변경 8파일 + 기록 1디렉터리"
+    }
   ],
   "delegations": [
-    {"phase": "phase3_foundation", "task": "F1", "profile": "insta-management-bot-developer-lite", "status": "DONE", "verified": "통합 검증에서 Query 2건(위치 인자)을 오케스트레이터가 수정", "record": "_workspace/parallel/F1/03_implementation.md"},
-    {"phase": "phase3_fetch_core", "task": "F2", "profile": "insta-management-bot-developer-lite", "status": "DONE", "verified": "개발자 수정 4건 + 스모크로 2건 추가 수정 뒤 재검증", "record": "_workspace/parallel/F2/03_implementation.md"},
-    {"phase": "phase3_parallel", "task": "F4C", "profile": "insta-management-bot-developer-lite", "status": "DONE", "verified": "코드 대조·스모크·테스트로 확인", "record": "_workspace/parallel/F4C/03_implementation.md"},
-    {"phase": "phase3_parallel", "task": "F3L", "profile": "insta-management-bot-developer-lite", "status": "DONE", "verified": "코드 대조·스모크·테스트. 재시도 결함 1건은 오케스트레이터가 수정", "record": "_workspace/parallel/F3L/03_implementation.md"},
-    {"phase": "phase3_parallel", "task": "UI", "profile": "insta-management-bot-developer-lite", "status": "DONE", "verified": "코드 대조·화면 테스트", "record": "_workspace/parallel/UI/03_implementation.md"},
-    {"phase": "phase7_parallel_tests", "task": "T-C", "profile": "insta-management-bot-tester-lite", "status": "DONE", "verified": "재실행 87 runs 385 assertions 0 failures", "record": "_workspace/parallel/T-C/07_test_report.md"},
-    {"phase": "phase7_parallel_tests", "task": "T-L", "profile": "insta-management-bot-tester-lite", "status": "DONE", "verified": "앱 결함 1건 보고 → 수정 뒤 62 runs 304 assertions 0 failures", "record": "_workspace/parallel/T-L/07_test_report.md"},
-    {"phase": "phase7_parallel_tests", "task": "T-INT", "profile": "insta-management-bot-tester-lite", "status": "DONE", "verified": "재실행 82 runs 538 assertions 0 failures", "record": "_workspace/parallel/T-INT/07_test_report.md"},
-    {"phase": "phase5_review", "task": "R", "profile": "insta-management-bot-reviewer-lite", "status": "DONE", "scope": "Batch B 전체 diff(읽기 전용)", "result": "CHANGES_REQUESTED — BLOCKER 0 / MAJOR 2 / MINOR 5 / SUGGEST 3. 게이트 재검증 통과", "record": "_workspace/05_review.md"},
-    {"phase": "phase6_fix", "task": "R-FIX", "profile": "insta-management-bot-developer-lite", "status": "DONE", "scope": "M1 스레드 단위 삭제 표시 · M2 학습 진입점 잠금·저장 경합 방어 · MINOR 1~5 · 커버리지 구멍 3 + 테스트", "verified": "재리뷰 APPROVED(MINOR 1건 신규 → 오케스트레이터 수정)·최종 게이트 378 runs 1809 assertions 0 failures", "record": "_workspace/parallel/R-FIX/06_fix.md"},
-    {"phase": "phase5_rereview", "task": "R2", "profile": "insta-management-bot-reviewer-lite", "status": "DONE", "scope": "R-FIX 수정분(읽기 전용)", "result": "APPROVED — BLOCKER 0 / MAJOR 0 / MINOR 1(신규·비차단) / SUGGEST 0", "record": "_workspace/05_review.md"}
+    {
+      "phase": "phase3_implement",
+      "task": "구현",
+      "profile": "insta-management-bot-developer-lite",
+      "status": "DONE",
+      "verified": "diff 대조·스모크·게이트로 확인. 중간 테스트에서 실제 키가 WebMock 예외 덤프로 test.log에 새는 사건(폐기·재검증 완료)",
+      "record": "_workspace/parallel/ZAI-CRED/03_implementation.md"
+    },
+    {
+      "phase": "phase5_review",
+      "task": "리뷰",
+      "profile": "insta-management-bot-reviewer-lite",
+      "status": "DONE",
+      "scope": "이번 배치 전체 diff(읽기 전용)",
+      "result": "APPROVED — MINOR 2·SUGGEST 2",
+      "record": "_workspace/parallel/ZAI-CRED/05_review.md"
+    }
   ],
-  "review": {"verdict": "APPROVED", "initial": "CHANGES_REQUESTED", "blocker": 0, "major": 0, "minor": 0, "suggest": 3, "fixed": "MAJOR 2 / MINOR 5 / 재리뷰 MINOR 1", "followUps": "SUGGEST 3(숨김 댓글 학습 제외 여부·학습 총 페이지 예산·'수집한 댓글' 기준)", "record": "_workspace/05_review.md", "fixRound": 1},
-  "testSummary": {"runs": 378, "assertions": 1809, "failures": 0, "errors": 0, "rubocop": "112 files, no offenses", "brakeman": "0 warnings", "previous": "194 runs, 917 assertions", "report": "_workspace/07_test_report.md"},
-  "runVerification": {"server": "RAILS_ENV=test bin/rails server -p 3100", "script": "sh tmp/phase8_run.sh", "checks": 33, "failures": 0, "requests": 17, "externalApiCalls": 0, "jobsPerformed": 0, "report": "_workspace/08_run_report.md"},
-  "batch": {"id": "B", "name": "2단계(말투 학습 F3 + 댓글 수집 F4)", "status": "IMPLEMENTED_VERIFIED",
-    "waves": "2 → 3-F1 → 3-F2 → 3-P(F4C ∥ F3L ∥ UI) → 3-S → 7-P(T-C ∥ T-L ∥ T-INT) → 7-S → 4 → 5 → 6(리뷰 수정) → 7?(재게이트) → 5?(재리뷰) → 8 → 9",
-    "note": "1차 직렬 플랜에 사용자가 병렬 배치로 수정 요청(2026-12-11)",
-    "backup": "tmp/backup/batch-b-pre-3p-20261211-143941.tgz (3-P 직전 작업 트리 백업, 32 files — tmp/는 Git 추적 대상이 아님)",
-    "committed": true, "commits": 3, "commitBranch": "batch-b-stage2", "mergedToMain": true, "mergedAt": "2026-12-11", "merge": "48ceaa8..main(빠르게 감기, 병합 커밋 없음)"
+  "testSummary": {
+    "runs": 379,
+    "assertions": 1810,
+    "failures": 0,
+    "rubocop": "112 files, no offenses",
+    "brakeman": "0 warnings",
+    "previous": "378 runs, 1809 assertions"
+  },
+  "batch": {
+    "id": "ZAI-CRED",
+    "name": "Z.ai API 키 등록 경로를 credentials로 이전",
+    "status": "COMPLETED",
+    "waves": "2(문서) → 3(구현·developer-lite) → 게이트+credentials 결선 → 5(리뷰·reviewer-lite) → 9(보고)",
+    "committed": true,
+    "commitBranch": "zai-key-credentials",
+    "commits": 2,
+    "mergedToMain": false
   },
   "incident": {
     "what": "Phase 8 검증 스크립트(tmp/phase8_run.sh)의 시드 실행 줄에 RAILS_ENV=test가 빠져 있어, 행을 전부 지우는 가짜 데이터 시드(tmp/seed_phase8.rb)가 개발 DB(storage/development.sqlite3)에서 실행됨 — 2026-12-11 15:50",
@@ -57,20 +92,58 @@
     "대시보드 메뉴": "탭 이름 'API setup with Unified login'은 한국어 대시보드에서도 영문 그대로, 만든 구성은 '비즈니스 Facebook 로그인 > 구성'에 'Instagram API(통합 로그인)'로 표시"
   },
   "previousBatches": [
-    {"id": "A", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": true, "record": "_workspace_prev/"},
-    {"id": "R", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": true, "record": "_workspace_prev2/"},
-    {"id": "V", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": true, "record": "_workspace_prev3/"},
-    {"id": "CI-guard", "status": "COMPLETED", "committed": true, "commitBranch": "ci/system-test-guard", "pullRequest": 5, "commit": "4683ed4", "mergedToMain": true},
-    {"id": "B", "status": "COMPLETED", "committed": true, "commitBranch": "batch-b-stage2", "mergedToMain": true, "record": "_workspace/"}
+    {
+      "id": "A",
+      "status": "COMPLETED",
+      "committed": true,
+      "commitBranch": "batch-a-foundation",
+      "mergedToMain": true,
+      "record": "_workspace_prev/"
+    },
+    {
+      "id": "R",
+      "status": "COMPLETED",
+      "committed": true,
+      "commitBranch": "batch-a-foundation",
+      "mergedToMain": true,
+      "record": "_workspace_prev2/"
+    },
+    {
+      "id": "V",
+      "status": "COMPLETED",
+      "committed": true,
+      "commitBranch": "batch-a-foundation",
+      "mergedToMain": true,
+      "record": "_workspace_prev3/"
+    },
+    {
+      "id": "CI-guard",
+      "status": "COMPLETED",
+      "committed": true,
+      "commitBranch": "ci/system-test-guard",
+      "pullRequest": 5,
+      "commit": "4683ed4",
+      "mergedToMain": true
+    },
+    {
+      "id": "B",
+      "status": "COMPLETED",
+      "committed": true,
+      "commitBranch": "batch-b-stage2",
+      "mergedToMain": true,
+      "record": "_workspace/"
+    }
   ],
   "operatorTodo": [
     "[사고] 개발 DB 복원 적용 승인 — 복원본은 검증 완료(tmp/restore). 승인하면 개발 서버를 멈춘 상태에서 파일을 교체한다. 적용 전까지는 개발 화면의 계정·연결이 가짜 데이터다",
     "운영 배포는 별도 승인(git-deploy 스킬) — main 병합 뒤 CI 결과를 먼저 확인한다",
-    "Z.ai 일반 API 키 등록(환경 변수 ZAI_API_KEY)",
+    "Z.ai API 키 — credentials 등록 완료(2026-12-11 확인). 운영 배포 시 같은 credentials가 컨테이너에 함께 간다(재배포만 하면 된다). (.env를 만들었다면 값이 옮겨졌으니 파일을 지운다)",
     "실계정 확인(PRD 14장 #8~#11): 개발 DB 복원 뒤 '다시 학습' 버튼과 bin/rails runner \"CollectCommentsJob.perform_later\"로 대댓글 묶음·최신순 정렬·수집 소요 시간·한도 사용량 확인",
     "운영 배포 뒤 주기 작업 확인(매분 수집·주 1회 학습 — config/recurring.yml)과 연결 정기 확인(하루 2회) 이력 확인",
     "3단계(F6)에서 테스트 게시글 1건으로 실제 대댓글 등록·삭제 확인(PRD 14장 #6·#3도 그때 확인)",
-    "후속 제안: 리뷰 SUGGEST 3건과 위조 방지가 켜진 통합 테스트 추가"
+    "후속 제안: 리뷰 SUGGEST 3건과 위조 방지가 켜진 통합 테스트 추가",
+    "후속(ZAI-CRED 리뷰): 테스트용 분리 credentials(config/credentials/test.yml.enc), ai_key_missing 문구에 운영 재배포 절차 덧붙임(4~5단계 때)",
+    "main 병합은 따로 요청한다(브랜치 zai-key-credentials 푸시 완료). 로컬에서 git diff로 credentials를 볼 때 평문이 보이는 것은 Rails textconv(표시 전용)다"
   ],
-  "lastUpdated": "2026-12-11T16:58:00+09:00"
+  "lastUpdated": "2026-12-11T21:59:54+09:00"
 }
