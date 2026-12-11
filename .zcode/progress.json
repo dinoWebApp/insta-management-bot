@@ -33,14 +33,14 @@
     "대시보드 메뉴": "탭 이름 'API setup with Unified login'은 한국어 대시보드에서도 영문 그대로, 만든 구성은 '비즈니스 Facebook 로그인 > 구성'에 'Instagram API(통합 로그인)'로 표시"
   },
   "previousBatches": [
-    {"id": "A", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": false, "record": "_workspace_prev/"},
-    {"id": "R", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": false, "record": "_workspace_prev2/"},
-    {"id": "V", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": false, "record": "_workspace/"}
+    {"id": "A", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": true, "record": "_workspace_prev/"},
+    {"id": "R", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": true, "record": "_workspace_prev2/"},
+    {"id": "V", "status": "COMPLETED", "committed": true, "commitBranch": "batch-a-foundation", "mergedToMain": true, "record": "_workspace/"}
   ],
   "operatorTodo": [
     "Z.ai 일반 API 키 등록(환경 변수 ZAI_API_KEY)",
     "운영 배포 뒤 연결 정기 확인(하루 2회) 이력 확인",
-    "batch-a-foundation → main 병합은 사용자 요청 시 진행(Batch A·R·V 커밋 완료)"
+    "3단계(F6)에서 테스트 게시글 1건으로 실제 대댓글 등록·삭제 확인(PRD 14장 #6·#3도 그때 확인)"
   ],
-  "lastUpdated": "2026-12-11T13:08:10+09:00"
+  "lastUpdated": "2026-12-11T13:11:36+09:00"
 }
