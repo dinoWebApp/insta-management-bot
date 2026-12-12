@@ -26,6 +26,10 @@ module InstaManagementBot
     # 화면 문구·오류 문구 한국어(PRD 12.5)
     config.i18n.default_locale = :ko
 
+    # 로그인 세션 30일 유지 — 기본은 브라우저 세션 쿠키라 앱을 닫으면(특히 모바일 인앱 브라우저) 바로
+    # 로그아웃됐다(2026-12-12 운영 실측). SEC-001 로그인 요구·SEC-003 시도 제한은 그대로 유지한다.
+    config.session_store :cookie_store, key: "_insta-management-bot_session", expire_after: 30.days
+
     # config.eager_load_paths << Rails.root.join("extras")
 
     # This app does not process images: Active Storage variants are disabled

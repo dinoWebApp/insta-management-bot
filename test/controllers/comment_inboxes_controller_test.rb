@@ -170,6 +170,31 @@ class CommentInboxesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "답글 문구", reply.text # 변경되지 않는다
   end
 
+  test "보류 행도 문구를 수정할 수 있다(운영자 직접 수정 확대 — RPL-011)" do
+    log_in_as
+    comment = make_comment
+    reply = make_reply(comment, status: "hold", mode: "approval")
+
+    post revise_comment_inbox_path(comment), params: { text: "보류 행을 고친 문구" }
+    assert_response :see_other
+    assert_equal "답글 문구를 수정했습니다", flash[:notice]
+    reply.reload
+    assert_equal "보류 행을 고친 문구", reply.text
+    assert_equal "hold", reply.status # 수정은 상태를 바꾸지 않는다
+    assert_equal 1, Array(reply.text_history).size
+  end
+
+  test "posting·posted 행은 수정할 수 없다(이미 발송 흐름에 있거나 공개됐다 — RPL-011)" do
+    log_in_as
+    comment = make_comment
+    reply = make_reply(comment, status: "posted", mode: "approval")
+
+    post revise_comment_inbox_path(comment), params: { text: "고친 문구" }
+    assert_equal "수정할 답글이 없습니다", flash[:alert]
+    reply.reload
+    assert_equal "답글 문구", reply.text
+  end
+
   test "거절은 사유를 기록하고 행은 이력으로 남는다(RPL-011)" do
     log_in_as
     comment = make_comment

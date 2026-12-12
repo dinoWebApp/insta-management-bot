@@ -187,8 +187,46 @@ module ReplyGenerations
       assert_equal 1, client.requests.size # 2차 호출에서 AI를 부르지 않는다
     end
 
-    # --- 2. 프롬프트 구성(LRN-003·007·SEC-005·GEN-005) ---
+    # --- 1b. 백로그 답장(GEN-001·002 조건부 예외 — 설정 스위치) ---
 
+    test "백로그 설정을 켜면 봇 꺼짐 기간·유효 시간 밖(사용 전) 댓글도 답장을 만든다(GEN-001·002)" do
+      @setting.update!(generate_backlog_replies: true)
+      off_period = fresh_comment(collected_with_bot_on: false) # 봇 사용 전·꺼짐 기간 수집 댓글(GEN-001)
+      expired = fresh_comment(created_at: @now - 3.days, commented_at: @now - 3.days) # 유효 시간 경과(GEN-002)
+      client.enqueue_content(reply_json("백로그 답장 1"))
+      client.enqueue_content(reply_json("백로그 답장 2"))
+
+      result = service.call
+
+      assert_equal 2, result.generated
+      assert_equal "백로그 답장 1", InstagramReply.find_by(instagram_comment: off_period).text
+      assert_equal "백로그 답장 2", InstagramReply.find_by(instagram_comment: expired).text
+    end
+
+    test "백로그 설정이 꺼져 있으면 기간 밖 댓글은 기존대로 건너뛴다(GEN-001·002 기본)" do
+      @setting.update!(generate_backlog_replies: false)
+      fresh_comment(collected_with_bot_on: false)
+      fresh_comment(created_at: @now - 3.days, commented_at: @now - 3.days)
+
+      result = service.call
+
+      assert_equal 0, result.generated
+      assert_equal 2, result.skipped
+    end
+
+    test "백로그 설정이 켜져 있어도 숨김·삭제 댓글은 건너뛴다(GEN-003)" do
+      @setting.update!(generate_backlog_replies: true)
+      fresh_comment(deleted_on_instagram: true)
+
+      result = service.call
+
+      assert_equal 0, result.generated
+      skip_record = InstagramComment.find_by(skip_reason: ReplyGenerations::SKIP_REASONS[:hidden_or_deleted])
+      assert_not_nil skip_record
+      assert_equal 0, client.requests.size # AI 호출 없이 건너뜀(GEN-003)
+    end
+
+    # --- 2. 프롬프트 구성(LRN-003·007·SEC-005·GEN-005) ---
     test "사용자 프롬프트에서 말투 가이드 섹션이 프로필 섹션보다 앞에 온다(LRN-003)" do
       # LRN-003 — 가이드 > 프로필. 섹션 순서로 우선을 표현한다
       @setting.update!(tone_guide: "반말로 답한다", tone_profile: "존댓말을 쓴다")

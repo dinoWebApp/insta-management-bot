@@ -1,0 +1,10 @@
+<%# 답글 문구 수정(RPL-011) — 발송 전 상태(pending·hold·failed·rejected·deleted)의 문구를 운영자가 고친다.
+    직전 문구를 채워 보여주고, 저장은 기록으로만 남는다(발송은 승인·직접 작성에서 한다) %>
+<details class="rounded-md border border-gray-300 bg-white p-2">
+  <summary class="cursor-pointer text-xs font-medium text-gray-700">수정</summary>
+  <%= form_with url: revise_comment_inbox_path(comment), method: :post, class: "mt-2 space-y-2" do |form| %>
+    <%= form.textarea :text, rows: 3, value: reply&.text,
+          class: "block w-full rounded-md border border-gray-300 p-2 text-xs" %>
+    <%= form.submit "수정 저장", class: "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-indigo-700" %>
+  <% end %>
+</details>

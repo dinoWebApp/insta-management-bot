@@ -58,7 +58,7 @@ class BotSettingsController < ApplicationController
     params.expect(bot_setting: [
       :mode, :collection_interval_minutes, :target_post_days, :reply_validity_hours,
       :hourly_send_limit, :reply_max_length, :tone_guide, :ai_model,
-      :blocked_usernames, :blocked_keywords
+      :blocked_usernames, :blocked_keywords, :generate_backlog_replies
     ])
   end
 end

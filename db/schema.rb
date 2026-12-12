@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_101507) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_141517) do
   create_table "bot_settings", force: :cascade do |t|
     t.integer "singleton_key", default: 0, null: false
     t.boolean "enabled", default: false, null: false
@@ -34,6 +34,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_101507) do
     t.text "learning_error_message"
     t.integer "learning_post_count"
     t.datetime "auto_stopped_at"
+    t.boolean "generate_backlog_replies", default: false, null: false
     t.index ["singleton_key"], name: "index_bot_settings_on_singleton_key", unique: true
   end
 

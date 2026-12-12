@@ -35,9 +35,10 @@ class CommentInboxesController < ApplicationController
     end
   end
 
-  # 문구 수정(RPL-011) — 위반 문구(URL·길이 초과)는 서비스가 error로 돌려준다(GEN-006·007).
+  # 문구 수정(RPL-011) — 발송 전 상태(pending·hold·failed·rejected·deleted)의 문구를 운영자가 고친다.
+  # 위반 문구(URL·길이 초과)·수정 불가 상태는 서비스가 error로 돌려준다(GEN-006·007).
   def revise
-    with_pending_reply do |reply|
+    with_editable_reply do |reply|
       result = ReplyDeliveries::ReviseReplyService.new(reply: reply, text: params[:text].to_s).call
       flash_after(result, success_message: "답글 문구를 수정했습니다")
     end
@@ -98,6 +99,17 @@ class CommentInboxesController < ApplicationController
   def with_pending_reply
     reply = InstagramReply.where(instagram_comment_id: params[:id], status: "pending").order(:id).last
     return redirect_with_alert("승인 대기 답글이 없습니다") unless reply
+
+    yield reply
+  rescue ActiveRecord::RecordNotFound
+    redirect_with_alert("댓글을 찾을 수 없습니다")
+  end
+
+  # 문구 수정용 — 발송 전 상태(pending·hold·failed·rejected·deleted)의 최신 행을 찾는다.
+  def with_editable_reply
+    reply = InstagramReply.where(instagram_comment_id: params[:id], status: ReplyDeliveries::ReviseReplyService::EDITABLE_STATUSES)
+                          .order(:id).last
+    return redirect_with_alert("수정할 답글이 없습니다") unless reply
 
     yield reply
   rescue ActiveRecord::RecordNotFound

@@ -46,6 +46,15 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal flash[:notice], "로그인했습니다."
   end
 
+  test "로그인 세션 쿠키는 만료 시각이 붙어 발급된다(브라우저를 닫아도 유지 — 30일)" do
+    # 세션 유지(2026-12-12 운영 실측) — 만료 없는 세션 쿠키는 앱을 닫으면 바로 로그아웃됐다
+    post session_path, params: { session: { login_id: "admin", password: TEST_PASSWORD } }
+
+    cookie = Array(response.headers["Set-Cookie"]).join("\n")
+    assert_includes cookie, "_insta-management-bot_session"
+    assert_match(/expires=/, cookie) # 만료 시각이 있어야 영구 쿠키다(세션 쿠키가 아니다)
+  end
+
   test "POST /session with wrong password renders 422 without leaking account existence" do
     post session_path, params: { session: { login_id: "admin", password: "wrong-password" } }
     assert_response :unprocessable_entity

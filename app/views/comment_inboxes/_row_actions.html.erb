@@ -6,14 +6,7 @@
           data: { turbo_confirm: "이 답글을 승인해 발송하시겠습니까?" },
           class: "w-full rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-indigo-700" %>
 
-    <details class="rounded-md border border-gray-300 bg-white p-2">
-      <summary class="cursor-pointer text-xs font-medium text-gray-700">수정</summary>
-      <%= form_with url: revise_comment_inbox_path(comment), method: :post, class: "mt-2 space-y-2" do |form| %>
-        <%= form.textarea :text, rows: 3, value: row.replies.last&.text,
-              class: "block w-full rounded-md border border-gray-300 p-2 text-xs" %>
-        <%= form.submit "수정 저장", class: "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-indigo-700" %>
-      <% end %>
-    </details>
+    <%= render "comment_inboxes/revise_form", comment: comment, reply: row.replies.last %>
 
     <%= button_to "다시 생성", regenerate_comment_inbox_path(comment), method: :post,
           class: "w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50" %>
@@ -33,6 +26,7 @@
   <% end %>
 
   <% if status == :hold %>
+    <%= render "comment_inboxes/revise_form", comment: comment, reply: row.replies.last %>
     <details class="rounded-md border border-gray-300 bg-white p-2">
       <summary class="cursor-pointer text-xs font-medium text-gray-700">직접 작성</summary>
       <%= form_with url: manual_comment_inbox_path(comment), method: :post, class: "mt-2 space-y-2" do |form| %>
@@ -48,6 +42,7 @@
   <% if status == :failed %>
     <%= button_to "다시 시도", retry_send_comment_inbox_path(comment), method: :post,
           class: "w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50" %>
+    <%= render "comment_inboxes/revise_form", comment: comment, reply: row.replies.last %>
     <%= button_to "다시 생성", regenerate_comment_inbox_path(comment), method: :post,
           class: "w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50" %>
     <details class="rounded-md border border-gray-300 bg-white p-2">
@@ -61,6 +56,7 @@
   <% end %>
 
   <% if %i[rejected deleted].include?(status) %>
+    <%= render "comment_inboxes/revise_form", comment: comment, reply: row.replies.last %>
     <details class="rounded-md border border-gray-300 bg-white p-2">
       <summary class="cursor-pointer text-xs font-medium text-gray-700">직접 작성</summary>
       <%= form_with url: manual_comment_inbox_path(comment), method: :post, class: "mt-2 space-y-2" do |form| %>

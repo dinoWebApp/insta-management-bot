@@ -111,11 +111,14 @@ module ReplyGenerations
     # (PRD F5 기능명세·8.5 표시 — 한 댓글은 첫 사유에서 마치고 재평가하지 않는다).
     def skip_reason_for(comment)
       reasons = ReplyGenerations::SKIP_REASONS
+      # GEN-001·002 조건부 예외 — 설정(백로그 답장 생성)이 켜져 있으면 봇 꺼짐 기간(사용 전 포함)·
+      # 유효 시간 밖 댓글도 답장 대상에 넣는다. 숨김·삭제·차단·이미 답한 댓글은 여전히 제외된다.
+      backlog = @setting.generate_backlog_replies?
       return reasons[:owner_comment] if comment.author_kind == "owner"
       return reasons[:visitor_reply] if comment.parent_id.present?
-      return reasons[:bot_off_period] unless comment.collected_with_bot_on? # GEN-001
+      return reasons[:bot_off_period] unless comment.collected_with_bot_on? || backlog # GEN-001
       return reasons[:hidden_or_deleted] if comment.hidden? || comment.deleted_on_instagram? # GEN-003
-      return reasons[:validity_expired] if comment.created_at < @now - @setting.reply_validity_hours.hours # GEN-002
+      return reasons[:validity_expired] if !backlog && comment.created_at < @now - @setting.reply_validity_hours.hours # GEN-002
 
       blocked_user = @setting.blocked_username_list.include?(comment.username.to_s.delete_prefix("@").downcase)
       return reasons[:blocked_user] if blocked_user
