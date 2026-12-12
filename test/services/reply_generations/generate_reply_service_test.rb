@@ -302,6 +302,48 @@ module ReplyGenerations
       assert_equal 1, reply.generation_count
     end
 
+    test "'@아이디' 자리표시는 실제 방문자 멘션으로 복원해 저장한다(SEC-005)" do
+      # SEC-005 복원 — AI 요청에는 아이디를 보내지 않지만('@아이디' 치환), 저장·발송 문구는
+      # 실제 방문자 멘션으로 되돌려야 한다. 요청 자체에는 아이디가 없어야 한다(치환 유지).
+      comment = fresh_comment(username: "foodie123")
+      client.enqueue_content(reply_json("@아이디 감사합니당 😊"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "@foodie123 감사합니당 😊", reply.text
+      assert_not_includes client.requests[0][:user], "@foodie123" # 요청에는 실제 아이디가 없다(SEC-005)
+    end
+
+    test "'@아이디'가 여러 번 나와도 모두 복원하고, 자리표시가 없으면 그대로 저장한다(SEC-005)" do
+      comment = fresh_comment(username: "foodie123")
+      client.enqueue_content(reply_json("@아이디님 최고예요! 다음에도 @아이디 놀러 오세요"))
+      comment2 = fresh_comment
+      client.enqueue_content(reply_json("감사합니다 😊"))
+
+      service.call
+
+      assert_equal "@foodie123님 최고예요! 다음에도 @foodie123 놀러 오세요",
+                   InstagramReply.find_by(instagram_comment: comment).text
+      assert_equal "감사합니다 😊", InstagramReply.find_by(instagram_comment: comment2).text
+    end
+
+    test "길이 가드는 복원된 문구 기준으로 판정한다(GEN-007·SEC-005)" do
+      # 복원('@foodie123' 10자)이 '@아이디'(4자)보다 길어지므로 — 가드가 원문 기준이면 통과(49≤50)·
+      # 복원 기준이면 보류(55>50)로 갈린다. reply_max_length 최소값이 50이므로 50으로 판정한다.
+      @setting.update!(reply_max_length: 50)
+      comment = fresh_comment(username: "foodie123")
+      client.enqueue_content(reply_json("@아이디" + "가" * 45))
+      client.enqueue_content(reply_json("@아이디" + "가" * 45))
+
+      result = service.call
+
+      assert_equal 1, result.held
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "가드: 길이 초과(50자)", reply.hold_reason
+      assert_equal "@foodie123" + "가" * 45, reply.text # 보류 행에도 복원 문구가 남는다
+    end
+
     test "URL 포함 답글은 1회 재생성하고 재위반하면 보류한다(GEN-006·009)" do
       # GEN-006 — URL 답글 발송 금지. GEN-009 — 가드 걸림 시 1회만 재생성
       comment = fresh_comment
