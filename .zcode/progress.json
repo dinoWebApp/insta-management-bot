@@ -1,93 +1,67 @@
 {
-  "domain": "stage-3-reply-generation-delivery (3단계 — F5 답글 생성·F6 발송 구현, Batch C)",
+  "domain": "stage-4-screens (4단계 — F7 대시보드·F8 댓글함·F9 설정, Batch D)",
   "currentPhase": null,
   "pipelineType": "parallel",
   "phaseHistory": [
     {
       "phase": "phase0_context",
       "status": "DONE",
-      "note": "PRD v0.8 절 색인 재확인·미커밋 5파일(ZAI-EFFORT+실계정 기록) 확인"
+      "note": "git clean(559d422)·workspace prev5 이동·PRD F7/F8/F9·9장·DSH·기존 코드 자산 확인·UI Bowl 조회(대시보드/목록/설정)"
     },
     {
       "phase": "phase1_plan",
       "status": "DONE",
-      "note": "F5·F6·8.4·10장·11.2 계약·GEN/RPL 분석 → 파형 C1→F5∥F6→3-S 구조"
-    },
-    {
-      "phase": "awaiting_approval",
-      "status": "APPROVED",
-      "at": "2026-12-12",
-      "note": "미커밋 변경은 커밋 후 진행(3abeaed) + 플랜 승인"
+      "note": "01_plan.md — 병렬 배치(F7∥F8∥F9+3-S)·자동 정지 표시용 마이그레이션 1개·root 변경"
     },
     {
       "phase": "phase2_docs",
       "status": "DONE",
-      "note": "PRD v0.8(F5·F6 구현 방식·10.1.1 POST 본문+분류 표·10.2 답글 생성·11.3 신설)·AGENTS.md 199줄·01_plan.md·02_prd_update.md"
+      "note": "PRD v0.9 — F7·F8·F9 구현 방식(4단계 확정)·9장 화면 확정 사항·11.1 auto_stopped_at 열. AGENTS.md 4단계 진행 중(200줄)"
     },
     {
-      "phase": "phase3_foundation",
+      "phase": "phase3_integration",
       "status": "DONE",
-      "note": "C1 — 마이그레이션(instagram_replies+부분 유니크·comments 건너뜁 열)·InstagramReply 상태 머신(키워드 전용 at:)·record_generation_skip!·ReplyTargetError+reply_failure_kind 분류·create_reply POST 본문. 382 runs 1813 assertions 중 구 계약 테스트 1건 실패(POST 본문 계약 충돌) → 오케스트레이터가 재작성 예정(계약 변경 테스트는 리뷰 앞 규칙)"
+      "note": "3-S — 마이그레이션(auto_stopped_at)·stop! 기록 1줄·routes(root→대시보드·comment_inbox GET+7POST·bot_settings)·내비 4항목·출처 판정(model nil=운영자)·F7↔F8 계약 불일치 1건(status=pending→pending_approval) 수정. 515 runs 2266 assertions 0 failures·rubocop 151 files 0·스모크(자동 정지 기록·해제·root)"
     },
     {
-      "phase": "phase3_parallel_f5",
-      "status": "DONE",
-      "note": "F5 생성 도메인 5파일 신규 — PendingTargetsQuery·GenerateReplyService(프롬프트·가드·GEN-009 재생성·GEN-010/012 경계)·RegenerateReplyService·GenerateRepliesJob(봇 꺼짐 즉시 종료). GEN-011 pending 대체는 hold 마감 예외(3-S·리뷰 확인 포인트). 3-S 결선 3건 요청"
-    },
-    {
-      "phase": "phase3_parallel_f6",
-      "status": "DONE",
-      "note": "F6 발송 도메인 9파일 신규 — DeliverReplyService(직전 확인·분류·posting 유지)·SendRepliesJob(retry_on 5분×3·재던지기 절)·운영자 작업 6종·HourlySentCountQuery. RPL-010 전용 결선 stop!·auth는 mark_broken!. 봇 답글 행 find-or-create(author_kind=bot). 3-S 결선: 잡 체인·REJECT_REASONS ko.yml 이관 판단·replies 빈 fixture"
-    },
-    {
-      "phase": "phase3_parallel_f5_fix",
-      "status": "DONE",
-      "note": "F5 계약 편차 수정 — Query는 평가 대상을 넓게(필터 제거), Service가 사유 체인 판정(운영자 댓글→방문자 대댓글→봇 꺼짐→숨김·삭제→유효 시간→차단 2종→이미 답한 댓글) 후 SKIP_REASONS 라벨 기록. 답글 행 존재 댓글은 조용히 생략(무한 재생성 방지 — GEN-010 상한 유지)"
-    },
-    {
-      "phase": "phase7_parallel_tests",
+      "phase": "phase7_test_tinbox_defect",
       "status": "IN_PROGRESS",
-      "note": "7-P 테스트 3분할 병렬 — T-C(모델·클라이언트 계약)∥T-G(생성 GEN-001~012)∥T-D(발송 RPL·잡 체인). 실행은 tmp/rt.sh 직렬화, 공유 스텁 수정 금지"
-    },
-    {
-      "phase": "phase7_test_tg_defects",
-      "status": "IN_PROGRESS",
-      "note": "T-G가 찾은 코드 버그 2건 — Phase 6 최소 수정 위임"
+      "note": "T-INBOX 발견 코드 결함 — Phase 6 수정 위임"
     },
     {
       "phase": "phase6_fix",
       "status": "DONE",
-      "note": "T-G 발견 코드 버그 2건 수정 — revise_text! 키워드 인자(2단계 교훈 재발)·가드 이원화(자동 경로 무한 재생성 방지+Regenerate 경로 복구). T-G 47 runs 176 assertions 0 failures"
+      "note": "T-INBOX 발견 flash_after 키워드 불일치 5액션 수정 — 37 runs 150 assertions 0 failures(기존 27건 유지)·동일 유형 추가 없음"
     },
     {
       "phase": "phase7_gate",
       "status": "DONE",
-      "note": "7-S 배치 게이트 — 503 runs 2216 assertions 0 failures·rubocop 141 files 0·zeitwerk OK·brakeman 0 → 07_test_report.md"
+      "note": "7-S 재게이트 — 607 runs 2636 assertions 0 failures 0 errors·rubocop 159 files 0·zeitwerk OK·brakeman 0(보간 경고 소멸)"
     },
     {
       "phase": "phase5_review",
       "status": "CHANGES_REQUESTED",
-      "note": "BLOCKER 2·CRITICAL 2·WARNING 3·MINOR 4 → Phase 6"
+      "note": "BLOCKER 1·CRITICAL 1·WARNING 5·MINOR 5·SUGGEST 1 → Phase 6"
     },
     {
       "phase": "phase6_fix",
       "status": "DONE",
-      "note": "리뷰 지적 최소 수정 완료 — B1 발송 직전 재가드·B2 원자 CAS 점유·C1 게시 감지 선행(학습 오염 차단)·C2 stop 후 즉시 중단·W/M 대부분"
+      "note": "6-3 완료 — B1 차단 목록 가드(+회귀 2건)·C1 deleted 재생성·W1 모드 전환 버튼+승인 대기 함·W2~W5·M3건. 스코프 111 runs 455 assertions 0 failures 2회 연속·brakeman 0. 라우트 approve_all 1줄은 오케스트레이터 직접 추가(시임)"
     },
     {
-      "phase": "phase7_gate",
+      "phase": "phase6_fix",
       "status": "DONE",
-      "note": "7-S 재게이트 — 515 runs 2266 assertions 0 failures·rubocop 141 files 0·zeitwerk OK·brakeman 0"
+      "note": "6-4 완료 — N1 테스트·N3 렌더 조건·N4 회귀·부수 버그(dashboards_path 헬퍼 부재 NameError 수정). 전체 게이트 613 runs 2672 assertions 0 failures·brakeman 0"
     },
     {
-      "phase": "phase5_rereview_final",
+      "phase": "phase5_rereview",
       "status": "APPROVED",
-      "note": "최종 판정 APPROVED — BLOCKER 0·CRITICAL 0·WARNING 2(비차단·이관)"
+      "note": "최종 판정 APPROVED — N1 라우트·테스트 해소 확인. 부수 M6 1건(테스트 경합, 다음 배치)"
     },
     {
       "phase": "phase8_run",
       "status": "DONE",
-      "note": "체인 스모크 9확인 통과(생성 4·발송 3·계정 제한 1·정지 뒤 무동작 1)·서버 기동 6확인·외부 호출 0건 → 08_run_report.md. 검증 스크립트 결함 4건(시드 pair post·봇 플래그·/replies 스텁·중복 문구)은 스크립트 쪽 수정 — 앱 코드 무변경"
+      "note": "tailwind 빌드·서버 3100·화면 흐름 22확인 통과(인증 1·대시보드 5·댓글함 4·행 작업 2·설정 4·로그 2·자산 1)·외부 호출 0건 → 08_run_report.md"
     },
     {
       "phase": "phase9_report",
@@ -213,24 +187,109 @@
       "scope": "최종 판정(루프 2/2)",
       "result": "APPROVED — BLOCKER 0·CRITICAL 0. 6-3 3건 해소·R-4 12건 신뢰성·이관 4건 불변. 잔여: R-7·R-8 WARNING(승인 비차단·4단계 이관)·관찰 2",
       "record": "_workspace/05_review.md(최종 재리뷰 절)"
+    },
+    {
+      "phase": "phase7_parallel_tests",
+      "task": "T-SET",
+      "profile": "insta-management-bot-tester-lite",
+      "status": "DONE",
+      "verified": "재실행 45 runs 210 assertions 0 failures — 기존 테스트 수정 없음(모델 추가만)·credentials 기반 키 판정은 기존 z_ai client_test 패턴 재사용",
+      "record": "_workspace/parallel/T-SET/07_test_report.md"
+    },
+    {
+      "phase": "phase7_parallel_tests",
+      "task": "T-DASH",
+      "profile": "insta-management-bot-tester-lite",
+      "status": "DONE",
+      "verified": "27 tests 81 assertions 0 failures — DSH-001 경계·지표 5종·경고 6종·안내 3단계·코드 버그 없음",
+      "record": "_workspace/parallel/T-DASH/07_test_report.md"
+    },
+    {
+      "phase": "phase7_parallel_tests",
+      "task": "T-INBOX",
+      "profile": "insta-management-bot-tester-lite",
+      "status": "DONE",
+      "verified": "37 runs 114 assertions — 27 통과·10 errors는 **앱 결함 1건**(flash_after 키워드 인자 불일치 → 5액션 500). Query 13건 전부 통과",
+      "record": "_workspace/parallel/T-INBOX/07_test_report.md"
+    },
+    {
+      "phase": "phase6_fix",
+      "task": "F8-FIX",
+      "profile": "insta-management-bot-developer-lite",
+      "status": "DONE",
+      "verified": "T-INBOX 스코프 재검증 37 runs 150 assertions 0 failures",
+      "record": "_workspace/parallel/F8/03_implementation.md"
+    },
+    {
+      "phase": "phase6_fix",
+      "task": "F8-FIX2",
+      "profile": "insta-management-bot-developer-lite",
+      "status": "DONE",
+      "scope": "Brakeman SQL 보간 경고(unprocessed 조건 인라인화)",
+      "verified": "brakeman 소멸·T-INBOX 스코프 재검증 37 runs 0 failures",
+      "record": "_workspace/parallel/F8/03_implementation.md"
+    },
+    {
+      "phase": "phase5_review",
+      "task": "R",
+      "profile": "insta-management-bot-reviewer-lite",
+      "status": "DONE",
+      "scope": "Batch D 전체 diff(읽기 전용, 1-hop 포함)",
+      "result": "CHANGES_REQUESTED — BLOCKER 1(부분 저장 시 차단 목록 소실)·CRITICAL 1(삭제됨 재생성 불능)·WARNING 5·MINOR 5·SUGGEST 1. 재검증 91 runs 0 failures",
+      "record": "_workspace/05_review.md"
+    },
+    {
+      "phase": "phase5_rereview",
+      "task": "R2",
+      "profile": "insta-management-bot-reviewer-lite",
+      "status": "DONE",
+      "scope": "6-3 수정분",
+      "result": "CHANGES_REQUESTED — B1·C1·W1①·W2~W5·M·S 해소 확인. 신규 N1 CRITICAL(approve_all 라우트 미등록 — 6-3 라우트 요청 미반영)·N2~N4 MINOR",
+      "record": "_workspace/05_review.md(재리뷰 절)"
+    },
+    {
+      "phase": "phase6_fix",
+      "task": "F8-FIX3",
+      "profile": "insta-management-bot-developer-lite",
+      "status": "DONE",
+      "scope": "N1 테스트 3건·N3 렌더 조건(approval 모드만)·N4 deleted 회귀·부수 버그(approve_all의 존재하지 않는 dashboards_path 헬퍼 → root_path 수정)",
+      "verified": "스코프 79 runs 342 assertions 0 failures",
+      "record": "_workspace/parallel/F7,F8/03_implementation.md(6-4 절)"
+    },
+    {
+      "phase": "phase6_fix",
+      "task": "TEST-FIX",
+      "profile": "오케스트레이터 직접(기계적 1줄 — 재리뷰어 처방)",
+      "status": "DONE",
+      "scope": "test_helper IntegrationTest setup에 Rails.cache.clear 추가(SEC-003 카운터 테스트 간 누적 제거) + dashboards_controller_test setup에 super 누락 발견·수정(부모 체인 덮어써 캐시 비움이 미적용됐던 것)",
+      "verified": "dashboards 단독 2회·전체 613 runs 2672 assertions 0 failures 0 errors·sessions SEC-003 429 검증 유지",
+      "record": "_workspace/05_review.md(최종 확인 절)"
+    },
+    {
+      "phase": "phase5_rereview",
+      "task": "R3-FINAL",
+      "profile": "insta-management-bot-reviewer-lite",
+      "status": "DONE",
+      "scope": "6-4 수정 + N1 해소 확인(루프 2/2)",
+      "result": "APPROVED — BLOCKER 0·CRITICAL 0. 부수 M6 1건(부분 유니크 인덱스상 비활성이라 새 pending 행 가능, pending 대상은 mark_hold! 마감) 기록: instagram_reply_test revise_text! 1ms 경합(Batch C 유산) — 다음 배치",
+      "record": "_workspace/05_review.md(최종 확인 절)"
     }
   ],
   "testSummary": {
-    "runs": 515,
-    "assertions": 2266,
+    "runs": 613,
+    "assertions": 2672,
     "failures": 0,
-    "rubocop": "141 files, no offenses",
+    "rubocop": "159 files, no offenses",
     "brakeman": "0 warnings",
-    "previous": "382 runs, 1813 assertions",
+    "previous": "515 runs, 2216 assertions",
     "report": "_workspace/07_test_report.md"
   },
   "batch": {
-    "id": "C",
-    "name": "3단계(F5 답글 생성 + F6 발송)",
+    "id": "D",
+    "name": "4단계(F7 대시보드 + F8 댓글함 + F9 설정)",
     "status": "COMPLETED",
-    "waves": "2 → 3-C1(기반) → 3-P(F5 ∥ F6) → 3-S → 7-P(T-C ∥ T-G ∥ T-D) → 7-S → 4 → 5 → 6? → 8 → 9",
-    "note": "2단계(Batch B)와 같은 병렬 구조. 화면 없음 — UI는 4단계",
-    "backup": "tmp/backup/batch-c-pre-3p-20261212-165834.tgz",
+    "waves": "2 → 3-P(F7 ∥ F8 ∥ F9) → 3-S(routes·내비·ko.yml·마이그레이션) → 7-P(T-DASH∥T-INBOX∥T-SET) → 7-S → 4 → 5 → 6? → 8 → 9",
+    "backup": "tmp/backup/batch-d-pre-3p-*.tgz (fan-out 전 생성 예정)",
     "committed": false,
     "commitBranch": "main(직접)"
   },
@@ -315,7 +374,7 @@
     "운영 배포 뒤 주기 작업 확인(매분 수집→생성→발송 체인·주 1회 학습·연결 확인 하루 2회 — config/recurring.yml)",
     "후속 제안: 숨김 댓글에 단 답글의 학습 제외 여부·학습 총 페이지 예산·'수집한 댓글' 수 기준(리뷰 SUGGEST — 제품 판단)"
   ],
-  "lastUpdated": "2026-12-12T18:49:02+09:00",
+  "lastUpdated": "2026-12-12T20:12:41+09:00",
   "review": {
     "verdict": "APPROVED",
     "initial": "CHANGES_REQUESTED(B2·C1·C2·W3·M4)",
@@ -327,5 +386,48 @@
     "fixed": "1차 11건 중 9건 + R-1·R-3·R-5 + R-4 테스트 보강 12건",
     "followUps": "R-2 posting 임대 잔여 창(W)·R-7 희귀 정렬 창(W)·R-8 R-1 테스트 변별력·W3 성능 기록 — 4단계/운영 과제",
     "record": "_workspace/05_review.md"
-  }
+  },
+  "parallelTasks": [
+    {
+      "id": "F7",
+      "name": "대시보드",
+      "files": [
+        "dashboards_controller",
+        "views/dashboards",
+        "queries/dashboards×2"
+      ],
+      "status": "DONE"
+    },
+    {
+      "id": "F8",
+      "name": "댓글함",
+      "files": [
+        "comment_inboxes_controller",
+        "views/comment_inboxes",
+        "queries/comment_inboxes"
+      ],
+      "status": "DONE"
+    },
+    {
+      "id": "F9",
+      "name": "설정",
+      "files": [
+        "bot_settings_controller",
+        "views/bot_settings",
+        "services/bot_settings×2"
+      ],
+      "status": "DONE"
+    },
+    {
+      "id": "3-S",
+      "name": "통합",
+      "files": [
+        "routes",
+        "layout 내비",
+        "ko.yml",
+        "마이그레이션 1개(auto_stopped_at)"
+      ],
+      "status": "DONE"
+    }
+  ]
 }

@@ -1,40 +1,31 @@
-# 03_implementation.md — Batch C 3-S 통합 (2026-12-12)
+# 03_implementation.md — Batch D 3-S 통합 결선 (2026-12-12)
 
-## 결선 내용
+## 결선 내역
 
-### 잡 체인 (플랜 24~26행)
+1. **마이그레이션 1개** — `db/migrate/20261212101507_add_auto_stopped_at_to_bot_settings.rb`: `bot_settings`에 `auto_stopped_at`(datetime) 추가. 개발 DB `db:migrate` + `db:test:prepare` 적용(열 추가 전용). 테스트 환경에서 `BotSetting.column_names.include?("auto_stopped_at")` = true 확인
+2. **RPL-010 결선** — `app/models/bot_setting.rb` `stop!`을 `update!(enabled: false, auto_stopped_at: Time.current)`로. 자동 정지는 수집·학습·발송 모두 이 한 곳을 지나므로 단일 결선. `deliver_reply_service.rb`의 stop! 호출부는 수정 불요(호출만 확인). `DisableService`는 건드리지 않음(기존대로)
+3. **routes** — `root "dashboards#show"`로 교체(임시 root 제거), `get "comment_inbox"`(index) + 행 작업 POST 7종(`approve`·`revise`·`reject`·`manual`·`regenerate`·`delete_posted`·`retry_send`, `/comment_inbox/:id/{action}`), `resource :bot_settings`(show·update) + member POST `enable`·`disable`
+   - 시행착오 기록: 단수 `resource :comment_inbox, only: :index`는 `ArgumentError`(단수 resource에 index 없음). `resources :comment_inbox` + `as:`/`controller:` 옵션도 헬퍼가 `comment_inbox_index_path`로 고정돼 F8 계약(`comment_inbox_path`·`approve_comment_inbox_path(id)`)과 불일치 → get + `%w[...] each post` 명시 라우트로 결선
+4. **내비(9.0)** — `app/views/layouts/application.html.erb` 헤더 내비 4항목: 대시보드(`/`)·댓글함(`/comment_inbox`)·봇 설정(`/bot_settings`)·인스타그램 연결(`/instagram_connection`), 로그아웃 버튼 기존 위치·스타일 유지
+5. **출처 표시(F8 잔여)** — `_reply_area.html.erb`: `reply.model.present?`로 판정(model nil = 운영자 직접 작성, 있으면 AI — mode로 auto/승인 모드 구분). 기존은 mode만 봐서 운영자 작성이 "AI"로 표시되던 것을 수정
+6. **F7↔F8 링크 호환** — F7 지표 카드 `status=pending`은 F8 탭 매핑에 없음(모르는 값은 all 처리) → `status=pending_approval`로 수정(`_metrics_cards.html.erb`). 나머지(unprocessed·posted·hold·failed)는 F8 값과 일치 확인
+7. **계약 불일치 정리** — 위 5·6 외 추가 없음. F7·F8·F9 컨트롤러 액션명은 라우트와 전부 일치 확인
 
-1. `app/jobs/collect_comments_job.rb` — `RunCycleService` 결과가 `ran`/`skipped`(성공 완료)이고 `BotSetting.current&.enabled?`이면 `GenerateRepliesJob.perform_later`. `failed`·`broken`·`paused`(한도 정지) 뒤에는 큐잉하지 않는다 — 다음 성공 주기가 트리거. 기존 COL-009 연결 확인 큐잉은 그대로. 사유: 사양 지정("ran 또는 skipped — failed 제외") — paused는 실패가 아니지만 새 댓글이 멈춘 상태라 생성 트리거에서 제외하고 기록에 남긴다(재검토 포인트).
-2. `app/jobs/generate_replies_job.rb` — `# 3-S` 주석 자리를 실제 결선으로 교체: 생성 완료 후 `setting.mode == "auto"` && `InstagramReply.where(status: "pending").exists?`일 때만 `SendRepliesJob.perform_later`(RPL-001·002). approval 모드는 큐잉 금지 — `ApproveReplyService`·`CreateManualReplyService`의 승인이 발송을 트리거. setting nil·봇 꺼짐은 기존 가드가 즉시 종료.
+## 스모크 결과(테스트 환경, 외부 호출 없음)
 
-### 신규 파일
-
-- `test/fixtures/instagram_replies.yml` — 주석만 있는 빈 픽스처(테스트 DB 정리 관례). F6 기록 #4(봇 답글 행은 `instagram_comments`에 들어감)는 기존 `instagram_comments.yml`이 이미 있어 추가 불요.
-
-## 계약 불일치 점검 결과 (수정 불요 — 전부 일치)
-
-- F5 → F6: `GenerateRepliesJob`이 `SendRepliesJob` 존재·인자 없음·`perform` 입구 가드(연결 error·상한) 확인
-- F6 → 잡: `ApproveReplyService`·`CreateManualReplyService`가 `SendRepliesJob.perform_later` 호출(일치)
-- `SendRepliesJob.send_targets`의 승인 판정(`mode = 'auto' OR approved_at IS NOT NULL`)이 RPL-001·002와 일치 — approval 승인분만 발송
-- 모델 전이: 양쪽 도메인 모두 `mark_posting!`·`mark_posted!`·`mark_failed!` 등 C1 시그니처(키워드 전용 `at:`) 그대로 사용. `InstagramReply.active` 범위(pending/posting/posted) 공유 일치
-- F5 `Result` 구조와 결선 코드: 잡은 Result 값을 쓰지 않고 pending 존재로 판정(사양대로 — Result.skip_counts는 4단계 화면·테스트 근거)
-- F5 기록의 편차(RegenerateReplyService가 pending을 `mark_hold!("다시 생성으로 대체")`로 마감 — GEN-011 유니크 방어)는 데이터 무결성 우선의 타당한 판단이라 그대로 둠(리뷰 확인 포인트로 기록)
-- `config/routes.rb`·`config/recurring.yml`·`ko.yml`: 변경 불요 확인(3단계 화면·주기 트리거 없음 — 잡 체인은 수집 주기 잡이 트리거)
+- root가 `dashboards#show`로 연결됨 — 확인
+- `stop!` 뒤 `auto_stopped_at` 기록 확인
+- `EnableService`: 조건 미충족(가짜 환경)이면 ok=false로 켜지 않음(해제 안 함 — 설계대로), 조건 충족을 싱글턴 스텁으로 가정하면 ok=true + `auto_stopped_at=nil` 해제 + enabled=true — 확인
+- `comment_inbox_path`·`approve_comment_inbox_path(id)` 등 헬퍼 존재 — 확인
 
 ## 게이트 결과
 
-- `bin/rails zeitwerk:check` — 통과("All is good!")
-- `bin/rubocop` — 128 files, 0 offenses
-- `RAILS_ENV=test tmp/rt.sh bin/rails test` — **382 runs, 1813 assertions, 0 failures, 0 errors, 0 skips** (C1 기록의 실패 1건은 이미 해소된 상태로 통과)
-- 구현 중 문법 오류(`end` 중복) 1회 — zeitwerk가 즉시 검출, 수정 후 재통과
+- `bin/rails db:migrate` + `db:test:prepare` — 통과
+- `bin/rails zeitwerk:check` — All is good
+- `bin/rubocop` — 151 files inspected, no offenses (0 에러)
+- `RAILS_ENV=test tmp/rt.sh bin/rails test` — **515 runs, 2266 assertions, 0 failures, 0 errors, 0 skips**
 
-## 스모크 (RAILS_ENV=test runner, 외부 호출 없음)
+## 주의 사항
 
-- ① `enabled: false`에서 `GenerateRepliesJob.perform_now` — 즉시 종료(pending 0)
-- ② `enabled: true` 후 가짜 후보 없이 `perform_now` — 안전 종료(pending 0, 예외 없음)
-- ③ 종료 뒤 `enabled: false` 복구 완료. DB는 테스트 DB만 사용
-
-## 완료 보고용 요약
-
-- 잡 체인 결선 완료: 수집(ran/skipped + 봇 켜짐) → 생성(봇 켜짐) → 발송(auto + pending 존재), 승인 모드는 승인 서비스가 발송 트리거(RPL-001)
-- 남은 것: 7-P 테스트 3분할(T-C·T-G·T-D), 리뷰(RegenerateReplyService pending 마감 판단 확인)
+- 테스트 추가는 7-P 몫 — 내비·root·신규 라우트·stop! 기록·출처 표시에 대한 T-SET/T-INBOX/T-DASH 보강 필요
+- F7 뷰의 댓글함 링크는 리터럴 경로 유지(F8 파라미터 값과 일치 확인 완료, helper 전환은 선택 사항)

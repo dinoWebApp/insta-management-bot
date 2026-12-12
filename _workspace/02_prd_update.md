@@ -1,22 +1,18 @@
-# 02_prd_update.md — 문서 현행화 기록 (Batch C, Phase 2 — 2026-12-12)
+# 02_prd_update.md — 문서 현행화 기록 (Batch D, Phase 2 — 2026-12-12)
 
-- PRD: v0.7 → **v0.8**(1248줄 → 1313줄) · AGENTS.md: 199줄 유지
-- 오케스트레이터 스킬 색인(`.zcode/skills/insta-management-bot-orchestrator/SKILL.md`): PRD v0.8 행 범위로 갱신 필요 — 3-S 또는 Phase 9에서 처리
+- PRD: v0.8 → **v0.9**(1314줄 → ~1340줄) · AGENTS.md: 4단계 행 진행 중(Batch D), 200줄 유지
+- 오케스트레이터 스킬 색인: PRD v0.9 행 범위로 갱신(3-S 또는 Phase 9에서 재확인)
 
 ## PRD.md — 갱신한 장
 
 | 장 | 갱신 내용 |
 |:---|:---|
-| 문서 정보 | 버전 v0.8, 수정일에 3단계 구현 계약 요약 |
-| 7장 F5 | **구현 방식(3단계 확정)** 추가 — GenerateRepliesJob 실행 단위·트리거(수집 완료 뒤·봇 켜짐 때만·다시 생성), 대상 판정과 건너뜁 기록 열(GEN-001~003), 프롬프트 구성(가이드 선행 LRN-003·참조 12쌍 LRN-007·멘션 치환 SEC-005·지시 방어 GEN-005), 응답 JSON 스키마와 재시도 경계(GEN-010·012), 가드 순서와 재생성(GEN-006~009), 기록 항목(모드 포함 RPL-003) |
-| 7장 F6 | **구현 방식(3단계 확정)** 추가 — SendRepliesJob·DeliverReplyService, 간격 10~40초(RPL-005), 시간당 상한 쿼리 판정(RPL-006), 발송 직전 댓글 재확인+연결 가드 이중 방어(RPL-004·ACC-005), 성공 후 author_kind=bot 저장(2단계 계약), 실패 분류·재시도 전 게시 확인(RPL-008~009), 계정 제한 전용 결선 `BotSetting.stop!`(RPL-010), 운영자 작업 서비스 진입점(RPL-011~013 — UI는 4단계), GEN-011 부분 유니크 인덱스 |
-| 10.1.1 | 대댓글 등록 행 — POST 본문 전송 확정(URL 쿼리 교체). **발송 실패 분류 표** 신설(코드 기반 판정 — 실제 코드는 14장 #6에서 조정) |
-| 10.2 | **답글 생성(3단계 확정)** 신설 — 입력·출력 JSON 스키마, reasoning_effort low·max_tokens 1000, 응답 검증, 오류 코드 확장(1308~1321·1220~1222·1005 비재시도) |
-| 11.3 | **3단계 저장 구조 신설** — instagram_replies 표(상태 7종·text_history·mode·토큰·게시 기록), GEN-011 부분 유니크 인덱스, 상태 전이 선도, instagram_comments 건너뜁 기록 열(skip_reason·skip_at), 기준값 추가(간격·상한·재시도·유효 시간·max_tokens) |
-| AGENTS.md | "3단계(F5·F6)에서 확정" 항목을 확정 계약으로 교체(POST 본문·직전 가드·계정 제한 전용 결선·오류 코드·GEN-011 인덱스·이력 설계·잡 체인), 로드맵 3단계 행 진행 중(Batch C) |
+| 문서 정보 | 버전 v0.9, 수정일에 4단계 화면 구현 계약 요약 |
+| 7장 F7 | 구현 방식(4단계 확정) — DashboardsController#show(root)·TodayMetricsQuery(DSH-001 KST)·WarningsQuery(DSH-003 6항목)·지표→댓글함 링크(DSH-002)·auto_stopped_at 경고·60초 자동 갱신·처음 사용 안내(DSH-004) |
+| 7장 F8 | 구현 방식(4단계 확정) — CommentInboxesController·InboxQuery(상태 탭 7종=8.5 조합 매핑·기간·게시글·검색·50건)·행 작업별 노출(9.3)·3단계 ReplyDeliveries 서비스 호출·turbo-confirm 확인·실패 재시도 큐잉 |
+| 7장 F9 | 구현 방식(4단계 확정) — BotSettingsController(show/update)·Enable/DisableService(RPL-014 3조건 검증·이유 배열·auto_stopped_at 해제)·차단 목록 textarea·AI 모델 라디오·말투 가이드 2,000자(LRN-003) |
+| 11.1 | bot_settings 열 추가 — `auto_stopped_at`(RPL-010 자동 정지 기록·봇 켜기 시 해제) |
 
-## 범위 밖으로 명시한 것
+## AGENTS.md — 갱신
 
-- 승인·개입 화면(4단계 F8), 봇 켜기 검증 서비스·설정 화면(4단계 F9), DSH 경고 표시(4단계 F7)
-- 2단계 리뷰 SUGGEST 3건(숨김 답글 학습 제외·학습 페이지 예산·'수집한 댓글' 기준), 위조 방지 켠 통합 테스트 — 후속
-- 14장 #6(숨긴 댓글 등록 오류 코드)·라이브·릴스 값(14장 #11) — 운영자 실등록·운영에서 확인
+- 로드맵 4단계 행 → 진행 중(Batch D)
