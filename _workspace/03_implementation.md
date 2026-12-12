@@ -1,45 +1,26 @@
-# Batch E — 3-S 통합 결선 기록 (E1~E4 결선·계약 정리·전체 게이트)
+# 03 구현 기록 — PWA 적용 + 백로그 재평가 (2026-12-12, Developer 절약 모드)
 
-## 결선 내역
+## 변경 파일
 
-### 1. E2 경고 kind 매핑 동기화 — **일치, 수정 불요**
-- `app/queries/dashboards/warnings_query.rb` 반환 kind 6종: `connection_error` · `check_failed` · `auto_stopped` · `collection_paused` · `ai_key_missing` · `failed_accumulated`
-- `app/views/dashboards/_warnings.html.erb` `warning_tones` 맵 6키와 1:1 일치(connection_error·auto_stopped = red, 나머지 4종 = amber)
-- 미지정 kind은 `fetch(..., warning_tones["failed_accumulated"])`로 amber 기본값 안전 폴백 — 새 kind 추가 시에도 화면 깨지지 않음
+### 신규 (PWA 정적 파일 — PRD 13.4)
+- `public/manifest.webmanifest` — name "인스타 댓글 봇" / short_name "인스타봇" / start_url "/" / display standalone / 배경 #f9fafb / 테마 #4f46e5 / 아이콘 192·512
+- `public/sw.js` — 바닐라 SW. install 선캐시 없이 활성화, activate에서 옛 캐시 삭제(`imb-static-v1`). fetch: GET·같은 오리진만, `/up`·`/login`·`/session` 우회, `/assets/` cache-first(200만 put), navigate network-first(실패 시 캐시된 마지막 화면, 없으면 실패 재던짐). 비밀값 없음(SEC-004)
+- `public/icon-192.png`(sips 192×192) · `public/icon-512.png`(icon.png 복사) · `public/apple-touch-icon.png`(sips 180×180)
+- `test/integration/pwa_manifest_test.rb` — manifest 필드·sw.js 본문·아이콘 파일 존재·로그인 화면 head 태그 4건
 
-### 2. E3 신규 Tailwind 클래스 산출 CSS 반영 — **모두 반영 확인**
-- `bin/rails tailwindcss:build` 완료(tailwindcss v4.3.5, 95ms)
-- `app/assets/builds/tailwind.css` 내 확인: `pl-9`(1건) · `animate-pulse`(1건) · `md:ml-60`(1건) · `has-[:checked]` 변형(이스케이프 셀렉터 `has-\[\:checked\]\:bg-indigo-50` 등 2건) — 빌드 설정 문제 없음
+### 수정
+- `app/views/layouts/application.html.erb` — manifest link·theme-color·apple-touch-icon(/apple-touch-icon.png)·iOS 메타 3종·SW 등록 스크립트(catch 포함). apple-mobile-web-app-capable은 기존 존재. 로그인 전도 같은 레이아웃이라 이 파일 하나로 충분
+- `app/controllers/bot_settings_controller.rb` — update에서 저장 전 `generate_backlog_replies` 이전값 기록, 저장 성공 + 끔→켬일 때만 `clear_backlog_skip_marks!`(Private 헬퍼): `bot_off_period`·`validity_expired` 2사유만 `update_all(skip_reason: nil, skip_at: nil)`. 저장 실패·유지·켬→끔은 소거 없음
+- `app/views/bot_settings/_speed_scope_form.html.erb` — 스위치 설명에 "켜는 순간 이미 건너뛴 기간 밖 댓글의 기록을 지워 다시 답장을 만듭니다." 추가
+- `test/controllers/bot_settings_controller_test.rb` — 백로그 재평가 4건 추가(off→on 소거+다른 사유 유지 / on 유지 무소거 / off→off 무소거 / 저장 실패 무소거)
 
-### 3. 계약 불일치 점검 — **불일치 0건**
-- `status_badge(text, tone: :neutral, dot: false)` 시그니처 ↔ E2·E3 호출부 11곳 전부 일치(전부 `tone:`·`dot:` 키워드 사용)
-- `page_title`: 대시보드·봇 설정·댓글함·인스타그램 연결 4화면 호출 확인. 로그인(`sessions/new`)·최초 설정(`setups/new`)은 미호출 — 로그인 전 중앙 정렬 레이아웃이 각자 자체 제목을 가지므로 의도대로(헤더 h1 미표시)
-- F7 링크 값 ↔ F8 계약: 대시보드 지표·승인 함 링크(`status=pending_approval`·`posted`·`hold`·`failed`, `period=today`)와 경고 쿼리 경로(`status=failed&period=today`)가 모두 `CommentInboxes::InboxQuery::TABS`(all·pending_approval·posted·hold·skipped·failed·unprocessed)와 탭 링크 7종에 포함 — 일치
+## 검증 결과
+- 변경분 테스트: 26 runs, 155 assertions, 0 failures, 0 errors(직렬화 래퍼 `tmp/rt.sh` 경유)
+- `bin/rubocop`: 162 files, no offenses
+- `bin/rails zeitwerk:check`: 통과
+- 마이그레이션 불요(스키마 변경 없음) · 외부 API 호출 없음 · 커밋 안 함
 
-### 4. ko.yml — **불요 판단 확정**
-- E1~E3 파형 전부 한국어 리터럴을 뷰에 유지(E2: 문구 변경 0건·파생 2종, E3: 문구 변경 0건) — locale 키 추가 없이 기존 관례(한국어 리터럴)와 일관. ko.yml 미수정이 타당
-
-### 5. 마이그레이션 — **없음 확인**
-- 이번 배치 마이그레이션 확정대로 `db/migrate/`·`db/schema.rb` 변경 없음(git status 대조). `bin/rails generate migration` 미사용
-
-### 6. E4 기록 부재
-- `_workspace/parallel/E4/03_implementation.md`가 존재하지 않는다(E4 파형 기록 미작성). E4 산출물(테스트 추가)은 전체 게이트에서 통과 확인 — 기록 파일만 오케스트레이터 보완 대상
-
-## 코드 변경
-
-- 결선 과정에서 코드 수정 0건(매핑·계약 전부 일치). 헬퍼·뷰·ko.yml·routes·모델 미수정, 빌드 산출물 `app/assets/builds/tailwind.css`만 갱신
-
-## 전체 게이트 결과
-
-| 게이트 | 결과 |
-|---|---|
-| `bin/rails tailwindcss:build` | 완료 — 신규 클래스 반영 확인 |
-| `bin/rails zeitwerk:check` | 통과 |
-| `bin/rubocop` | 160 files inspected, no offenses (0) |
-| `RAILS_ENV=test tmp/rt.sh bin/rails test` | **620 runs, 2712 assertions, 0 failures, 0 errors, 0 skips** |
-| `bin/brakeman` | No warnings found (0) |
-
-## 주의 사항
-
-- E4 구현 기록 파일 부재 — 테스트 620 runs(이전 614 대비 +6)로 E4 테스트 추가분은 게이트에서 확인됐으나, 상세 내역은 E4 담당 기록이 없어 본 결선에서 열거하지 못한다
-- 설정 화면 봇 켜기는 button_to 스위치 외형(checkbox 아님) — 4단계 이후 checkbox 전환 시 컨트롤러 계약 변경 선행(E2 기록 인용)
+## Phase 6 MINOR 수정 (2026-12-12)
+- `BotSettingsController`의 백로그 건너뜁 소거 update_all을 `ReplyGenerations::ClearBacklogSkips` 서비스로 이동(컨트롤러는 끔→켬 조건·저장 성공 후 호출만 유지).
+- `public/sw.js` navigation network-first를 `response.ok`일 때만 cache.put하도록 좁힘(에러·오프라인 화면 캐시 방지, 폴백 유지) + fetch 핸들러 주석 ①②③④를 실제 평가 순서에 맞게 교정.
+- 검증: 테스트 26건 155단언 통과(bot_settings + pwa_manifest), `ReplyGenerations::ClearBacklogSkips` 로딩 확인, RuboCop 0 offense, `node --check sw.js` 통과.
