@@ -7,6 +7,7 @@ module ZAi
   # AI HTTP 호출은 이 클래스에서만 한다. 클라이언트 자체는 재시도하지 않고
   # 재시도는 호출하는 잡의 retry_on이 도메인 규칙(GEN-010·GEN-012)에 따라 수행한다(PRD 10.3).
   #
+  # reasoning_effort 기본 low — 추론 깊이 조절(GLM-5.2+, PRD 10.2).
   # 로그에는 API 키·요청 본문(댓글 내용 포함)·응답 본문을 남기지 않는다(SEC-004).
   # 요청에 user_id(방문자 아이디)는 어떤 경우에도 포함하지 않는다(SEC-005).
   class Client
@@ -38,9 +39,11 @@ module ZAi
     end
 
     # JSON 모드 요청. 성공 시 ZAi::Result(content는 문자열 — 파싱·검증은 호출자 몫).
-    def chat_json(model:, system:, user:, max_tokens:, request_id: nil, temperature: nil)
+    def chat_json(model:, system:, user:, max_tokens:, request_id: nil, temperature: nil,
+                  reasoning_effort: "low")
       body = build_body(model: model, system: system, user: user, max_tokens: max_tokens,
-                        request_id: request_id, temperature: temperature)
+                        request_id: request_id, temperature: temperature,
+                        reasoning_effort: reasoning_effort)
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
       response = post(body)
@@ -51,7 +54,7 @@ module ZAi
 
     private
 
-    def build_body(model:, system:, user:, max_tokens:, request_id:, temperature:)
+    def build_body(model:, system:, user:, max_tokens:, request_id:, temperature:, reasoning_effort:)
       body = {
         "model" => model,
         "messages" => [
@@ -62,6 +65,7 @@ module ZAi
         "stream" => false,
         "max_tokens" => max_tokens
       }
+      body["reasoning_effort"] = reasoning_effort unless reasoning_effort.nil?
       body["request_id"] = request_id unless request_id.nil?
       body["temperature"] = temperature unless temperature.nil?
       # user_id는 보내지 않는다(SEC-005).

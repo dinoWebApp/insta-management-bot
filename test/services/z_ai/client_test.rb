@@ -76,6 +76,30 @@ module ZAi
       assert_requested_once_with({}, %w[request_id temperature])
     end
 
+    test "요청 본문에 reasoning_effort가 low로 실린다 (10.2)" do
+      stub_success
+
+      chat
+
+      assert_requested_once_with({ "reasoning_effort" => "low" })
+    end
+
+    test "chat_json(reasoning_effort:)로 추론 깊이를 바꿔 보낼 수 있다 (10.2)" do
+      stub_success
+
+      chat(reasoning_effort: "high")
+
+      assert_requested_once_with({ "reasoning_effort" => "high" })
+    end
+
+    test "reasoning_effort에 nil을 넘기면 키 자체가 없다 (10.2)" do
+      stub_success
+
+      chat(reasoning_effort: nil)
+
+      assert_requested_once_with({}, %w[reasoning_effort])
+    end
+
     test "성공하면 Result에 content·finish_reason·usage를 담아 반환한다 (10.2)" do
       stub_success
 
