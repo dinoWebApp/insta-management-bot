@@ -16,7 +16,7 @@ ssh:
 # ★ proxy.run은 모든 솔루션이 같아야 한다: 프록시 컨테이너는 호스트에 하나뿐이라 먼저 띄운 설정이 공용된다.
 proxy:
   ssl: false
-  host: insta-bot-test.veloloop.kr # ★ 필수·도메인 이름(localhost:3000이 아니다). 생략하면 그 앱이 catch-all이 되어 다른 도메인 요청까지 받는다
+  host: insta-bot-poc.veloloop.kr # ★ 필수·도메인 이름(localhost:3000이 아니다). 생략하면 그 앱이 catch-all이 되어 다른 도메인 요청까지 받는다
   run:
     http_port: 3000
     bind_ips: [ 127.0.0.1 ]
