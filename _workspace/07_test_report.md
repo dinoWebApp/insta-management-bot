@@ -1,54 +1,38 @@
-# 07_test_report.md — Batch D(4단계: F7 대시보드 + F8 댓글함 + F9 설정) 테스트 결과 (2026-12-12, Phase 6-4 뒤 최종)
+# 07_test_report.md — Batch E (2026-12-12)
 
-## 전체 게이트(7-S — 직렬 최종)
+## 테스트 게이트 최종
 
 | 항목 | 결과 |
-|:---|:---|
-| `bin/rails test` | **613 runs · 2,672 assertions · 0 failures · 0 errors · 0 skips**(3단계 종료 시점 515 runs·2,216 assertions → +92개) |
-| `bin/rubocop` | 159 files inspected, no offenses |
-| `bin/rails zeitwerk:check` | All is good! |
-| `bin/brakeman` | No warnings found(1차 게이트의 SQL 보간 Weak 경고 1건 → 인라인화로 소멸) |
+|---|---|
+| `RAILS_ENV=test tmp/rt.sh bin/rails test` | **623 runs, 2726 assertions, 0 failures, 0 errors, 0 skips** |
+| `bin/rubocop` | 160 files inspected, no offenses |
+| `bin/brakeman` | No warnings found |
+| `bin/rails zeitwerk:check` · `bin/rails tailwindcss:build` | 통과(3-S 기록 참조) |
 
-영역별(합계 613): controllers(대시보드 13 · 댓글함 24 · 설정 15 추가) · queries(dashboards 17 · comment_inboxes 13 추가) · services(bot_settings 11 추가) · models(bot_setting +1) — 신규 화면·쿼리·서비스 테스트 +92, 기존 515 유지.
+- 배치 게이트(620 runs·2712 assertions) 이후 **Phase 8 실행 검증에서 발견한 결함 2건 수정**으로 +3 runs·+14 assertions.
 
-## 병렬 테스트 3분할 (7-P — tester-lite 3명, 실행은 `tmp/rt.sh` 직렬)
+## Phase 8에서 발견·수정한 결함과 테스트
 
-| 태스크 | 파일 | 규모 | 비고 |
-|:---|:---|:---|:---|
-| T-DASH 대시보드 | `test/controllers/dashboards_controller_test.rb`(10), `test/queries/dashboards/*`(17) | 27 tests · 81 assertions | DSH-001 경계(23:59/00:01)·지표 5종·경고 6종·DSH-004 안내 3단계·SEC-001·60초 갱신. 코드 버그 없음 |
-| T-INBOX 댓글함 | `test/controllers/comment_inboxes_controller_test.rb`(24), `test/queries/comment_inboxes/*`(13) | 37 runs · 114 assertions | **앱 결함 1건 발견**(flash_after 키워드 인자 불일치 — 5액션 500) → Phase 6 수정. 상태 탭 7종 매핑·기간 경계·페이지네이션·행 작업 7종·RPL-011 |
-| T-SET 설정 | `test/controllers/bot_settings_controller_test.rb`(15), `test/services/bot_settings/*`(11), `test/models/bot_setting_test.rb`(+1) | 45 runs · 210 assertions | RPL-014 3조건(정상·경계·복수 이유)·check_reasons 상태 미변경·Disable 보존·permit에서 enabled 제외·내비 4항목·root |
+### 1. `ko.datetime.distance_in_words` 번역 누락(1단계 때부터 존재)
+- 증상: 대시보드 '봇 상태' 카드 '다음 수집까지'가 `Translation missing: ko.datetime.distance_in_words.x_minutes`로 표시(COL-005). `distance_of_time_in_words` 호출은 Batch D 이전부터 있었으나 `config/locales/ko.yml`에 `datetime.distance_in_words` 블록이 없었다. 브라우저 실측에서 처음 노출(grep 기반 검증은 잡지 못함).
+- 수정: ko.yml에 표준 한국어 블록 추가(half_a_minute~almost_x_years, one/other).
+- 테스트: `dashboards_controller_test.rb` — `CollectionState(last_attempt_at: NOW)`로 '다음 수집까지' 렌더 → `Translation missing` 부정 + 기대 표기(`distance_of_time_in_words(NOW, NOW + 수집 주기, include_seconds: true)`)와 일치 단언. DateHelper 포함.
 
-## 테스트가 찾은 코드 결함 → Phase 6 수정
+### 2. 대시보드 '오늘 달린 댓글' 500(Batch D부터 존재 — CRITICAL)
+- 증상: 대댓글(계정주인 대댓글, 같은 표 parent_id)이 달린 댓글이 '오늘 달린 댓글' 목록에 오면 `_today_comments.html.erb`의 `active_reply` 람다가 `comment.replies`(= 댓글 트리 대댓글, InstagramComment — status 열 없음)에서 `r.status`를 불러 `ActionView::Template::Error` 500. 실제 운영 데이터(운영자가 답을 단 댓글)에서는 반드시 대댓글이 있으므로 실사용 500급 결함.
+- 원문: `comment.replies.to_a.find { |r| %w[pending posting posted].include?(r.status) }` — `InstagramComment#replies`는 class_name "InstagramComment"(댓글 트리)이고 봇 답글은 `InstagramReply`(GEN-011 활성 1행+이력)다.
+- 수정:
+  - `DashboardsController` — `bot_replies_by_comment(comments)` 신설: `InstagramReply.where(instagram_comment_id: ...).order(created_at, id).group_by(&:instagram_comment_id)`(뷰에서 쿼리하지 않게 @변수로 전달). `today_comments`의 `includes(:replies)` 제거(템플릿이 더는 쓰지 않음).
+  - `_today_comments.html.erb` — 람다가 전달받은 `bot_replies_by_comment`를 쓰도록 교체(활성 pending/posting/posted 우선, 없으면 최신 이력 — 의미는 기존과 동일).
+  - `show.html.erb` — 파셜에 `bot_replies_by_comment` local 전달.
+- 테스트 2건 신설: ① 대댓글(`create_owner_reply!`)+보류 답글 → 200 + '보류' 배지(500 회귀 방지) ② 거절 이력+pending 활성 병존 → 댓글 배지는 '생성·승인 대기', '거절됨' 배지는 오늘 생성된 답글 카드의 이력 1곳만(GEN-011).
 
-| 결함 | 발견 | 수정 |
-|:---|:---|:---|
-| `comment_inboxes_controller` — `flash_after` 키워드 인자 불일치 → **5개 행 작업 액션이 서비스 실행 뒤 500**(approve·revise·reject·manual·delete_posted) | T-INBOX (10 errors) | 호출부 5곳을 `success_message:` 키워드로 통일 — 37 runs 150 assertions 0 failures |
-| 7-S 게이트 — `inbox_query.rb` 상수 SQL 문자열 보간 → Brakeman SQL Injection(Weak) 경고 | 7-S 게이트 | `NOT EXISTS` heredoc 인라인화(의미 동일) — Brakeman 0 소멸, T-INBOX 회귀 없음 |
-| `dashboards_controller_test` — SEC-003 rate_limit 카운터가 테스트 간 누적(travel_to 고정으로 3분 창 미만료 → 12번째 로그인 429) | 재리뷰 확인 라운드 | `test_helper` IntegrationTest setup에 `Rails.cache.clear` + dashboards 파일 setup에 super 누락 수정 — 단독 2회·전체 613 runs 0 failures |
+## 배치 테스트 구성(E1~E4·3-S 요약 — 파형 기록 `_workspace/parallel/E*/03_implementation.md`)
 
-## Rule ID 커버리지
+- E4(`_workspace/parallel/E4/03_implementation.md` 별도 존재): R-2 posting 임대 CAS 회귀 3건 + RPL-008 정합 갱신 2건 + M6 revise_text! 시각 고정 + CSRF 켠 통합 테스트 신설(`csrf_protection_test.rb`).
+- 3-S 통합: 기존 스위트 전부 통과 — 코드 수정 0건(계약 전부 일치).
+- 테스트 환경 주의(재확인): `bin/rails test` 실행이 fixtures 로딩으로 테스트 DB의 시드 행(operators 등)을 지운다 — 실행 검증용 시드(`tmp/seed_phase8.rb`)는 테스트 실행 **뒤에** 다시 돌려야 한다(이번 Phase 8에서 재확인).
 
-| Rule ID | 범위 | 테스트 |
-|:---|:---|:---|
-| DSH-001 | 오늘 집계 한국 시간 경계(23:59/00:01) | T-DASH |
-| DSH-002 | 지표 카드 → 댓글함 필터 링크 5종(status·period) | T-DASH |
-| DSH-003 | 경고 영역 조치 필요 항목만(정상 시 빈 배열) | T-DASH |
-| DSH-004 | 처음 사용 안내 3단계(연결 없음·학습 전·봇 꺼짐) | T-DASH |
-| RPL-001 | 승인 모드 미승인 미발송(승인 액션 → Approve+큐잉) | T-INBOX |
-| RPL-002 | 자동 모드 가드 통과 즉시 발송(3단계 테스트 유지) | 기존 |
-| RPL-003 | 모드 전환 소급 없음(행 mode 기록) | T-SET·T-DASH |
-| RPL-006 | 시간당 상한 경계 | T-INBOX |
-| RPL-009~010 | 실패 재시도·계정 제한(3단계 테스트 유지) | 기존 |
-| RPL-011~013 | 거절 사유 4종·수정 이력·직접 작성·삭제 | T-INBOX |
-| RPL-014·LRN-005 | 봇 켜기 3조건 검증·이유 표시·버튼 비활성 | T-SET |
-| LRN-003 | 말투 가이드 2,000자 입력(생성 시 프로필 앞 적용은 3단계 테스트 유지) | T-SET |
-| SEC-001 | 신규 화면 전부 로그인 필요 | T-DASH·T-INBOX·T-SET |
-| 12.5 | 상태 색+텍스트 병기(건너뜀/보류/실패 사유 표시) | T-INBOX |
+## 미수정·이관
 
-## 커버하지 못한 것
-
-- 승인 후 실제 발송까지의 화면 전이(posted 전환은 발송 잡 몫 — 잡 체인은 3단계 테스트로 검증)
-- 브라우저 시스템 테스트(turbo_confirm 실제 클릭), 모바일 반응형, 운영 배포 뒤 주기 작업
-- `instagram_reply_test` revise_text! 이력 타임스탬프 1ms 경합(Batch C 유산 — 재리뷰 M6, 다음 배치)
-- 대시보드 60초 자동 갱신의 실제 재요청(meta 태그 존재만 검증)
+- 없음 — 본 배치에서 발견된 결함은 2건 모두 수정·검증 완료.

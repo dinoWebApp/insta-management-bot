@@ -1,18 +1,15 @@
-# 02_prd_update.md — 문서 현행화 기록 (Batch D, Phase 2 — 2026-12-12)
+# 02_prd_update.md — 문서 현행화 기록 (Batch E, Phase 2 — 2026-12-12)
 
-- PRD: v0.8 → **v0.9**(1314줄 → ~1340줄) · AGENTS.md: 4단계 행 진행 중(Batch D), 200줄 유지
-- 오케스트레이터 스킬 색인: PRD v0.9 행 범위로 갱신(3-S 또는 Phase 9에서 재확인)
+- PRD: v0.9 → **v1.0**(4단계 화면 완료 + UI 디자인 가이드 레이아웃·컴포넌트 확정) — 줄 수 소폭 증가
+- AGENTS.md: 유지(200줄 — 4단계 완료 상태)
 
 ## PRD.md — 갱신한 장
 
 | 장 | 갱신 내용 |
 |:---|:---|
-| 문서 정보 | 버전 v0.9, 수정일에 4단계 화면 구현 계약 요약 |
-| 7장 F7 | 구현 방식(4단계 확정) — DashboardsController#show(root)·TodayMetricsQuery(DSH-001 KST)·WarningsQuery(DSH-003 6항목)·지표→댓글함 링크(DSH-002)·auto_stopped_at 경고·60초 자동 갱신·처음 사용 안내(DSH-004) |
-| 7장 F8 | 구현 방식(4단계 확정) — CommentInboxesController·InboxQuery(상태 탭 7종=8.5 조합 매핑·기간·게시글·검색·50건)·행 작업별 노출(9.3)·3단계 ReplyDeliveries 서비스 호출·turbo-confirm 확인·실패 재시도 큐잉 |
-| 7장 F9 | 구현 방식(4단계 확정) — BotSettingsController(show/update)·Enable/DisableService(RPL-014 3조건 검증·이유 배열·auto_stopped_at 해제)·차단 목록 textarea·AI 모델 라디오·말투 가이드 2,000자(LRN-003) |
-| 11.1 | bot_settings 열 추가 — `auto_stopped_at`(RPL-010 자동 정지 기록·봇 켜기 시 해제) |
+| 13장 | **13.0에 레이아웃·컴포넌트(4단계 확정)** 추가 — 좌측 사이드바(240px·내비 4항목·모바일 가로 전환)·공통 컴포넌트(카드·배지·테이블 래퍼·필터 칩·검색 바·토글·상태점)·UI Bowl SaaS 참조(규율 우선 명시) |
 
-## AGENTS.md — 갱신
+## UI 리퍼블리싱 범위(코드 — 3-P)
 
-- 로드맵 4단계 행 → 진행 중(Batch D)
+- 화면 3종+연결·로그인·최초 설정: 뷰·파셜 중심 — 컨트롤러·서비스 로직 무변경(기존 테스트 단언 중 문구·링크 중심 유지)
+- 디자인 토큰: Tailwind 클래스 리터럴 유지(조립 금지 규칙) — 공통 파셜로 반복 마크업 정리

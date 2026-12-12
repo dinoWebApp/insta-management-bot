@@ -1,77 +1,50 @@
 {
-  "domain": "stage-4-screens (4단계 — F7 대시보드·F8 댓글함·F9 설정, Batch D)",
-  "currentPhase": "phase6_fix",
+  "domain": "ui-refresh + leftover-tasks (전 화면 UI 리퍼블리싱 + 잔여 과제, Batch E)",
+  "currentPhase": null,
   "pipelineType": "parallel",
   "phaseHistory": [
     {
       "phase": "phase0_context",
       "status": "DONE",
-      "note": "git clean(559d422)·workspace prev5 이동·PRD F7/F8/F9·9장·DSH·기존 코드 자산 확인·UI Bowl 조회(대시보드/목록/설정)"
+      "note": "git clean(52d155c)·workspace 유지(Batch D 기록 — prev6 이동은 승인 뒤)·잔여 과제 목록 확정"
     },
     {
       "phase": "phase1_plan",
       "status": "DONE",
-      "note": "01_plan.md — 병렬 배치(F7∥F8∥F9+3-S)·자동 정지 표시용 마이그레이션 1개·root 변경"
+      "note": "UI Bowl 트렌디 참조 조회(사이드바·테이블·카드·토글·배지·검색 바 — SaaS 어드민 패턴) → 01_plan.md·ui_reference_e.md"
+    },
+    {
+      "phase": "awaiting_approval",
+      "status": "APPROVED",
+      "at": "2026-12-12",
+      "note": "텍스트 폴백 승인 — 배치 E 진행"
     },
     {
       "phase": "phase2_docs",
       "status": "DONE",
-      "note": "PRD v0.9 — F7·F8·F9 구현 방식(4단계 확정)·9장 화면 확정 사항·11.1 auto_stopped_at 열. AGENTS.md 4단계 진행 중(200줄)"
+      "note": "PRD v1.0 — 13.0 레이아웃·컴포넌트(4단계 확정) 추가. AGENTS.md 유지. 02_prd_update.md"
     },
     {
-      "phase": "phase3_integration",
+      "phase": "phase3_parallel",
       "status": "DONE",
-      "note": "3-S — 마이그레이션(auto_stopped_at)·stop! 기록 1줄·routes(root→대시보드·comment_inbox GET+7POST·bot_settings)·내비 4항목·출처 판정(model nil=운영자)·F7↔F8 계약 불일치 1건(status=pending→pending_approval) 수정. 515 runs 2266 assertions 0 failures·rubocop 151 files 0·스모크(자동 정지 기록·해제·root)"
-    },
-    {
-      "phase": "phase7_test_tinbox_defect",
-      "status": "IN_PROGRESS",
-      "note": "T-INBOX 발견 코드 결함 — Phase 6 수정 위임"
-    },
-    {
-      "phase": "phase6_fix",
-      "status": "DONE",
-      "note": "T-INBOX 발견 flash_after 키워드 불일치 5액션 수정 — 37 runs 150 assertions 0 failures(기존 27건 유지)·동일 유형 추가 없음"
-    },
-    {
-      "phase": "phase7_gate",
-      "status": "DONE",
-      "note": "7-S 재게이트 — 607 runs 2636 assertions 0 failures 0 errors·rubocop 159 files 0·zeitwerk OK·brakeman 0(보간 경고 소멸)"
+      "note": "E1(레이아웃·공통)·E2(대시보드+설정)·E3(댓글함+로그인·연결)·E4(잔여 과제) 전부 완료·소유권 대조 통과. E3 1차 error는 E2 편집 중 파일 파생(일시) — 재실행 해소. ui_reference_e.md는 prev6로 이동된 것 확인(F5 파형이 E1 계약으로 대체 구현)"
     },
     {
       "phase": "phase5_review",
-      "status": "CHANGES_REQUESTED",
-      "note": "BLOCKER 1·CRITICAL 1·WARNING 5·MINOR 5·SUGGEST 1 → Phase 6"
-    },
-    {
-      "phase": "phase6_fix",
-      "status": "DONE",
-      "note": "6-3 완료 — B1 차단 목록 가드(+회귀 2건)·C1 deleted 재생성·W1 모드 전환 버튼+승인 대기 함·W2~W5·M3건. 스코프 111 runs 455 assertions 0 failures 2회 연속·brakeman 0. 라우트 approve_all 1줄은 오케스트레이터 직접 추가(시임)"
-    },
-    {
-      "phase": "phase6_fix",
-      "status": "DONE",
-      "note": "6-4 완료 — N1 테스트·N3 렌더 조건·N4 회귀·부수 버그(dashboards_path 헬퍼 부재 NameError 수정). 전체 게이트 613 runs 2672 assertions 0 failures·brakeman 0"
-    },
-    {
-      "phase": "phase5_rereview",
       "status": "APPROVED",
-      "note": "최종 판정 APPROVED — N1 라우트·테스트 해소 확인. 부수 M6 1건(테스트 경합, 다음 배치)"
+      "note": "최종 판정 APPROVED — 비차단 3건(경고 1건은 3단계 이관·나머지 기록)"
     },
     {
       "phase": "phase8_run",
       "status": "DONE",
-      "note": "tailwind 빌드·서버 3100·화면 흐름 22확인 통과(인증 1·대시보드 5·댓글함 4·행 작업 2·설정 4·로그 2·자산 1)·외부 호출 0건 → 08_run_report.md"
+      "at": "2026-12-12",
+      "note": "브라우저 실측(5화면 캡처)에서 오래된 결함 2건 발견·수정 — ① ko.yml datetime.distance_in_words 누락('Translation missing' 표기, 1단계 때부터) ② 대시보드 '오늘 달린 댓글' 500(comment.replies=대댓글에서 status 읽음 — Batch D 유입·CRITICAL, 봇 답글은 InstagramReply로 별도 읽도록 수정). 재검증 623 runs 0 failures·게이트 0·외부 호출 0·서버 종료. 07_test_report.md·08_run_report.md 신설"
     },
     {
-      "phase": "phase9_report",
+      "phase": "phase9_wrapup",
       "status": "DONE",
-      "note": "최종 보고. 커밋하지 않음(요청 시 main에 직접 반영)"
-    },
-    {
-      "phase": "phase8_ci_red",
-      "status": "IN_PROGRESS",
-      "note": "main CI test failure — ZAi::ConfigurationError(GEN-011 테스트). 원인: RegenerateReplyService 기본 인자 client: ZAi::Client.new가 초기화 시 평가 → 재생성 가능 검사 전 키 미설정 환경(CI 무마스터키)에서 raise. 로컬은 credentials에 실제 키가 있어 미발생"
+      "at": "2026-12-12",
+      "note": "AGENTS.md 진행 갱신(200줄 유지 — Batch E 이력 행·결함 교훈 2건·시드 재실행 규칙·4단계 상태)·progress.json 리셋. 커밋·푸시는 사용자 요청 시(main 직접 — git-deploy 스킬)"
     }
   ],
   "delegations": [
@@ -285,23 +258,31 @@
       "profile": "개발자 위임 예정",
       "status": "PENDING",
       "scope": "RegenerateReplyService lazy client(재생성 검사 후 생성)"
+    },
+    {
+      "phase": "phase5_review",
+      "task": "R",
+      "profile": "insta-management-bot-reviewer-lite",
+      "status": "DONE",
+      "scope": "Batch E 전체 diff(베이스 52d155c, 53 files +670/−1208 + untracked)",
+      "result": "APPROVED — BLOCKER 0·CRITICAL 0·WARNING 1(R-2 임대 touch가 게시 감지 창 이동 — 안전 실패 방향, 3단계 이관 권고)·MINOR 1(상태점 시각 결함)·SUGGEST 1(임대 생존행 상한 슬롯). 재검증 175 runs 831 assertions 0 failures",
+      "record": "_workspace/05_review.md"
     }
   ],
   "testSummary": {
-    "runs": 613,
-    "assertions": 2672,
+    "runs": 623,
+    "assertions": 2726,
     "failures": 0,
-    "rubocop": "159 files, no offenses",
+    "rubocop": "160 files, no offenses",
     "brakeman": "0 warnings",
-    "previous": "515 runs, 2216 assertions",
+    "previous": "620 runs, 2712 assertions(배치 게이트) → Phase 8 결함 수정 +3",
     "report": "_workspace/07_test_report.md"
   },
   "batch": {
-    "id": "D",
-    "name": "4단계(F7 대시보드 + F8 댓글함 + F9 설정)",
+    "id": "E",
+    "name": "잔여 과제 + 전 화면 UI 리퍼블리싱",
     "status": "COMPLETED",
-    "waves": "2 → 3-P(F7 ∥ F8 ∥ F9) → 3-S(routes·내비·ko.yml·마이그레이션) → 7-P(T-DASH∥T-INBOX∥T-SET) → 7-S → 4 → 5 → 6? → 8 → 9",
-    "backup": "tmp/backup/batch-d-pre-3p-*.tgz (fan-out 전 생성 예정)",
+    "waves": "2 → 3-P(E1 기반 직렬 → E2∥E3∥E4 병렬) → 3-S → 4 → 5 → 6? → 8(실행 검증+캡처) → 9",
     "committed": false,
     "commitBranch": "main(직접)"
   },
@@ -386,7 +367,7 @@
     "운영 배포 뒤 주기 작업 확인(매분 수집→생성→발송 체인·주 1회 학습·연결 확인 하루 2회 — config/recurring.yml)",
     "후속 제안: 숨김 댓글에 단 답글의 학습 제외 여부·학습 총 페이지 예산·'수집한 댓글' 수 기준(리뷰 SUGGEST — 제품 판단)"
   ],
-  "lastUpdated": "2026-12-12T20:23:54+09:00",
+  "lastUpdated": "2026-12-12T21:55:00+09:00",
   "review": {
     "verdict": "APPROVED",
     "initial": "CHANGES_REQUESTED(B2·C1·C2·W3·M4)",
@@ -401,43 +382,46 @@
   },
   "parallelTasks": [
     {
-      "id": "F7",
-      "name": "대시보드",
+      "id": "E1",
+      "name": "디자인 기반",
       "files": [
-        "dashboards_controller",
+        "layouts",
+        "공통 파셜",
+        "application_helper"
+      ],
+      "status": "DONE"
+    },
+    {
+      "id": "E2",
+      "name": "대시보드+설정 리퍼블리싱",
+      "files": [
         "views/dashboards",
-        "queries/dashboards×2"
-      ],
-      "status": "DONE"
-    },
-    {
-      "id": "F8",
-      "name": "댓글함",
-      "files": [
-        "comment_inboxes_controller",
-        "views/comment_inboxes",
-        "queries/comment_inboxes"
-      ],
-      "status": "DONE"
-    },
-    {
-      "id": "F9",
-      "name": "설정",
-      "files": [
-        "bot_settings_controller",
         "views/bot_settings",
-        "services/bot_settings×2"
+        "자기 뷰 테스트"
       ],
       "status": "DONE"
     },
     {
-      "id": "3-S",
-      "name": "통합",
+      "id": "E3",
+      "name": "댓글함+로그인·연결 리퍼블리싱",
       "files": [
-        "routes",
-        "layout 내비",
-        "ko.yml",
-        "마이그레이션 1개(auto_stopped_at)"
+        "views/comment_inboxes",
+        "views/sessions",
+        "views/instagram_connections",
+        "views/setups",
+        "자기 뷰 테스트"
+      ],
+      "status": "DONE"
+    },
+    {
+      "id": "E4",
+      "name": "잔여 과제(R-2·M6·R-8·CSRF)",
+      "files": [
+        "send_replies_job",
+        "deliver_reply_service",
+        "instagram_reply_test",
+        "send_replies_job_test",
+        "integration 신규"
       ],
       "status": "DONE"
     }
