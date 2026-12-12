@@ -79,6 +79,11 @@ module Instagram
       })
     end
 
+    # GET /{버전}/{댓글ID} — 발송 직전 확인용(RPL-004: 존재·숨김·운영자 답변 여부)
+    def comment(comment_id:, fields: "id,hidden,timestamp,replies{from,id,timestamp}")
+      get(path: comment_id.to_s, params: { "fields" => fields })
+    end
+
     # GET /{버전}/{댓글ID}/replies
     def replies(comment_id:, fields: REPLY_FIELDS, limit: nil, after: nil)
       get(path: "#{comment_id}/replies", params: {
@@ -88,9 +93,12 @@ module Instagram
       })
     end
 
-    # POST /{버전}/{댓글ID}/replies → 응답 { "id" => ... }
+    # POST /{버전}/{댓글ID}/replies → 성공 응답의 답글 id(문자열).
+    # message는 POST 본문 JSON으로 보낸다(3단계 확정 — URL 쿼리 방식을 교체, PRD 10.1.1).
+    # access_token은 기존처럼 쿼리 매개변수로 보낸다.
     def create_reply(comment_id:, message:)
-      post(path: "#{comment_id}/replies", params: { "message" => message })
+      response = post(path: "#{comment_id}/replies", body: { "message" => message })
+      response["id"].to_s
     end
 
     # DELETE /{버전}/{댓글ID}
@@ -104,15 +112,15 @@ module Instagram
       request(method: :get, path: path, params: params)
     end
 
-    def post(path:, params: {})
-      request(method: :post, path: path, params: params)
+    def post(path:, params: {}, body: nil)
+      request(method: :post, path: path, params: params, body: body)
     end
 
     def delete(path:)
       request(method: :delete, path: path)
     end
 
-    def request(method:, path:, params: {})
+    def request(method:, path:, params: {}, body: nil)
       uri = build_uri(path: path, params: params)
       http = Net::HTTP.new(uri.host, uri.port)
       http.use_ssl = true
@@ -120,6 +128,7 @@ module Instagram
       http.read_timeout = READ_TIMEOUT
 
       req = build_request(method, uri)
+      set_body(req, body) if body
       response = perform(http, req)
       handle_response(response, method, uri.path)
     rescue *TRANSIENT_EXCEPTIONS => e
@@ -139,6 +148,12 @@ module Instagram
       when :delete then Net::HTTP::Delete.new(uri.request_uri)
       else Net::HTTP::Get.new(uri.request_uri)
       end
+    end
+
+    # POST 본문(JSON) — create_reply의 message 등. 토큰은 쿼리로만 보낸다(SEC-004).
+    def set_body(req, body)
+      req["Content-Type"] = "application/json"
+      req.body = JSON.generate(body)
     end
 
     def perform(http, req)

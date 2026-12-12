@@ -8,5 +8,17 @@ class CollectCommentsJob < ApplicationJob
   def perform
     result = CommentCollections::RunCycleService.new.call
     CheckInstagramConnectionJob.perform_later if result.outcome == "failed" && result.failure_pause   # COL-009
+    generate_replies(result)   # 3-S 잡 체인 — 수집 주기 성공 완료 뒤 답글 생성
+  end
+
+  private
+
+  # 주기가 실행·생략으로 완료됐고 봇이 켜져 있으면 답글 생성 잡을 큐잉한다(F5·GEN-001).
+  # 실패(failed·broken)와 한도 정지(paused) 뒤에는 생성하지 않는다 — 다음 성공 주기가 트리거한다.
+  def generate_replies(result)
+    return unless %w[ran skipped].include?(result.outcome)
+    return unless BotSetting.current&.enabled?
+
+    GenerateRepliesJob.perform_later
   end
 end

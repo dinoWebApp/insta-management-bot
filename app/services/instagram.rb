@@ -118,4 +118,45 @@ module Instagram
 
   # 그 외 미분류 — 호출자가 '알 수 없음'으로 실패 처리 (코드·하위 코드 보존)
   class ApiError < Error; end
+
+  # 대상 댓글 삭제·숨김으로 답글 등록 불가 (10.1.1 발송 실패 분류 표) —
+  # 재시도 없이 실패(사유). 실제 코드는 14장 #6에서 실등록 때 확인하고 REPLY_TARGET_CODES를 조정한다.
+  class ReplyTargetError < Error; end
+
+  # 발송 실패 분류(10.1.1 표) — create_reply 오류의 failure_kind 판정용 코드 계열.
+  # 실제 등록 오류 코드는 14장 #6 미검증이라 계열만 두고 상수로 조정한다.
+  REPLY_TARGET_CODES = [].freeze
+  REPLY_ACCOUNT_RESTRICTED_CODES = [ 368 ].freeze
+  REPLY_AUTH_CODES = [ 190, 102 ].freeze
+  REPLY_TEMPORARY_CODES = [ 1, 2, 4, 17, 32, 613, 80_002 ].freeze
+
+  # create_reply에서 나온 오류를 failure_kind(InstagramReply::FAILURE_KINDS)로 분류한다.
+  # 오류 인스턴스 클래스 우선, 없으면 코드 계열로 판정한다. 기존 수집·학습·연결 분류는 바꾸지 않는다.
+  def self.reply_failure_kind(error)
+    klass =
+      if error.is_a?(Error)
+        error.class
+      else
+        # 네트워크 계열 등 Error로 감싸지 않은 예외는 일시 오류로 본다.
+        TransientError
+      end
+
+    case klass.name
+    when "Instagram::ReplyTargetError" then "target_gone"
+    when "Instagram::AccountRestrictedError" then "account_restricted"
+    when "Instagram::InvalidTokenError" then "auth"
+    when "Instagram::TransientError", "Instagram::RateLimitError" then "temporary"
+    when "Instagram::ApiError", "Instagram::PermissionDeniedError", "Instagram::AccountTypeError"
+      code = error.respond_to?(:code) ? error.code.to_i : nil
+      if REPLY_TARGET_CODES.include?(code)
+        "target_gone"
+      elsif REPLY_ACCOUNT_RESTRICTED_CODES.include?(code)
+        "account_restricted"
+      else
+        "unknown"
+      end
+    else
+      "unknown"
+    end
+  end
 end

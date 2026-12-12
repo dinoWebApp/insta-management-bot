@@ -25,6 +25,12 @@ class InstagramComment < ApplicationRecord
     normalized == owner ? "owner" : "visitor"
   end
 
+  # 답변 대상 판정에서 제외된 사유와 시각을 기록한다(GEN-003, PRD 11.3) —
+  # AI 호출 없이 건너뜀이며 8.5 표시 상태의 근거가 된다.
+  def record_generation_skip!(reason, at: Time.current)
+    update!(skip_reason: reason, skip_at: at)
+  end
+
   def reply?
     parent_id.present?
   end

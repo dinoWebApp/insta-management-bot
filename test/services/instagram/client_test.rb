@@ -114,14 +114,46 @@ module Instagram
       assert_requested(:get, %r{\Ahttps://graph\.facebook\.com/v27\.0/m9(\?.*)?\z})
     end
 
-    test "create_reply는 POST /v27.0/{댓글ID}/replies에 메시지를 URL 인코딩해 보낸다 (SEC-006)" do
+    test "create_reply는 POST /v27.0/{댓글ID}/replies에 메시지를 POST 본문 JSON으로 보낸다 (SEC-006·10.1.1)" do
       stub_instagram(:post, "v27.0/c1/replies", json: { "id" => "r1" })
 
       client.create_reply(comment_id: "c1", message: "안녕")
 
       replies_url = %r{\Ahttps://graph\.facebook\.com/v27\.0/c1/replies(\?.*)?\z}
       assert_requested(:post, replies_url) do |req|
-        req.uri.to_s.include?("message=%EC%95%88%EB%85%95") && req.uri.to_s.include?("access_token=#{TOKEN}")
+        JSON.parse(req.body) == { "message" => "안녕" } && req.uri.to_s.include?("access_token=#{TOKEN}")
+      end
+    end
+
+    test "create_reply는 성공 응답의 답글 id를 문자열로 반환한다 (10.1.1·RPL-007)" do
+      stub_instagram(:post, "v27.0/c2/replies", json: { "id" => "reply-99" })
+
+      result = client.create_reply(comment_id: "c2", message: "감사합니다")
+
+      assert_equal "reply-99", result
+    end
+
+    test "comment는 발송 직전 확인용 GET /v27.0/{댓글ID}에 fields를 보내고 응답을 반환한다 (RPL-004)" do
+      body = { "id" => "c1", "hidden" => false, "timestamp" => "2026-12-12T09:00:00+0000" }
+      stub_instagram(:get, "v27.0/c1", json: body)
+
+      result = client.comment(comment_id: "c1")
+
+      assert_equal body.stringify_keys, result
+      assert_requested(:get, %r{\Ahttps://graph\.facebook\.com/v27\.0/c1(\?.*)?\z}) do |req|
+        req.uri.to_s.include?("fields=") &&
+          req.uri.to_s.include?("id,hidden,timestamp,replies%7Bfrom,id,timestamp%7D")
+      end
+    end
+
+    test "comment는 fields 지정을 쿼리로 전달한다 (RPL-004)" do
+      stub_instagram(:get, "v27.0/c3", json: { "id" => "c3", "hidden" => true })
+
+      result = client.comment(comment_id: "c3", fields: "id,hidden")
+
+      assert_equal({ "id" => "c3", "hidden" => true }, result)
+      assert_requested(:get, %r{\Ahttps://graph\.facebook\.com/v27\.0/c3(\?.*)?\z}) do |req|
+        req.uri.to_s.include?("fields=id,hidden")
       end
     end
 
@@ -225,6 +257,69 @@ module Instagram
       error = assert_raises(InvalidTokenError) { client.assigned_accounts }
 
       assert_not_includes error.message, TOKEN
+    end
+
+    # === 발송 실패 분류 — create_reply 오류의 failure_kind 매핑 (10.1.1 표) ===
+    # 실제 요청을 보내 오류 클래스를 만들어 분류를 단언한다(외부 호출은 스텁으로 차단).
+
+    def stub_reply_failure(code:, error_message: "oops", is_transient: nil)
+      stub_instagram(:post, "v27.0/c1/replies", status: 400,
+                     json: { "error" => { "message" => error_message, "type" => "OAuthException",
+                                          "code" => code, "is_transient" => is_transient } })
+      client.create_reply(comment_id: "c1", message: "감사합니다")
+    rescue Instagram::Error => e
+      e
+    end
+
+    test "계정 제한(코드 368)은 account_restricted로 분류된다 — RPL-010 자동 정지 근거 (10.1.1)" do
+      error = stub_reply_failure(code: 368)
+
+      assert_kind_of AccountRestrictedError, error
+      assert_equal "account_restricted", Instagram.reply_failure_kind(error)
+    end
+
+    test "토큰 오류(코드 190·102)는 auth로 분류된다 (10.1.1)" do
+      [ 190, 102 ].each do |code|
+        error = stub_reply_failure(code: code)
+
+        assert_kind_of InvalidTokenError, error
+        assert_equal "auth", Instagram.reply_failure_kind(error)
+      end
+    end
+
+    test "일시 오류 계열(코드 1·2·4·17)은 temporary로 분류된다 (10.1.1)" do
+      { 1 => TransientError, 2 => TransientError, 4 => RateLimitError, 17 => RateLimitError }.each do |code, klass|
+        error = stub_reply_failure(code: code)
+
+        assert_kind_of klass, error
+        assert_equal "temporary", Instagram.reply_failure_kind(error)
+      end
+    end
+
+    test "네트워크 오류는 temporary로 분류된다 (10.1.1)" do
+      WebMock.stub_request(:post, %r{\A#{Regexp.escape(ExternalApiStubs::INSTAGRAM_BASE_URL)}/v27\.0/c1/replies(\?.*)?\z})
+             .to_raise(Errno::ECONNRESET)
+
+      error = assert_raises(Instagram::Error) { client.create_reply(comment_id: "c1", message: "감사합니다") }
+
+      assert_equal "temporary", Instagram.reply_failure_kind(error)
+    end
+
+    test "미분류 코드는 unknown으로 분류된다 (10.1.1)" do
+      error = stub_reply_failure(code: 999)
+
+      assert_kind_of ApiError, error
+      assert_equal "unknown", Instagram.reply_failure_kind(error)
+    end
+
+    test "대상 댓글 삭제·숨김(ReplyTargetError)은 target_gone으로 분류된다 (10.1.1)" do
+      error = Instagram::ReplyTargetError.new("대상 없음", code: 100)
+
+      assert_equal "target_gone", Instagram.reply_failure_kind(error)
+    end
+
+    test "Error로 감싸지 않은 예외는 temporary로 분류된다 (10.1.1)" do
+      assert_equal "temporary", Instagram.reply_failure_kind(StandardError.new("boom"))
     end
 
     private

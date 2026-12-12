@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_051720) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_080404) do
   create_table "bot_settings", force: :cascade do |t|
     t.integer "singleton_key", default: 0, null: false
     t.boolean "enabled", default: false, null: false
@@ -67,6 +67,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_051720) do
     t.datetime "last_seen_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "skip_reason"
+    t.datetime "skip_at"
     t.index ["author_kind"], name: "index_instagram_comments_on_author_kind"
     t.index ["instagram_comment_id"], name: "index_instagram_comments_on_instagram_comment_id", unique: true
     t.index ["instagram_post_id"], name: "index_instagram_comments_on_instagram_post_id"
@@ -137,6 +139,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_051720) do
     t.index ["instagram_media_id"], name: "index_instagram_posts_on_instagram_media_id", unique: true
   end
 
+  create_table "instagram_replies", force: :cascade do |t|
+    t.integer "instagram_comment_id", null: false
+    t.string "status", default: "pending", null: false
+    t.text "text", null: false
+    t.text "text_history"
+    t.string "hold_reason"
+    t.string "failure_kind"
+    t.string "failure_message"
+    t.string "mode", null: false
+    t.string "model"
+    t.integer "generation_count", default: 1, null: false
+    t.integer "prompt_tokens"
+    t.integer "completion_tokens"
+    t.string "instagram_reply_id"
+    t.datetime "posted_at"
+    t.datetime "approved_at"
+    t.string "rejected_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["instagram_comment_id"], name: "index_instagram_replies_on_instagram_comment_id", unique: true, where: "status IN ('pending', 'posting', 'posted')"
+  end
+
   create_table "operators", force: :cascade do |t|
     t.string "login_id", null: false
     t.string "password_digest", null: false
@@ -161,5 +185,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_051720) do
   add_foreign_key "instagram_comments", "instagram_comments", column: "parent_id"
   add_foreign_key "instagram_comments", "instagram_posts"
   add_foreign_key "instagram_connection_checks", "instagram_connections"
+  add_foreign_key "instagram_replies", "instagram_comments"
   add_foreign_key "tone_examples", "instagram_comments", column: "source_comment_id"
 end

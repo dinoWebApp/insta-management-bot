@@ -74,4 +74,35 @@ class CollectCommentsJobTest < ActiveJob::TestCase
     assert_not_requested(:get, %r{\Ahttps://graph\.facebook\.com})
     assert_nil @state.reload.last_success_at
   end
+
+  test "주기 성공(ran)과 봇 켜짐 — GenerateRepliesJob을 큐에 넣는다" do
+    # GEN-001·잡 체인(F4→F5) — 수집 성공 뒤 답글 생성 트리거
+    enable_bot!
+    stub_instagram(:get, "v27.0/#{CollectionTestData.account_id}/media",
+                   json: { "data" => [] })
+
+    assert_enqueued_with(job: GenerateRepliesJob) { CollectCommentsJob.perform_now }
+  end
+
+  test "주기 성공이지만 봇이 꺼져 있으면 GenerateRepliesJob을 큐에 넣지 않는다" do
+    # GEN-001 — 봇 꺼짐 동안의 댓글은 제외 대상이라 생성도 하지 않는다
+    stub_instagram(:get, "v27.0/#{CollectionTestData.account_id}/media",
+                   json: { "data" => [] })
+
+    assert_no_enqueued_jobs only: GenerateRepliesJob do
+      CollectCommentsJob.perform_now
+    end
+  end
+
+  test "주기 실패(한도 초과)면 봇이 켜져 있어도 GenerateRepliesJob을 큐에 넣지 않는다" do
+    # GEN-001·COL-004 — 실패·한도 정지 뒤에는 생성하지 않는다(다음 성공 주기가 트리거)
+    enable_bot!
+    stub_instagram(:get, "v27.0/#{CollectionTestData.account_id}/media", status: 400,
+                   json: { "error" => { "message" => "rate limit", "type" => "OAuthException", "code" => 4 } })
+
+    assert_no_enqueued_jobs only: GenerateRepliesJob do
+      CollectCommentsJob.perform_now
+    end
+    assert @state.reload.paused_until.present?
+  end
 end
