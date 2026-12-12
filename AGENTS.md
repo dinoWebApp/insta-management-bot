@@ -67,7 +67,7 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 
 - 마이그레이션은 `bin/rails generate migration`으로 만들고 `db/migrate/`와 `db/schema.rb`를 커밋한다.
 - **개발 DB(`storage/development.sqlite3`)는 운영자의 실제 계정과 실제 인스타그램 연결(암호화된 토큰)이 들어 있는 DB다.** 하네스 작업에서 개발 DB를 초기화(`db:reset`·`db:drop`·`db:schema:load`·`db:seed:replant`)하거나 행을 지우고 고치지 않는다 — 실제 계정을 다시 연결해야 하므로 필요하면 먼저 사용자에게 확인한다. 개발 DB의 토큰으로 외부 API를 호출하지 않고, 검증은 테스트 환경(가짜 응답)으로만 한다(PRD 12.6). 마이그레이션은 표·열을 추가하는 것만 허용된다.
-- **2026-12-11 사고로 개발 DB의 실제 계정·연결·검사 이력·봇 설정 행이 지워졌다.** Phase 8 검증 스크립트의 시드(행 전체 삭제 뒤 재생성)가 환경 미지정으로 개발 DB에서 돌았다. 복원본(`tmp/restore/development.restored.sqlite3` — `log/development.log`의 원래 SQL 13건으로 재구성, 복호화 검증 완료)의 적용은 **사용자 승인 대기**다. 새 세션은 개발 DB를 다루기 전에 그 상태를 먼저 확인한다 — 적용 전까지 개발 화면의 계정·연결은 가짜 데이터고, 적용한 세션은 이 문단을 사고 경과 1줄로 줄인다. 경과는 `_workspace/08_run_report.md`. 재발 방지: `bin/rails runner`·`db:migrate`는 환경을 지정하지 않으면 개발 DB에서 돈다 — 검증·시드 스크립트는 첫 줄에서 `Rails.env.test?`가 아니면 중단하고, 실행 스크립트는 `RAILS_ENV=test`를 고정한다.
+- **2026-12-11 사고(개발 DB의 실제 행이 환경 미지정 시드 스크립트로 지워짐)는 2026-12-12 복원 완료** — 계정·연결·검사 이력·봇 설정이 사고 직전 상태로 돌아왔다(복호화·행 수·마이그레이션 10건 up 검증). 경과는 `_workspace/08_run_report.md`. 재발 방지: `bin/rails runner`·`db:migrate`는 환경을 지정하지 않으면 개발 DB에서 돈다 — 검증·시드 스크립트는 첫 줄에서 `Rails.env.test?`가 아니면 중단하고, 실행 스크립트는 `RAILS_ENV=test`를 고정한다.
 - 개념 개체(PRD 11장): 운영자 / 인스타그램 연결 / 봇 설정 / 게시글 / 댓글 / 답글. 확정된 저장 구조는 PRD 11.1(1단계: `operators` · `instagram_connections` · `instagram_connection_checks` · `bot_settings`)과 11.2(2단계: `instagram_posts` · `instagram_comments` · `collection_states` · `tone_examples` + `bot_settings` 학습 열), 답글은 3단계에서 설계한다. 무결성 원칙: Instagram ID는 유일, 댓글 1개에 활성 답글 1개(GEN-011), 거절·삭제·재생성은 삭제가 아닌 이력으로 남긴다.
 
 ## 아키텍처
