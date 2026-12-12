@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 module ReplyGenerations
-  # 운영자 '다시 생성' — F5. 승인 대기·보류·실패·거절됨 답글 1건을 대상 댓글로 다시 생성해
+  # 운영자 '다시 생성' — F5. 승인 대기·보류·실패·거절됨·삭제됨 답글 1건을 대상 댓글로 다시 생성해
   # 새 답글 행을 만든다. 이전 행은 그 상태로 남는다(이력 — RPL-011).
+  # deleted 포함 — PRD 8.4 "거절됨·삭제됨 건은 다시 생성으로 새 답글을 만들 수 있다"(9.3 댓글함 버튼 노출).
   class RegenerateReplyService
-    REGENERABLE_STATUSES = %w[pending hold failed rejected].freeze
+    REGENERABLE_STATUSES = %w[pending hold failed rejected deleted].freeze
 
     def initialize(setting: BotSetting.current, client: ZAi::Client.new, now: Time.current)
       @setting = setting

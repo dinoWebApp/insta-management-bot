@@ -154,18 +154,19 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 | 2026-12-11 | **Batch V — 실연결 결과 반영**: PRD v0.4(게시글 캡션·시각 조건, 최초 접속 결함 수정, 연결 절차 안내). GitHub CI `system-test` 작업 가드(Fast) | PRD.md, app/, test/, .github/, AGENTS.md | 운영자 실계정 연결 결과 |
 | 2026-12-11 | **Batch B — 2단계 구현**: PRD v0.5(말투 학습·댓글 수집 계약, 11.2 저장 구조), 마이그레이션 5개·모델 5개·수집·학습 도메인·연결 화면 두 카드·테스트 378개. 구현·테스트·리뷰에서 찾은 결함을 규칙화(키워드 인자 호출, `retry_on` 되던지기, 학습의 게시글 단위 잠금, 스레드 단위 삭제 표시) | PRD.md, app/, config/, db/, test/, AGENTS.md, `_workspace/` | 병렬 배치 Batch B, Phase 8에서 개발 DB 사고 |
 | 2026-12-11 | Z.ai API 키 등록 경로를 환경 변수에서 credentials로 이전 — PRD v0.6(10.2), `ZAi::Client`·`ai_key_missing` 안내 문구·테스트 2파일 | app/services/z_ai/, app/services/tone_learnings.rb, test/, PRD.md, AGENTS.md | 서버 전달 비밀을 마스터 키 하나로 단일화(토큰 암호화·AI 키 공용) |
+| 2026-12-12 | **Batch D — 4단계 구현(F7 대시보드·F8 댓글함·F9 설정)**: PRD v0.9(F7·F8·F9 구현 방식·9장 확정·11.1 auto_stopped_at), 라우트(root→대시보드·댓글함·설정)·내비 4항목·3개 화면·행 작업 7종·봇 켜기 3조건 검증·테스트 +92개. 리뷰 루프 2회(APPROVED — flash_after 결함·Brakeman 보간·B1 차단 목록 소실 등 14건 해소) | PRD.md, app/, config/, db/, test/, AGENTS.md, `_workspace/` | 병렬 배치 Batch D(커밋 대기 — 요청 시 main에 직접 반영) |
 | 2026-12-12 | **Batch C — 3단계 구현(F5 답글 생성·F6 발송)**: PRD v0.8(F5·F6 구현 방식·10.1.1 POST 본문·10.2 답글 생성·11.3 저장 구조), 마이그레이션 1개·`ReplyGenerations`·`ReplyDeliveries` 도메인·잡 체인·테스트 515개. 리뷰 루프 2회(코드 버그 2건·리뷰 지적 14건 해소·재리뷰 APPROVED). 2단계 실계정 확인(14장 #8~#11)·Z.ai 키 credentials 이전(v0.6~0.7) 동일 날 완료 | PRD.md, app/, config/, db/, test/, AGENTS.md, `_workspace/` | 병렬 배치 Batch C(커밋 대기 — 요청 시 main에 직접 반영) |
 
 ## 구현 진행 상황 (로드맵)
 
-PRD.md 15장(v1.0 MVP) 기준. 1단계는 Batch A·R·V, 2단계는 Batch B로 구현했다(커밋·main 병합 완료). 3단계는 Batch C로 구현했다(2026-12-12 — 커밋 대기, 요청 시 main에 직접 반영).
+PRD.md 15장(v1.0 MVP) 기준. 1·2단계는 Batch A·R·V·B, 3단계는 Batch C, 4단계는 Batch D로 구현했다(3·4단계는 커밋 대기 — 요청 시 main에 직접 반영).
 
 | 단계 | 범위 | 완료 기준(PRD) | 상태 |
 |:---|:---|:---|:---|
 | 1 | 최초 설정·로그인(F1), 인스타그램 연결(F2) | 실제 계정으로 연결 검사 3단계 통과, 연결 정기 확인 동작 확인 | 🟨 구현 완료(Batch A·R·V) — 2026-12-11 실제 계정으로 연결 검사 3단계 통과·'지금 확인' 동작 확인(PRD 14장). 운영 배포 뒤 주기 연결 확인(하루 2회) 남음 |
 | 2 | 말투 학습(F3), 댓글 수집(F4) | 과거 대댓글로 말투 프로필 생성, 새 댓글 1분 내외 수집 | 🟨 구현 완료(Batch B, 2026-12-11) — 가짜 응답으로 프로필 생성·수집 흐름 검증(테스트 378개·실행 검증). 실제 계정으로 프로필 생성과 수집은 운영자 확인 몫(14장 #8~#11), main 병합 완료 |
 | 3 | 답글 생성(F5), 발송(F6) | 가짜 응답으로 전체 흐름 검증, 실제 계정으로 1건 발송 | ✅ 구현 완료(Batch C, 2026-12-12) — 가짜 응답 체인 검증(테스트 515개·리뷰 APPROVED·실행 검증 9확인) + **실제 1건 발송·삭제 실측 완료**(JSON 본문 수용 확인·#100 필드 발견 — 10.1.1). 남음: 숨긴 댓글 등록 오류 코드(#6), 커밋 대기 |
-| 4 | 대시보드(F7), 댓글함(F8), 설정(F9) | 승인 모드로 며칠 운영하며 말투 확인 | ⬜ 미착수 |
+| 4 | 대시보드(F7), 댓글함(F8), 설정(F9) | 승인 모드로 며칠 운영하며 말투 확인 | ✅ 구현 완료(Batch D, 2026-12-12) — 화면 3종·행 작업·봇 켜기 검증(테스트 613개·리뷰 APPROVED·실행 검증 22확인). 승인 모드 며칠 운영 확인은 운영 배포 뒤, 커밋 대기 |
 | 5 | 운영 전환 | 16장 체크리스트 통과 후 자동 모드 전환 | ⬜ 미착수 |
 
 **1단계 구현 요약(Batch A + Batch R + Batch V, 2026-12-10~11)**
@@ -176,7 +177,7 @@ PRD.md 15장(v1.0 MVP) 기준. 1단계는 Batch A·R·V, 2단계는 Batch B로 �
 - `BotSetting`은 데이터 계약·범위 검증·`stop!`만 둔다. 라우트는 `resource :setup` · `resource :session` · `resource :instagram_connection`(+ `check`), root는 임시로 연결 화면(대시보드는 4단계가 가져간다). 연결 상태는 `active` / `check_failed` / `error` 3종이고 토큰 만료·갱신 시각은 저장하지 않는다(PRD 8.2, 11.1)
 - 검증: 테스트 194개(917단언)·게이트 통과(RuboCop 0·Brakeman 0)·리뷰 BLOCKER 0. 기록은 `_workspace_prev3/`(Batch V), `_workspace_prev2/`(Batch R), `_workspace_prev/`(Batch A)
 
-**2·3단계 구현 요약(Batch B, 2026-12-11 · Batch C, 2026-12-12)**
+**2·3단계 구현 요약(Batch B·C)**
 
 - 2단계 저장: `instagram_posts`·`instagram_comments`·`collection_states`·`tone_examples`와 `bot_settings` 학습 열(마이그레이션 5개 — 추가 전용, PRD 11.2)
 - 2단계 수집: `CollectCommentsJob` → `CommentCollections::{RunCycle,SyncPosts,ScanPost}Service`. 매분 틱에 시작 가드(연결 없음·연결 오류·멈춤·주기 전·잠금) → 게시글 목록 동기화 → 댓글 수 비교로 변경 조회·새로고침 조회를 최신순으로(주기당 합계 50페이지) → 상태 기록. 재시도하지 않는다(멈춤·백오프가 상한). `SyncRecentPostsService`는 학습이 쓰는 공개 진입점(게시글 단위 수집 잠금)
@@ -195,6 +196,5 @@ PRD.md 15장(v1.0 MVP) 기준. 1단계는 Batch A·R·V, 2단계는 Batch B로 �
 **구현 시 확정할 사항** (확정되면 이 파일과 PRD에 반영):
 - **운영자 실계정으로 남은 확인**(개발 DB 토큰으로 하네스가 호출하지 않는다): 14장 #3(계정 유형 오류 문구 — 개인 계정 필요)·#7(개발 모드 장기 운영 — 시간 관찰, 12-12 기준 2일차 정상). 완료: #6 숨긴 댓글 등록은 **오류 없이 허용**(RPL-004 직전 확인이 유일 방어선)·#8~#11·실제 1건 발송·삭제·JSON 본문 수용·#100 필드 발견(2026-12-12 — PRD 10.1.1·14장·16장). 확인 절차: 연결 화면 '지금 확인' → '다시 학습'(credentials `z_ai.api_key` 등록 필요) → `bin/rails runner "CollectCommentsJob.perform_later"`.
 - **봇 켜기 3조건(RPL-014·LRN-005)**: 판정 기준 확정(PRD F9 — 연결 `active` · AI 키 등록 · 학습 예시 1쌍 이상 또는 말투 가이드). 검증 서비스·설정 화면·말투 가이드 입력 창은 4단계에서 만든다. 3단계 계약(POST 본문·직전 가드·계정 제한 전용 결선·GEN-011 인덱스·이력 설계·잡 체인)은 구현 완료 — PRD v0.8·`_workspace_prev5/`(Batch C 기록) 참조.
-- **ko.yml 속성명**: `bot_settings` 속성명은 설정 화면(4단계)이 만들어질 때 추가한다.
 
 작업 재개 가이드: `.zcode/progress.json`의 `currentPhase`를 확인한다. `awaiting_approval`이면 플랜(`_workspace/01_plan.md`)을 재요약한 뒤 승인을 기다리고, 그 외에는 해당 Phase부터 재개한다. 세부는 `HARNESS_CONVENTION.md` §8.2.

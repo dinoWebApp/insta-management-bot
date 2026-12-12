@@ -1,0 +1,15 @@
+<%# 경고 영역 — 조치 필요 항목만(원인 + 해결 방법 + 이동 버튼, DSH-003) %>
+<% if warnings.any? %>
+  <div class="space-y-2" role="alert">
+    <% warnings.each do |warning| %>
+      <div class="flex flex-col gap-2 rounded-lg border border-red-300 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="text-sm font-semibold text-red-800">조치가 필요합니다</p>
+          <p class="mt-1 text-sm text-red-700"><%= warning.message %></p>
+        </div>
+        <%= link_to "이동해서 확인", warning.path,
+              class: "shrink-0 rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700" %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

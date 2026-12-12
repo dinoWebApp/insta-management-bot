@@ -1,0 +1,31 @@
+<%# 답글 영역(9.3) — 문구·출처·상태·사유·생성/발송 시각·재생성 횟수. 행은 최신이 아래(이력 위). %>
+<% if row.replies.empty? %>
+  <p class="text-xs text-gray-400">답글 없음</p>
+<% else %>
+  <div class="space-y-2">
+    <% row.replies.each do |reply| %>
+      <div class="rounded-md border border-gray-200 bg-gray-50 p-2">
+        <p class="whitespace-pre-line text-gray-800"><%= reply.text %></p>
+        <p class="mt-1 text-xs text-gray-500">
+          <%# 출처 — model 미기록이면 운영자 직접 작성(CreateManualReplyService), 있으면 AI 생성 %>
+          출처: <%= reply.model.present? ? (reply.mode == "auto" ? "AI" : "AI(승인 모드)") : "운영자" %> ·
+          상태: <%= display_status_label(reply.status) %>
+        </p>
+        <% if reply.hold_reason.present? %>
+          <p class="text-xs text-amber-700">보류 사유: <%= reply.hold_reason %></p>
+        <% end %>
+        <% if reply.failure_message.present? %>
+          <p class="text-xs text-red-700">실패 사유: <%= reply.failure_message %></p>
+        <% end %>
+        <% if reply.rejected_reason.present? %>
+          <p class="text-xs text-gray-500">거절 사유: <%= ReplyDeliveries::RejectReplyService::REJECT_REASONS.fetch(reply.rejected_reason, reply.rejected_reason) %></p>
+        <% end %>
+        <p class="text-xs text-gray-400">
+          생성 <%= l(reply.created_at, format: :short) %>
+          <% if reply.posted_at.present? %> · 발송 <%= l(reply.posted_at, format: :short) %><% end %>
+          <% if reply.generation_count > 1 %> · 재생성 <%= reply.generation_count - 1 %>회<% end %>
+        </p>
+      </div>
+    <% end %>
+  </div>
+<% end %>

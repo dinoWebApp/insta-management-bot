@@ -39,8 +39,10 @@ class BotSetting < ApplicationRecord
   end
 
   # 연결 끊김·계정 제한 등으로 봇을 멈춘다(ACC-005·RPL-010). 운영자가 원인을 해결한 뒤 다시 켠다.
+  # 수집·학습·발송의 모든 자동 정지가 이 한 곳을 지나므로 여기서 정지 시각을 기록한다(RPL-010) —
+  # 운영자 수동 끄기(DisableService)는 auto_stopped_at을 건드리지 않는다.
   def stop!
-    update!(enabled: false)
+    update!(enabled: false, auto_stopped_at: Time.current)
   end
 
   # 차단 사용자 목록 — '@'를 떼고 소문자로 정규화해 저장한다.

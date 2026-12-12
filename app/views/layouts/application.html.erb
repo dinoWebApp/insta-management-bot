@@ -27,7 +27,10 @@
         <%= link_to "인스타 댓글 봇", root_path, class: "text-lg font-bold text-gray-900" %>
         <% if logged_in? %>
           <nav class="flex items-center gap-4" aria-label="주 메뉴">
-            <%# 내비 항목(PRD 9.0) — 대시보드 / 댓글함 / 봇 설정은 해당 화면이 만들어질 때 추가된다. %>
+            <%# 내비 4항목(PRD 9.0 IA) — 대시보드 / 댓글함 / 봇 설정 / 인스타그램 연결 %>
+            <%= link_to "대시보드", root_path, class: "text-sm font-medium text-gray-700 hover:text-gray-900" %>
+            <%= link_to "댓글함", comment_inbox_path, class: "text-sm font-medium text-gray-700 hover:text-gray-900" %>
+            <%= link_to "봇 설정", bot_settings_path, class: "text-sm font-medium text-gray-700 hover:text-gray-900" %>
             <%= link_to "인스타그램 연결", instagram_connection_path, class: "text-sm font-medium text-gray-700 hover:text-gray-900" %>
             <%= button_to "로그아웃", logout_path, method: :delete,
                   class: "rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100" %>

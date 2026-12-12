@@ -1,0 +1,47 @@
+<% comment = row.comment %>
+<% status = row.display_status %>
+<% badge_class = {
+  pending: "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200",
+  hold: "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200",
+  posting: "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-200",
+  posted: "bg-green-50 text-green-700 ring-1 ring-inset ring-green-200",
+  failed: "bg-red-50 text-red-700 ring-1 ring-inset ring-red-200",
+  rejected: "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-200",
+  deleted: "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-200",
+  owner_answered: "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-200",
+  skipped: "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-200",
+  unprocessed: "bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200"
+}[status] %>
+<tr class="align-top">
+  <td class="max-w-xs px-4 py-4">
+    <p class="font-medium text-gray-900"><%= comment.username %></p>
+    <p class="mt-1 whitespace-pre-line text-gray-700"><%= comment.text %></p>
+  </td>
+  <td class="max-w-[12rem] px-4 py-4 text-gray-600">
+    <% if row.post %>
+      <p class="truncate"><%= row.post.caption %></p>
+      <% if row.post.permalink.present? %>
+        <%= link_to "인스타그램에서 열기", row.post.permalink, target: "_blank", rel: "noopener",
+              class: "mt-1 inline-block text-xs font-medium text-gray-500 underline hover:text-gray-700" %>
+      <% end %>
+    <% else %>
+      <span class="text-gray-400">-</span>
+    <% end %>
+  </td>
+  <td class="whitespace-nowrap px-4 py-4 text-gray-600"><%= l(comment.commented_at, format: :short) if comment.commented_at %></td>
+  <td class="px-4 py-4 tabular-nums text-gray-600"><%= comment.like_count %></td>
+  <td class="px-4 py-4">
+    <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium <%= badge_class %>">
+      <%= display_status_label(status) %>
+    </span>
+    <% if status == :skipped && comment.skip_reason.present? %>
+      <p class="mt-1 text-xs text-gray-500">사유: <%= comment.skip_reason %></p>
+    <% end %>
+  </td>
+  <td class="max-w-xs px-4 py-4">
+    <%= render "comment_inboxes/reply_area", row: row %>
+  </td>
+  <td class="px-4 py-4">
+    <%= render "comment_inboxes/row_actions", row: row, status: status %>
+  </td>
+</tr>

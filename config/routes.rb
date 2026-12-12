@@ -14,6 +14,22 @@ Rails.application.routes.draw do
   # 말투 학습 — 연결 화면의 '다시 학습' 버튼(LRN-006). 화면은 연결 화면 안에 있다(9.5)
   resource :tone_learning, only: :create
 
-  # 임시 루트 — 대시보드(F7)는 4단계 배치에서 연결한다.
-  root "instagram_connections#show"
+  # 대시보드(F7) — 로그인 직후 첫 화면(9.2). 승인 대기 함의 '승인하고 발송'(RPL-001)
+  root "dashboards#show"
+  post "dashboards/approve_all", to: "dashboards#approve_all", as: :dashboards_approve_all
+
+  # 댓글함(F8) — 목록 + 행 작업(상태 전이 POST, RPL-001~003·011~013).
+  # 단수 resource에는 index가 없어 목록만 get으로 두고, 행 작업은 댓글 id(:id)를 받는 POST로 둔다.
+  get "comment_inbox", to: "comment_inboxes#index", as: :comment_inbox
+  %w[approve revise reject manual regenerate delete_posted retry_send].each do |action|
+    post "comment_inbox/:id/#{action}", to: "comment_inboxes##{action}", as: "#{action}_comment_inbox"
+  end
+
+  # 봇 설정(F9) — 표시·수정 + 봇 켜기·끄기(RPL-014·LRN-005)
+  resource :bot_settings, only: %i[show update] do
+    member do
+      post :enable
+      post :disable
+    end
+  end
 end

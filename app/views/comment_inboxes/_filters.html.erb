@@ -1,0 +1,46 @@
+<%# 기간·게시글·검색 필터(9.3) — GET 제출로 상태 탭 값은 함께 유지한다. %>
+<%= form_with url: comment_inbox_path, method: :get, class: "flex flex-wrap items-end gap-3" do |form| %>
+  <%= form.hidden_field :status, value: @filter_params[:status] %>
+
+  <div>
+    <%= form.label :period, "기간", class: "block text-xs font-medium text-gray-500" %>
+    <%= form.select :period,
+          [["전체", ""], ["오늘", "today"], ["어제", "yesterday"], ["최근 7일", "week"], ["직접 지정", "custom"]],
+          { selected: @filter_params[:period] },
+          class: "mt-1 block rounded-md border border-gray-300 bg-white px-3 py-2 text-sm" %>
+  </div>
+
+  <div>
+    <%= form.label :from, "시작일", class: "block text-xs font-medium text-gray-500" %>
+    <%= form.date_field :from, value: @filter_params[:from], class: "mt-1 block rounded-md border border-gray-300 px-2 py-1.5 text-sm" %>
+  </div>
+
+  <div>
+    <%= form.label :to, "종료일", class: "block text-xs font-medium text-gray-500" %>
+    <%= form.date_field :to, value: @filter_params[:to], class: "mt-1 block rounded-md border border-gray-300 px-2 py-1.5 text-sm" %>
+  </div>
+
+  <div>
+    <%= form.label :instagram_post_id, "게시글", class: "block text-xs font-medium text-gray-500" %>
+    <%= form.select :instagram_post_id,
+          options_for_select(
+            [[ "전체 게시글", "" ]] +
+              @posts.map { |post| [ "#{post.posted_at.strftime("%m.%d")} #{post.caption.to_s.truncate(30)}", post.id ] },
+            @filter_params[:instagram_post_id]
+          ),
+          class: "mt-1 block max-w-xs rounded-md border border-gray-300 bg-white px-3 py-2 text-sm" %>
+  </div>
+
+  <div>
+    <%= form.label :q, "검색(작성자·내용)", class: "block text-xs font-medium text-gray-500" %>
+    <%= form.search_field :q, value: @filter_params[:q], placeholder: "아이디 또는 내용",
+          class: "mt-1 block w-56 rounded-md border border-gray-300 px-3 py-2 text-sm" %>
+  </div>
+
+  <div>
+    <%= form.submit "필터 적용",
+          class: "rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800" %>
+    <%= link_to "초기화", comment_inbox_path(status: @filter_params[:status]),
+          class: "rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100" %>
+  </div>
+<% end %>

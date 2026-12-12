@@ -67,6 +67,22 @@ module ReplyGenerations
       end
     end
 
+    test "삭제됨(deleted) 답글을 다시 생성하면 새 pending 행을 만들고 이전 행은 deleted로 남는다(RPL-011·PRD 8.4)" do
+      # N4 회귀 — deleted는 비활성이라 부분 유니크 인덱스에 걸리지 않는다(댓글함 9.3 '다시 생성' 버튼 노출 상태)
+      comment = fresh_comment
+      old = existing_reply(comment, status: "deleted")
+      client.enqueue_content(reply_json("다시 만든 답글"))
+
+      result = service.call(reply: old)
+
+      assert_equal true, result.success
+      new_reply = result.reply.reload
+      assert_not_equal old.id, new_reply.id
+      assert_equal "pending", new_reply.status
+      assert_equal "다시 만든 답글", new_reply.text
+      assert_equal "deleted", old.reload.status # 이전 행 상태 유지
+    end
+
     test "승인 대기(pending) 답글을 다시 생성하면 이전 행을 보류로 마감하고 새 행을 만든다(GEN-011)" do
       # GEN-011 — 활성 답글 유일. pending은 활성이라 새 행 생성 전 마감이 필요하다(브리핑 명시 예외)
       comment = fresh_comment

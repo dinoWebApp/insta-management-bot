@@ -103,6 +103,16 @@ class BotSettingTest < ActiveSupport::TestCase
     assert_not setting.bot_on?
   end
 
+  test "stop!은 자동 정지 시각을 기록한다 (RPL-010·11.1)" do
+    setting = BotSetting.current
+    setting.update!(enabled: true, auto_stopped_at: nil)
+
+    setting.stop!
+
+    assert_not setting.enabled?
+    assert_not_nil setting.reload.auto_stopped_at   # 계정 제한·연결 끊김 자동 정지 표시
+  end
+
   test "차단 사용자 목록은 @ 제거·소문자로 정규화된다" do
     # F9 — 차단 목록
     setting = BotSetting.current

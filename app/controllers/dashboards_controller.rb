@@ -1,0 +1,61 @@
+# 대시보드 — 로그인 직후 첫 화면(PRD 7장 F7·9.2). 로그인 필요는 ApplicationController 기본값(SEC-001).
+class DashboardsController < ApplicationController
+  def show
+    @connection = InstagramConnection.current
+
+    @metrics = Dashboards::TodayMetricsQuery.new.call
+    @warnings = Dashboards::WarningsQuery.new.call
+    @bot_setting = BotSetting.current
+    @collection_status = CommentCollections::StatusQuery.new(connection: @connection).call
+    @tone_summary = ToneLearnings::SummaryQuery.new(connection: @connection).call
+
+    @today_comments = today_comments
+    @today_replies = today_replies
+    @onboarding_step = onboarding_step(@connection)
+
+    @pending_count = InstagramReply.where(status: "pending").count
+    @pending_replies = InstagramReply.where(status: "pending")
+                                     .includes(instagram_comment: :instagram_post)
+                                     .order(created_at: :desc, id: :desc).limit(5).to_a
+  end
+
+  # 승인하고 발송(9.2 승인 대기 함) — pending 답글 전부를 승인하고 발송 잡을 한 번만 부른다(RPL-001).
+  def approve_all
+    approved = InstagramReply.where(status: "pending").find_each.count do |reply|
+      ReplyDeliveries::ApproveReplyService.new(reply: reply).call.ok?
+    end
+    SendRepliesJob.perform_later if approved.positive?
+
+    if approved.positive?
+      redirect_to root_path, notice: "승인 대기 #{approved}건을 승인했습니다 — 발송이 곧 진행됩니다.", status: :see_other
+    else
+      redirect_to root_path, alert: "승인할 답글이 없습니다.", status: :see_other
+    end
+  end
+
+  private
+
+  # 오늘 달린 댓글 최신 10건 — 최상위 방문자 댓글(9.2).
+  def today_comments
+    InstagramComment.top_level.visible
+                    .where(created_at: Time.zone.now.beginning_of_day..)
+                    .includes(:instagram_post, :replies)
+                    .newest_first.limit(10).to_a
+  end
+
+  # 오늘 생성된 답글 최신 10건 — 봇·운영자 전부(11.3 생성 1회 = 1행).
+  def today_replies
+    InstagramReply.where(created_at: Time.zone.now.beginning_of_day..)
+                  .includes(instagram_comment: :instagram_post)
+                  .order(created_at: :desc, id: :desc).limit(10).to_a
+  end
+
+  # 처음 사용 안내 — 다음 할 일 1단계만 안내한다(DSH-004). 모두 충족하면 nil.
+  def onboarding_step(connection)
+    return 1 if connection.nil?
+    return 2 if %w[never interrupted failed].include?(@tone_summary.state)
+    return 3 unless @bot_setting.bot_on?
+
+    nil
+  end
+end

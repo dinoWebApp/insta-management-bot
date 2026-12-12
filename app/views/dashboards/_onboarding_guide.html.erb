@@ -1,0 +1,22 @@
+<%# 처음 사용 안내 — 다음 할 일 1단계만 안내한다(DSH-004) %>
+<%
+  step_content = {
+    1 => { title: "① 인스타그램 계정을 연결해 주세요",
+           body: "연결 화면에서 절차에 따라 토큰을 등록하면 연결 검사를 실행합니다.",
+           path: "/instagram_connection", button: "연결 화면으로 이동" },
+    2 => { title: "② 계정주인의 말투를 학습시켜 주세요",
+           body: "연결 화면에서 '다시 학습'을 누르면 과거 대댓글로 말투 프로필을 만듭니다.",
+           path: "/instagram_connection", button: "학습 화면으로 이동" },
+    3 => { title: "③ 봇을 켜면 준비가 끝납니다",
+           body: "설정 화면에서 모드(자동/승인)를 고르고 봇을 켜 주세요. 확실하지 않은 댓글은 보류로 넘어갑니다.",
+           path: "/bot_settings", button: "설정 화면으로 이동" }
+  }[step]
+%>
+<div class="rounded-lg border border-blue-200 bg-blue-50 p-4">
+  <p class="text-sm font-semibold text-blue-900"><%= step_content[:title] %></p>
+  <div class="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-sm text-blue-800"><%= step_content[:body] %></p>
+    <%= link_to step_content[:button], step_content[:path],
+          class: "shrink-0 rounded-md border border-blue-300 bg-white px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-100" %>
+  </div>
+</div>

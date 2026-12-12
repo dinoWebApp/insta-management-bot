@@ -26,6 +26,14 @@ module ActiveSupport
 end
 
 class ActionDispatch::IntegrationTest
+  # SEC-003 rate_limit 카운터(캐시)는 테스트 간 누적된다 — travel_to로 시간을 고정한 테스트에서는
+  # 3분 창이 만료되지 않아 10회를 넘긴 로그인이 429로 막힌다. 통합 테스트마다 비운다(테스트 내
+  # 로그인 반복 시나리오의 429 검증은 테스트 안에서 자체적으로 이뤄진다 — sessions_controller_test).
+  def setup
+    super
+    Rails.cache.clear
+  end
+
   # 로그인 상태를 만든다. 기본값은 운영자 픽스처(admin).
   def log_in_as(operator = operators(:admin))
     post session_path, params: { session: { login_id: operator.login_id, password: TEST_PASSWORD } }

@@ -1,0 +1,39 @@
+<% content_for :head do %>
+  <%# 60초마다 자동 갱신 — 입력 요소가 없어 유실 우려가 없다(F7·9.2) %>
+  <meta http-equiv="refresh" content="60">
+<% end %>
+
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <h1 class="text-2xl font-bold text-gray-900">대시보드</h1>
+    <p class="text-sm text-gray-500">60초마다 자동 갱신 · 지표 기준 '오늘'은 한국 시간입니다</p>
+  </div>
+
+  <%# 경고(최상단) — 조치 필요 항목만(DSH-003) %>
+  <%= render "dashboards/warnings", warnings: @warnings %>
+
+  <%# 처음 사용 안내(DSH-004) %>
+  <% if @onboarding_step %>
+    <%= render "dashboards/onboarding_guide", step: @onboarding_step %>
+  <% end %>
+
+  <%# 상태 카드 — 봇 / 연결·수집 %>
+  <div class="grid gap-4 md:grid-cols-2">
+    <%= render "dashboards/bot_status_card", setting: @bot_setting, collection_status: @collection_status %>
+    <%= render "dashboards/connection_status_card", connection: @connection %>
+  </div>
+
+  <%# 오늘 지표 카드 5종 — 클릭 시 댓글함 해당 필터(DSH-001·002) %>
+  <%= render "dashboards/metrics_cards", metrics: @metrics %>
+
+  <%# 승인 대기 함(9.2) — 승인 모드에서만 표시. 자동 모드는 승인 대기가 없어 구역을 숨긴다(N3) %>
+  <% if @bot_setting.mode == "approval" %>
+    <%= render "dashboards/pending_inbox" %>
+  <% end %>
+
+  <%# 오늘 달린 댓글 / 오늘 생성된 답글 %>
+  <div class="grid gap-4 lg:grid-cols-2">
+    <%= render "dashboards/today_comments", comments: @today_comments %>
+    <%= render "dashboards/today_replies", replies: @today_replies %>
+  </div>
+</div>

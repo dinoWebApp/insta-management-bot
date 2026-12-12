@@ -1,0 +1,195 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# 대시보드 컨트롤러 — F7(PRD 9.2). 로그인(SEC-001)·지표 카드 링크(DSH-002)·처음 사용 안내(DSH-004)를 검증한다.
+class DashboardsControllerTest < ActionDispatch::IntegrationTest
+  include CollectionTestData
+
+  NOW = Time.zone.local(2026, 12, 12, 10, 0, 0)
+
+  def setup
+    super # IntegrationTest setup — SEC-003 rate_limit 캐시를 비운다(12번째 로그인 429 방지)
+    travel_to NOW
+    @original_z_ai = Rails.application.credentials.config[:z_ai]
+    Rails.application.credentials.config[:z_ai] = { api_key: "fake-zai-key-for-dashboard-test" }
+    Rails.application.credentials.instance_variable_set(:@options, nil)
+  end
+
+  def teardown
+    Rails.application.credentials.config[:z_ai] = @original_z_ai
+    Rails.application.credentials.instance_variable_set(:@options, nil)
+    travel_back
+  end
+
+  test "비로그인으로 대시보드에 접근하면 로그인 화면으로 보낸다(SEC-001)" do
+    get root_path
+
+    assert_response :redirect
+    assert_includes URI(response.location).path, login_path
+  end
+
+  test "로그인하면 대시보드가 200으로 열리고 60초 자동 갱신 meta가 있다(9.2)" do
+    log_in_as
+    create_connection!
+
+    get root_path
+
+    assert_response :success
+    assert_includes response.body, '<meta http-equiv="refresh" content="60">'
+  end
+
+  test "지표 카드 링크가 댓글함 필터(status·period 파라미터)로 이동한다(DSH-002)" do
+    log_in_as
+
+    get root_path
+
+    # link_to가 &를 &amp;로 이스케이프하므로 이스케이프된 꼴로 단언한다
+    {
+      "새 댓글" => "/comment_inbox?period=today", # W5 — 수치(전체·오늘)와 링크 일치
+      "발송 완료" => "/comment_inbox?status=posted&amp;period=today",
+      "승인 대기" => "/comment_inbox?status=pending_approval&amp;period=today",
+      "보류" => "/comment_inbox?status=hold&amp;period=today",
+      "실패" => "/comment_inbox?status=failed&amp;period=today"
+    }.each do |label, path|
+      assert_includes response.body, path, "지표 '#{label}' 카드의 링크가 #{path}이어야 한다"
+    end
+    assert_includes response.body, "/comment_inbox?period=today" # 오늘 목록 '전체 보기'
+  end
+
+  test "연결이 없으면 처음 사용 안내 1단계(연결)를 보여준다(DSH-004)" do
+    log_in_as
+
+    get root_path
+
+    assert_includes response.body, "① 인스타그램 계정을 연결해 주세요"
+    assert_not_includes response.body, "② 계정주인의 말투를 학습"
+  end
+
+  test "연결됐지만 학습 전이면 2단계(학습)를 보여준다(DSH-004)" do
+    log_in_as
+    create_connection! # learning_state nil → 'never'
+
+    get root_path
+
+    assert_includes response.body, "② 계정주인의 말투를 학습시켜 주세요"
+    assert_not_includes response.body, "① 인스타그램 계정을 연결"
+    assert_not_includes response.body, "③ 봇을 켜면"
+  end
+
+  test "학습이 끝났지만 봇이 꺼져 있으면 3단계(켜기)를 보여준다(DSH-004)" do
+    log_in_as
+    create_connection!
+    BotSetting.current.update!(learning_state: "succeeded", learned_at: NOW)
+
+    get root_path
+
+    assert_includes response.body, "③ 봇을 켜면 준비가 끝납니다"
+    assert_not_includes response.body, "① 인스타그램 계정을 연결"
+    assert_not_includes response.body, "② 계정주인의 말투를 학습"
+  end
+
+  test "연결·학습·봇 켜기가 모두 충족되면 처음 사용 안내를 숨긴다(DSH-004)" do
+    log_in_as
+    create_connection!
+    BotSetting.current.update!(learning_state: "succeeded", learned_at: NOW, enabled: true)
+
+    get root_path
+
+    assert_not_includes response.body, "① 인스타그램 계정을 연결"
+    assert_not_includes response.body, "③ 봇을 켜면"
+  end
+
+  test "오늘 달린 댓글은 최신 10건만 최신순으로 보여준다(9.2)" do
+    log_in_as
+    11.times do |i|
+      create_comment!(post: create_post!, text: "댓글-#{i}",
+                      commented_at: NOW - (12 - i).minutes) # i가 클수록 최신
+    end
+
+    get root_path
+
+    assert_response :success
+    body = response.body
+    assert_includes body, "댓글-10" # 가장 최신
+    assert_not_includes body, "댓글-0" # 가장 오래된 것은 잘린다
+    # 오늘 이전의 댓글은 나오지 않는다(DSH-001)
+    CollectionTestData.create_comment!(post: create_post!, text: "어제 댓글",
+                                       commented_at: Time.zone.local(2026, 12, 11, 20, 0, 0),
+                                       created_at: Time.zone.local(2026, 12, 11, 20, 0, 0))
+    get root_path
+    assert_not_includes response.body, "어제 댓글"
+  end
+
+  test "오늘 생성된 답글은 최신 10건만 보여준다(9.2)" do
+    log_in_as
+    post = create_post!
+    11.times do |i|
+      comment = create_comment!(post: post)
+      InstagramReply.create!(instagram_comment: comment, text: "답글-#{i}", mode: "approval",
+                             status: "pending", created_at: NOW - (12 - i).minutes)
+    end
+
+    get root_path
+
+    body = response.body
+    assert_includes body, "답글-10"
+    assert_not_includes body, "답글-0"
+  end
+
+  test "오늘 달린 댓글이 없으면 빈 상태 문구를 보여준다" do
+    log_in_as
+
+    get root_path
+
+    assert_includes response.body, "오늘 달린 댓글이 아직 없습니다"
+  end
+
+  # --- 승인 대기 함(N1·9.2·RPL-001 — Phase 6-4) ---
+
+  test "approve_all은 pending 답글을 모두 승인해 posted로 만들고 SendRepliesJob을 큐에 넣는다(9.2·RPL-001)" do
+    log_in_as
+    create_connection!
+    post = create_post!
+    replies = 2.times.map do |i|
+      comment = create_comment!(post: post)
+      InstagramReply.create!(instagram_comment: comment, text: "답글-#{i}", mode: "approval", status: "pending")
+    end
+
+    assert_enqueued_with(job: SendRepliesJob) do
+      post dashboards_approve_all_path
+    end
+
+    assert_redirected_to root_path
+    replies.each do |reply|
+      reloaded = reply.reload
+      assert_not_nil reloaded.approved_at          # 운영자 명시 승인 기록(RPL-001)
+      assert_equal "pending", reloaded.status      # posted 전환은 SendRepliesJob이 수행(RPL-007)
+    end
+  end
+
+  test "approve_all은 auto 모드 행은 건드리지 않는다(모드 불일치 스킵 — RPL-001)" do
+    log_in_as
+    create_connection!
+    post = create_post!
+    comment = create_comment!(post: post)
+    auto_reply = InstagramReply.create!(instagram_comment: comment, text: "자동 답글", mode: "auto", status: "pending")
+
+    post dashboards_approve_all_path
+
+    assert_redirected_to root_path
+    assert_equal "pending", auto_reply.reload.status
+    assert_nil auto_reply.reload.approved_at
+  end
+
+  test "자동 모드에서는 승인 대기 함 구역을 렌더하지 않는다(N3·9.2)" do
+    log_in_as
+    create_connection!
+    BotSetting.current.update!(mode: "auto")
+
+    get root_path
+
+    assert_response :success
+    assert_not_includes response.body, "승인 대기 함"
+  end
+end
