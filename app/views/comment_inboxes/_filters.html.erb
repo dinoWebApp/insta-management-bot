@@ -21,7 +21,7 @@
       <%= form.date_field :to, value: @filter_params[:to], class: "mt-1 block rounded-lg border border-gray-300 px-2 py-1.5 text-sm" %>
     </div>
 
-    <div>
+    <div class="min-w-0">
       <%= form.label :instagram_post_id, "게시글", class: "block text-xs font-medium text-gray-500" %>
       <%= form.select :instagram_post_id,
             options_for_select(
@@ -29,7 +29,8 @@
                 @posts.map { |post| [ "#{post.posted_at.strftime("%m.%d")} #{post.caption.to_s.truncate(30)}", post.id ] },
               @filter_params[:instagram_post_id]
             ),
-            class: "mt-1 block max-w-xs rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm" %>
+            {},
+            { class: "mt-1 block max-w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm sm:max-w-xs" } %>
     </div>
 
     <div>

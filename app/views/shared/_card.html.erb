@@ -1,6 +1,8 @@
 <%# 공통 카드(PRD 13.0) — bg-white·라운드·얕은 그림자.
-    사용법: render "shared/card", title: "제목" do ... end (title은 생략 가능) %>
-<section class="rounded-xl border border-gray-200 bg-white shadow-sm">
+    사용법: render "shared/card", title: "제목" do ... end (title은 생략 가능)
+    overflow-hidden — 그리드 아이템의 자동 최소 폭(min-width:auto)을 끊어, 한 줄 절단(truncate)
+    문구의 전체 폭이 카드·문서 폭을 늘려 모바일에서 화면이 통째로 축소되는 것을 막는다(2026-12-12 운영 실측) %>
+<section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
   <% if local_assigns[:title].present? %>
     <h2 class="border-b border-gray-100 px-5 py-3.5 text-sm font-semibold text-gray-900"><%= title %></h2>
   <% end %>
