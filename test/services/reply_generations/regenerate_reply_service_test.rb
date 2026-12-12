@@ -123,6 +123,21 @@ module ReplyGenerations
       assert_equal count_before, InstagramReply.count
     end
 
+    test "키 미설정 환경에서도 서비스 생성은 예외를 내지 않고 불가 상태를 거부한다(CI-FIX·GEN-011)" do
+      # CI(키 미설정) 회귀 — 기본 인자에서 ZAi::Client.new를 만들면 posted 거부 검사 전에
+      # ConfigurationError가 났다. 생성 시점엔 예외가 없어야 하고, call은 키 없이 거부 사유를 반환한다.
+      # WebMock 전역 차단(disable_net_connect!) 하이라 외부 호출이 나가면 NetConnectNotAllowed로 실패한다.
+      comment = fresh_comment
+      old = existing_reply(comment, status: "posted")
+
+      plain_service = ReplyGenerations::RegenerateReplyService.new(setting: BotSetting.current)
+
+      result = plain_service.call(reply: old)
+
+      assert_equal false, result.success
+      assert_includes result.reason, "다시 생성할 수 없는 상태입니다"
+    end
+
     test "재생성 판정에서 건너뜁 사유가 나오면 실패를 반환한다" do
       # F5 — 재생성 조건을 벗어난 경우(예: 운영자가 이미 직접 대댓글을 단 뒤)
       comment = fresh_comment

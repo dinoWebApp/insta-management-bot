@@ -7,7 +7,9 @@ module ReplyGenerations
   class RegenerateReplyService
     REGENERABLE_STATUSES = %w[pending hold failed rejected deleted].freeze
 
-    def initialize(setting: BotSetting.current, client: ZAi::Client.new, now: Time.current)
+    # 클라이언트는 기본 인자에서 만들지 않는다 — 초기화 시점 평가라 재생성 불가 상태 검사보다 먼저
+    # Z.ai 키를 요구하게 된다(CI 키 미설정 환경에서 ConfigurationError — 불가한 작업에 키를 요구하지 않는다).
+    def initialize(setting: BotSetting.current, client: nil, now: Time.current)
       @setting = setting
       @client = client
       @now = now
@@ -17,7 +19,7 @@ module ReplyGenerations
       return failure("다시 생성할 수 없는 상태입니다") unless REGENERABLE_STATUSES.include?(reply.status)
       return failure("이미 답글이 준비되어 있습니다") if active_reply_conflicts?(reply) # GEN-011
 
-      service = GenerateReplyService.new(setting: @setting, client: @client, now: @now)
+      service = GenerateReplyService.new(setting: @setting, client: @client || ZAi::Client.new, now: @now)
       begin
         outcome = service.generate_for_comment(reply.instagram_comment)
       rescue ActiveRecord::RecordNotUnique
