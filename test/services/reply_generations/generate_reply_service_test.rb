@@ -113,13 +113,16 @@ module ReplyGenerations
       # GEN-002 — created_at < now - 유효시간 이면 제외(경계 시각은 대상)
       setting = @setting
       setting.update!(reply_validity_hours: 24)
+      # 경계는 초 단위로 고정한다 — Time.current의 나노초가 DB 왕복에서 마이크로초로 잘리면
+      # "정확히 경계"인 행이 0~999ns 과거가 돼 CI(리눅스 나노초 시계)에서만 만료 판정된다(변별력 결함).
+      now = @now.change(usec: 0)
       boundary = fresh_comment
-      boundary.update_column(:created_at, @now - 24.hours) # == 경계 — 대상
+      boundary.update_column(:created_at, now - 24.hours) # == 경계 — 대상
       expired = fresh_comment
-      expired.update_column(:created_at, @now - 24.hours - 1.second) # 초과 — 제외
+      expired.update_column(:created_at, now - 24.hours - 1.second) # 초과 — 제외
 
       client.enqueue_content(reply_json("감사합니다 😊"))
-      result = service(now: @now, setting: setting).call
+      result = service(now: now, setting: setting).call
 
       assert_nil boundary.reload.skip_reason
       assert_equal SKIP_REASONS[:validity_expired], expired.reload.skip_reason
