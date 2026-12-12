@@ -952,7 +952,7 @@
 | `learning_error_code` · `learning_error_message` | | 실패 사유와 해결 방법. 코드는 `unconnected`(연결 없음) · `no_examples`(학습할 계정주인 답글 없음) · `ai_key_missing` · `ai_authentication` · `ai_balance` · `ai_sensitive` · `ai_invalid_request` · `ai_rate_limited` · `ai_temporary` · `ai_response`(응답 형식) · `instagram_temporary` · `instagram_error` · `collection_paused`(수집이 한도로 멈춤) · `connection_broken` · `error` |
 | `learning_post_count` | integer | 마지막 학습에서 쓴 게시글 수(수집 범위 표시) |
 | `auto_stopped_at` | (4단계 추가) | 계정 제한(RPL-010)으로 자동 정지된 시각 — 대시보드 '계정 제한' 경고·봇 상태 '자동 정지' 표시 근거. 운영자가 봇을 켜면 해제(9.4) |
-| `generate_backlog_replies` | (2026-12-12 추가) boolean, 기본 false | **백로그 답장 생성** — 켜면 봇 꺼짐 기간(프로그램 사용 전 포함)·유효 시간 밖 댓글도 답장 대상에 넣는다(GEN-001·002 조건부 예외, 설정 화면 스위치). 숨김·삭제·차단·이미 답한 댓글은 예외와 무관하게 제외된다 |
+| `generate_backlog_replies` | (2026-12-12 추가) boolean, 기본 false | **백로그 답장 생성** — 켜면 봇 꺼짐 기간(프로그램 사용 전 포함)·유효 시간 밖 댓글도 답장 대상에 넣는다(GEN-001·002 조건부 예외, 설정 화면 스위치). 숨김·삭제·차단·이미 답한 댓글은 예외와 무관하게 제외된다. 끔→켬 저장 시 해당 사유의 건너뜁 기록을 지워 재평가한다(13.4) |
 
 **3단계로 넘기는 계약**
 
@@ -1091,6 +1091,13 @@
 - [ ] 모바일에서 상태 확인과 승인을 할 수 있다
 - [ ] 위험 작업에 확인 단계가 있다
 - [ ] 토큰·AI 키가 화면에 노출되지 않는다
+
+### 13.4 PWA (2026-12-12 추가)
+
+- **매니페스트**: `/manifest.webmanifest` — 앱 이름 '인스타 댓글 봇', `display: standalone`, `start_url: /`, 테마 색 indigo(#4f46e5)·배경 gray-50(#f9fafb), 아이콘 192·512px. 모든 화면 레이아웃 head에서 참조한다.
+- **서비스 워커**: `/sw.js` — 같은 오리진 GET 요청만 캐시한다. `/assets/*`(digest URL)는 cache-first, 화면 이동(navigation)은 network-first(오프라인이면 캐시된 마지막 화면). POST·`/up`·외부 오리진은 캐시하지 않는다. 비밀값을 SW·매니페스트에 넣지 않는다(SEC-004).
+- **iOS**: `apple-touch-icon`·`apple-mobile-web-app-capable`·`apple-mobile-web-app-status-bar-style` 메타로 홈 화면 추가 시 standalone 실행을 지원한다.
+- **백로그 재평가**: 설정 '기간 밖 댓글도 답장 생성'을 끔→켬으로 저장하면 '봇 꺼짐 기간'·'유효 시간 경과' 건너뜁 기록만 지워 다음 생성 주기에 재평가한다(GEN-001·002 조건부 예외 — 한 댓글 1회 평가 원칙의 운영자 명시 예외. 숨김·삭제·차단·이미 답한 기록은 지우지 않는다).
 
 ---
 

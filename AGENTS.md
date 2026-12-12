@@ -27,7 +27,7 @@ Rails 단일 앱 (Puma + Thruster) — 컨트롤러·뷰가 HTML을 렌더링
 - **Ruby 4.0.10**(`.ruby-version`) · **Rails 8.1.4** · Bundler
 - DB: SQLite3 — 개발·테스트·운영 공통, 운영은 primary / cache / queue / cable 4분할
 - 웹서버 Puma + Thruster · 배포 Kamal 2(`config/deploy.yml`)
-- 프론트: ERB + Hotwire(turbo-rails, stimulus-rails) + Tailwind CSS(tailwindcss-rails) + Propshaft + importmap-rails(Node/npm 불필요)
+- 프론트: ERB + Hotwire(turbo-rails, stimulus-rails) + Tailwind CSS(tailwindcss-rails) + Propshaft + importmap-rails(Node/npm 불필요) · PWA: 매니페스트(`/manifest.webmanifest`)·서비스 워커(`/sw.js` — 같은 오리진 GET만 캐시, 네비게이션 network-first)·iOS standalone 메타(PRD 13.4)
 - 캐시/큐/실시간: solid_cache / solid_queue / solid_cable
 - 테스트: minitest + fixtures (+ capybara, selenium-webdriver 시스템 테스트)
 - 정적 분석: RuboCop(rubocop-rails-omakase) · Brakeman · bundler-audit · `bin/importmap audit`
@@ -157,7 +157,8 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 | 2026-12-11 | Z.ai API 키 등록 경로를 환경 변수에서 credentials로 이전 — PRD v0.6(10.2), `ZAi::Client`·`ai_key_missing` 안내 문구·테스트 2파일 | app/services/z_ai/, app/services/tone_learnings.rb, test/, PRD.md, AGENTS.md | 서버 전달 비밀을 마스터 키 하나로 단일화(토큰 암호화·AI 키 공용) |
 | 2026-12-12 | **Batch D — 4단계 구현(F7 대시보드·F8 댓글함·F9 설정)**: PRD v0.9(F7·F8·F9 구현 방식·9장 확정·11.1 auto_stopped_at), 라우트(root→대시보드·댓글함·설정)·내비 4항목·3개 화면·행 작업 7종·봇 켜기 3조건 검증·테스트 +92개. 리뷰 루프 2회(APPROVED — flash_after 결함·Brakeman 보간·B1 차단 목록 소실 등 14건 해소) | PRD.md, app/, config/, db/, test/, AGENTS.md, `_workspace/` | 병렬 배치 Batch D(커밋 대기 — 요청 시 main에 직접 반영) |
 | 2026-12-12 | **Batch C — 3단계 구현(F5 답글 생성·F6 발송)**: PRD v0.8(F5·F6 구현 방식·10.1.1 POST 본문·10.2 답글 생성·11.3 저장 구조), 마이그레이션 1개·`ReplyGenerations`·`ReplyDeliveries` 도메인·잡 체인·테스트 515개. 리뷰 루프 2회(코드 버그 2건·리뷰 지적 14건 해소·재리뷰 APPROVED). 2단계 실계정 확인(14장 #8~#11)·Z.ai 키 credentials 이전(v0.6~0.7) 동일 날 완료 | PRD.md, app/, config/, db/, test/, AGENTS.md, `_workspace/` | 병렬 배치 Batch C(커밋 대기 — 요청 시 main에 직접 반영) |
-| 2026-12-12 | **Batch E — 잔여 과제 + 전 화면 UI 리퍼블리싱**: PRD v1.0(13.0 레이아웃·컴포넌트 확정), 사이드바 레이아웃·공통 파셜(`shared/card`·`badge`·`status_badge`·`nav_item`)·대시보드·설정·댓글함·로그인·연결 리퍼블리싱(indigo 주색 SaaS 어드민 패턴 — UI Bowl 참조), R-2 posting 임대 CAS·M6 시각 고정·R-8 변별 테스트·CSRF 켠 통합 테스트. Phase 8 브라우저 실측에서 오래된 결함 2건 발견·수정(ko.yml `datetime.distance_in_words` 누락·대시보드 대댓글 500) — 테스트 623개·리뷰 APPROVED | PRD.md, app/, config/, test/, AGENTS.md, `_workspace/` | 병렬 배치 Batch E(커밋 대기 — 요청 시 main에 직접 반영) |
+| 2026-12-12 | **Batch E — 잔여 과제 + 전 화면 UI 리퍼블리싱**: PRD v1.0(13.0), 사이드바·공통 파셜·5개 화면 리퍼블리싱(UI Bowl 참조), R-2 posting 임대 CAS·CSRF 통합 테스트. Phase 8에서 결함 2건 수정(ko.yml distance_in_words 누락·대시보드 대댓글 500). 기록 `_workspace_prev7/` | PRD.md, app/, config/, test/, `_workspace_prev7/` | 병렬 배치 Batch E |
+| 2026-12-12 | **배포·PWA 배치**: 운영 배포(서버 규약 세팅·`insta-bot-poc.veloloop.kr`·SQLite 백업 크론 04:15 KST) + 모바일 오버플로 수정(카드 overflow-hidden·select 인자 버그) + '@아이디' 미복원 결함 수정(SEC-005 복원) + 백로그 답장 설정(GEN-001·002 조건부 예외 — 끔→켬 시 건너뜁 기록 소거 재평가) + 답글 수정 확대(RPL-011 — hold·failed·rejected·deleted) + 세션 30일 유지 + **PWA**(매니페스트·SW `/sw.js`·아이콘·iOS 메타 — PRD 13.4). 리뷰 APPROVED(644 runs) | PRD.md, app/, config/, public/, test/, AGENTS.md | 절약 모드 배치(운영 피드백 반영) |
 
 ## 구현 진행 상황 (로드맵)
 
@@ -186,8 +187,7 @@ PRD.md 15장(v1.0 MVP) 기준. 1·2단계는 Batch A·R·V·B, 3단계는 Batch 
 - 3단계 저장·생성: `instagram_replies`(GEN-011 활성 1행 부분 유니크)·comments 건너뜁 기록 열(11.3), `ReplyGenerations::{PendingTargetsQuery,GenerateReply,RegenerateReply}` → `GenerateRepliesJob`(수집 완료 뒤·봇 켜짐 때만). 건너뜁 사유 10종 라벨(GEN-001~003), 가드 5종→1회 재생성→보류(GEN-006~009), Z.ai 1회 재시도(GEN-010·012), `reasoning_effort` low(10.2)
 - 3단계 발송: `SendRepliesJob`(간격 10~40초 RPL-005 · 발송 직전마다 시간당 상한 재계산 RPL-006 · 재시도 전 게시 확인 RPL-008 · 5분×2 RPL-009) → `ReplyDeliveries::DeliverReplyService`(직전 확인+연결 가드 RPL-004·ACC-005 · 계정 제한 `BotSetting.stop!` 전용 결선 RPL-010 · 성공 후 `author_kind=bot` 저장 LRN-002)·운영자 작업 6종(RPL-011~013 — UI는 4단계 F8이 호출)
 
-**병렬 배치 조합** (힌트용이며, 실행 판정은 언제나 Phase 1-P의 3조건이 우선한다):
-- 공용품 먼저: 한 기능이 다른 기능의 내부 로직을 재사용하면(2단계 — 말투 학습이 댓글 조회 코어를 씀) 그 공용품을 기반 파형(직렬)으로 먼저 만든 뒤 병렬한다. Batch B(2단계): 기반 F1(스키마·모델·Query) → F2(조회 코어) → 3-P(수집 주기 ∥ 말투 학습 ∥ 화면) → 3-S(결선·공유 테스트 인프라) → 7-P(테스트 3분할)
+- 공용품 먼저: 한 기능이 다른 기능의 내부 로직을 재사용하면(2단계 — 말투 학습이 댓글 조회 코어를 씀) 그 공용품을 기반 파형(직렬)으로 먼저 만든 뒤 병렬한다. Batch B(2단계): 기반 F1(스키마·모델·Query) → F2(조회 코어) → 3-P(수집 주기 ∥ 말투 학습 ∥ 화면) → 3-S(결선·공유 테스트 인프라) → 7-P(테스트 3분할). 힌트용이며 실행 판정은 언제나 Phase 1-P의 3조건이 우선한다
 - 화면 3종은 병렬 후보: 4단계 F7(대시보드) ∥ F8(댓글함) ∥ F9(설정) — 기존 도메인을 읽는 화면이라 컨트롤러·뷰 소유권 분리가 쉽다
 - 순차 의존·계약 변경은 직렬: 3단계는 F6이 F5 산출물을 발송한다. 기존 테스트가 깨지는 계약 변경은 테스트 재작성을 리뷰 앞에 둔다(`3 → 7 → 4 → 5 → 6 → 7` — Batch R·V·B). 1단계는 파형 2개 + 통합 2회로 나눴다(기반 → 통합 → 연결 도메인 ∥ 봇 설정 모델 → 연결 화면 → 통합)
 - 테스트 작성(7-P)은 파일 소유권별 분할(클라이언트 ∥ 도메인 모델·서비스·잡 ∥ 컨트롤러·통합)이 효율적이었다. 실행은 직렬화 래퍼로 한 번에 하나만

@@ -10,8 +10,11 @@ class BotSettingsController < ApplicationController
 
   # PATCH /bot_settings — 설정 저장. 변경은 저장 즉시 이후 수집·생성부터 적용된다(PRD F9).
   def update
+    backlog_was = @setting.generate_backlog_replies?
     assign_form_attributes
     if @setting.save
+      # 끔→켬 전환 시 '봇 꺼짐 기간'·'유효 시간 경과' 건너뜁 기록만 소거해 재평가한다(13.4·GEN-001·002).
+      ReplyGenerations::ClearBacklogSkips.new.call if !backlog_was && @setting.generate_backlog_replies?
       redirect_to bot_settings_path, notice: "저장했습니다. 다음 수집·생성부터 적용됩니다.", status: :see_other
     else
       @enable_reasons = BotSettings::EnableService.new(setting: @setting).check_reasons

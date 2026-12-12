@@ -238,4 +238,65 @@ class BotSettingsControllerTest < ActionDispatch::IntegrationTest
       assert_select "a[href='#{instagram_connection_path}']"
     end
   end
+
+  # --- 백로그 재평가(13.4·GEN-001·002 조건부 예외) ---
+
+  # 기간 밖 건너뜁 기록 3행(봇 꺼짐 기간 2·유효 시간 경과 1) + 유지 대상 2행(숨김·삭제·운영자 댓글).
+  def seed_backlog_comments
+    reasons = ReplyGenerations::SKIP_REASONS
+    post = create_post!
+    [
+      create_comment!(post: post, skip_reason: reasons[:bot_off_period], skip_at: Time.current),
+      create_comment!(post: post, skip_reason: reasons[:bot_off_period], skip_at: Time.current),
+      create_comment!(post: post, skip_reason: reasons[:validity_expired], skip_at: Time.current),
+      create_comment!(post: post, skip_reason: reasons[:hidden_or_deleted], skip_at: Time.current),
+      create_comment!(post: post, skip_reason: reasons[:owner_comment], skip_at: Time.current)
+    ]
+  end
+
+  test "스위치를 끔에서 켬으로 저장하면 기간 밖 건너뜁 기록만 지워진다 (13.4·GEN-001·002)" do
+    log_in_as
+    rows = seed_backlog_comments
+
+    patch bot_settings_path, params: { bot_setting: { generate_backlog_replies: "1" } }
+    assert_redirected_to bot_settings_path
+
+    expect_cleared = rows[0..2].map(&:id)
+    expect_kept = rows[3..].map(&:id)
+    assert InstagramComment.where(id: expect_cleared).pluck(:skip_reason).all?(&:nil?)
+    assert InstagramComment.where(id: expect_cleared).pluck(:skip_at).all?(&:nil?)
+    assert_equal [ ReplyGenerations::SKIP_REASONS[:hidden_or_deleted], ReplyGenerations::SKIP_REASONS[:owner_comment] ],
+      InstagramComment.where(id: expect_kept).order(:id).pluck(:skip_reason)
+  end
+
+  test "스위치를 켬 상태로 유지 저장하면 건너뜁 기록을 소거하지 않는다 (13.4)" do
+    @setting.update!(generate_backlog_replies: true)
+    log_in_as
+    rows = seed_backlog_comments
+
+    patch bot_settings_path, params: { bot_setting: { generate_backlog_replies: "1" } }
+    assert_redirected_to bot_settings_path
+
+    assert_predicate rows.map(&:reload).map(&:skip_reason), :all?, "모든 건너뜁 기록이 유지되어야 한다"
+  end
+
+  test "스위치를 끔 상태로 저장하면 건너뜁 기록을 소거하지 않는다 (13.4)" do
+    log_in_as
+    rows = seed_backlog_comments
+
+    patch bot_settings_path, params: { bot_setting: { generate_backlog_replies: "0" } }
+    assert_redirected_to bot_settings_path
+
+    assert_predicate rows.map(&:reload).map(&:skip_reason), :all?, "모든 건너뜁 기록이 유지되어야 한다"
+  end
+
+  test "저장 실패 시 건너뜁 기록을 소거하지 않는다 (13.4)" do
+    log_in_as
+    rows = seed_backlog_comments
+
+    patch bot_settings_path, params: { bot_setting: { generate_backlog_replies: "1", collection_interval_minutes: 0 } }
+    assert_response :unprocessable_entity
+
+    assert_predicate rows.map(&:reload).map(&:skip_reason), :all?, "저장 실패 시 소거가 일어나지 않아야 한다"
+  end
 end
