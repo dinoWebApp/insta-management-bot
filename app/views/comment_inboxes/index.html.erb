@@ -11,17 +11,20 @@
       <p class="text-sm text-gray-500">조건에 맞는 댓글이 없습니다. 필터를 바꾸어 보세요.</p>
     </div>
   <% else %>
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <%# overflow-x-auto — 모바일(확인·승인 용도, PRD 1장)에서 열이 잘리지 않게 가로 스와이프를 허용한다.
+        auto여도 라운딩 모서리 클립은 유지된다(스크롤 컨테이너가 되므로) %>
+    <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
       <table class="min-w-full divide-y divide-gray-200 text-sm">
         <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <%# whitespace-nowrap — 모바일에서 헤더가 글자 단위로 세로 짜부라지지 않게 한다(테이블은 가로 스와이프) %>
           <tr>
-            <th class="px-4 py-3">댓글</th>
-            <th class="px-4 py-3">게시글</th>
-            <th class="px-4 py-3">작성 시각</th>
-            <th class="px-4 py-3">좋아요</th>
-            <th class="px-4 py-3">처리 상태</th>
-            <th class="px-4 py-3">답글</th>
-            <th class="px-4 py-3">작업</th>
+            <th class="whitespace-nowrap px-4 py-3">댓글</th>
+            <th class="whitespace-nowrap px-4 py-3">게시글</th>
+            <th class="whitespace-nowrap px-4 py-3">작성 시각</th>
+            <th class="whitespace-nowrap px-4 py-3">좋아요</th>
+            <th class="whitespace-nowrap px-4 py-3">처리 상태</th>
+            <th class="whitespace-nowrap px-4 py-3">답글</th>
+            <th class="whitespace-nowrap px-4 py-3">작업</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100">

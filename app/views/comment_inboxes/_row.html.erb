@@ -31,10 +31,10 @@
   </td>
   <td class="whitespace-nowrap px-4 py-4 text-gray-600"><%= l(comment.commented_at, format: :short) if comment.commented_at %></td>
   <td class="px-4 py-4 tabular-nums text-gray-600"><%= comment.like_count %></td>
-  <td class="px-4 py-4">
+  <td class="whitespace-nowrap px-4 py-4">
     <%= status_badge(display_status_label(status), tone: badge_tone, dot: true) %>
     <% if status == :skipped && comment.skip_reason.present? %>
-      <p class="mt-1 text-xs text-gray-500">사유: <%= comment.skip_reason %></p>
+      <p class="mt-1 max-w-[12rem] text-xs text-wrap text-gray-500">사유: <%= comment.skip_reason %></p>
     <% end %>
   </td>
   <td class="max-w-xs px-4 py-4">
