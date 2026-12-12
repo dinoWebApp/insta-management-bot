@@ -170,9 +170,12 @@ class InstagramReplyTest < ActiveSupport::TestCase
     assert_equal "수정 문구", reply.text
     assert_equal [ { "text" => "첫 문구", "at" => at.iso8601(3) } ], reply.text_history
 
-    reply.revise_text!("두 번째 수정")
+    # M6 — 두 번째 수정도 at: 고정. 내부 Time.current와 단언 시점 사이의 1ms 경계 경합
+    # (전체 스위트 간헐 실패)을 제거하고 "이력에 수정 시각이 기록된다"는 단언 의미는 유지한다.
+    at2 = Time.zone.local(2026, 12, 12, 12, 30, 0)
+    reply.revise_text!("두 번째 수정", at: at2)
     assert_equal(
-      [ { "text" => "첫 문구", "at" => at.iso8601(3) }, { "text" => "수정 문구", "at" => reply.updated_at.iso8601(3) } ],
+      [ { "text" => "첫 문구", "at" => at.iso8601(3) }, { "text" => "수정 문구", "at" => at2.iso8601(3) } ],
       reply.text_history
     )
   end

@@ -4,19 +4,19 @@
   <% if status == :pending %>
     <%= button_to "승인하고 발송", approve_comment_inbox_path(comment), method: :post,
           data: { turbo_confirm: "이 답글을 승인해 발송하시겠습니까?" },
-          class: "w-full rounded-md bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800" %>
+          class: "w-full rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-indigo-700" %>
 
     <details class="rounded-md border border-gray-300 bg-white p-2">
       <summary class="cursor-pointer text-xs font-medium text-gray-700">수정</summary>
       <%= form_with url: revise_comment_inbox_path(comment), method: :post, class: "mt-2 space-y-2" do |form| %>
         <%= form.textarea :text, rows: 3, value: row.replies.last&.text,
               class: "block w-full rounded-md border border-gray-300 p-2 text-xs" %>
-        <%= form.submit "수정 저장", class: "rounded-md bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800" %>
+        <%= form.submit "수정 저장", class: "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-indigo-700" %>
       <% end %>
     </details>
 
     <%= button_to "다시 생성", regenerate_comment_inbox_path(comment), method: :post,
-          class: "w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100" %>
+          class: "w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50" %>
 
     <details class="rounded-md border border-gray-300 bg-white p-2">
       <summary class="cursor-pointer text-xs font-medium text-gray-700">거절</summary>
@@ -27,7 +27,7 @@
               ReplyDeliveries::RejectReplyService::REJECT_REASONS.map { |key, label| [ label, key ] },
               { prompt: "거절 사유 선택" },
               class: "block w-full rounded-md border border-gray-300 px-2 py-1.5 text-xs" %>
-        <%= form.submit "거절하기", class: "rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100" %>
+        <%= form.submit "거절하기", class: "rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100" %>
       <% end %>
     </details>
   <% end %>
@@ -38,24 +38,24 @@
       <%= form_with url: manual_comment_inbox_path(comment), method: :post, class: "mt-2 space-y-2" do |form| %>
         <%= form.textarea :text, rows: 3, placeholder: "직접 답변할 문구를 입력하세요",
               class: "block w-full rounded-md border border-gray-300 p-2 text-xs" %>
-        <%= form.submit "작성하고 발송", data: { turbo_confirm: "이 문구로 직접 답변을 발송하시겠습니까?" }, class: "rounded-md bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800" %>
+        <%= form.submit "작성하고 발송", data: { turbo_confirm: "이 문구로 직접 답변을 발송하시겠습니까?" }, class: "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-indigo-700" %>
       <% end %>
     </details>
     <%= button_to "다시 생성", regenerate_comment_inbox_path(comment), method: :post,
-          class: "w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100" %>
+          class: "w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50" %>
   <% end %>
 
   <% if status == :failed %>
     <%= button_to "다시 시도", retry_send_comment_inbox_path(comment), method: :post,
-          class: "w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100" %>
+          class: "w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50" %>
     <%= button_to "다시 생성", regenerate_comment_inbox_path(comment), method: :post,
-          class: "w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100" %>
+          class: "w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50" %>
     <details class="rounded-md border border-gray-300 bg-white p-2">
       <summary class="cursor-pointer text-xs font-medium text-gray-700">직접 작성</summary>
       <%= form_with url: manual_comment_inbox_path(comment), method: :post, class: "mt-2 space-y-2" do |form| %>
         <%= form.textarea :text, rows: 3, placeholder: "직접 답변할 문구를 입력하세요",
               class: "block w-full rounded-md border border-gray-300 p-2 text-xs" %>
-        <%= form.submit "작성하고 발송", data: { turbo_confirm: "이 문구로 직접 답변을 발송하시겠습니까?" }, class: "rounded-md bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800" %>
+        <%= form.submit "작성하고 발송", data: { turbo_confirm: "이 문구로 직접 답변을 발송하시겠습니까?" }, class: "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-indigo-700" %>
       <% end %>
     </details>
   <% end %>
@@ -66,16 +66,16 @@
       <%= form_with url: manual_comment_inbox_path(comment), method: :post, class: "mt-2 space-y-2" do |form| %>
         <%= form.textarea :text, rows: 3, placeholder: "직접 답변할 문구를 입력하세요",
               class: "block w-full rounded-md border border-gray-300 p-2 text-xs" %>
-        <%= form.submit "작성하고 발송", data: { turbo_confirm: "이 문구로 직접 답변을 발송하시겠습니까?" }, class: "rounded-md bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800" %>
+        <%= form.submit "작성하고 발송", data: { turbo_confirm: "이 문구로 직접 답변을 발송하시겠습니까?" }, class: "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-indigo-700" %>
       <% end %>
     </details>
     <%= button_to "다시 생성", regenerate_comment_inbox_path(comment), method: :post,
-          class: "w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100" %>
+          class: "w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50" %>
   <% end %>
 
   <% if status == :posted %>
     <%= button_to "인스타그램에서 삭제", delete_posted_comment_inbox_path(comment), method: :post,
           data: { turbo_confirm: "인스타그램에서 이 답글을 삭제하시겠습니까?" },
-          class: "w-full rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100" %>
+          class: "w-full rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100" %>
   <% end %>
 </div>

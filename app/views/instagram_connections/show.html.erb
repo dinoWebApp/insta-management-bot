@@ -9,21 +9,22 @@
   <% end %>
 <% end %>
 
+<% page_title("인스타그램 연결") %>
+
+<%# 연결 상태 배지 톤(12.5 — 색+텍스트 병기) — 오류색은 조치 필요 상태에만 %>
+<% status_tone = { "active" => :success, "check_failed" => :warn, "error" => :danger }.fetch(@connection_status, :neutral) %>
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <h1 class="text-2xl font-bold text-gray-900">인스타그램 연결</h1>
-    <span class="inline-flex items-center rounded-md px-2.5 py-0.5 text-sm font-medium <%= connection_status_class(@connection_status) %>">
-      <%= connection_status_text(@connection_status) %>
-    </span>
+  <div class="flex items-center gap-2">
+    <%= status_badge(connection_status_text(@connection_status), tone: status_tone, dot: true) %>
   </div>
 
   <%= render "instagram_connections/status_notice", connection: @connection, status: @connection_status %>
 
   <% if @connection.nil? %>
-    <div class="rounded-lg border border-gray-200 bg-white p-6">
+    <%= render "shared/card" do %>
       <h2 class="text-base font-semibold text-gray-900">연결된 인스타그램 계정이 없습니다</h2>
       <p class="mt-1 text-sm text-gray-500">아래 절차에 따라 발급한 토큰을 입력하면 연결을 검사합니다.</p>
-    </div>
+    <% end %>
     <%= render "instagram_connections/setup_guide" %>
   <% end %>
 

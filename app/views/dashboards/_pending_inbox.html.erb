@@ -1,34 +1,32 @@
 <%# 승인 대기 함(9.2·승인 모드) — 대기 건수 + 최신 5건 + '승인하고 발송' 버튼(RPL-001) %>
-<div class="rounded-lg border border-gray-200 bg-white p-5">
-  <div class="flex items-center justify-between">
-    <h2 class="text-sm font-semibold text-gray-500">승인 대기 함</h2>
+<%= render "shared/card" do %>
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div class="flex items-center gap-3">
-      <span class="inline-flex items-center rounded-md bg-amber-50 px-2.5 py-0.5 text-sm font-medium text-amber-700 ring-1 ring-inset ring-amber-200">
-        승인 대기 <%= @pending_count %>건
-      </span>
-      <% if @pending_count.positive? %>
-        <%= button_to "승인하고 발송", "/dashboards/approve_all", method: :post,
-              data: { turbo_confirm: "승인 대기 답글 #{@pending_count}건을 모두 승인해 발송하시겠습니까?" },
-              class: "rounded-md bg-gray-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-gray-800" %>
-      <% end %>
+      <h3 class="text-sm font-medium text-gray-500">승인 대기 함</h3>
+      <%= status_badge("승인 대기 #{@pending_count}건", tone: :warn, dot: true) %>
     </div>
+    <% if @pending_count.positive? %>
+      <%= button_to "승인하고 발송", "/dashboards/approve_all", method: :post,
+            data: { turbo_confirm: "승인 대기 답글 #{@pending_count}건을 모두 승인해 발송하시겠습니까?" },
+            class: "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
+    <% end %>
   </div>
 
   <% if @pending_replies.empty? %>
-    <p class="mt-3 text-sm text-gray-400">승인 대기 중인 답글이 없습니다.</p>
+    <p class="mt-4 text-sm text-gray-400">승인 대기 중인 답글이 없습니다.</p>
   <% else %>
-    <ul class="mt-3 space-y-2">
+    <ul class="mt-4 space-y-2">
       <% @pending_replies.each do |reply| %>
-        <li class="rounded-md border border-gray-200 bg-gray-50 p-2 text-sm">
+        <li class="rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm transition-colors hover:bg-gray-100">
           <p class="text-xs text-gray-500">
             <%= reply.instagram_comment.username %> —
             <%= reply.instagram_comment.text.to_s.truncate(40) %>
           </p>
-          <p class="mt-0.5 whitespace-pre-line text-gray-800"><%= reply.text.to_s.truncate(80) %></p>
+          <p class="mt-1 whitespace-pre-line text-gray-800"><%= reply.text.to_s.truncate(80) %></p>
         </li>
       <% end %>
     </ul>
     <%= link_to "댓글함에서 전체 보기", "/comment_inbox?status=pending_approval",
-          class: "mt-3 inline-block text-sm font-medium text-blue-700 hover:underline" %>
+          class: "mt-4 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline" %>
   <% end %>
-</div>
+<% end %>

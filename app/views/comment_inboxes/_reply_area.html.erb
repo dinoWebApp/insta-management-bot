@@ -4,7 +4,7 @@
 <% else %>
   <div class="space-y-2">
     <% row.replies.each do |reply| %>
-      <div class="rounded-md border border-gray-200 bg-gray-50 p-2">
+      <div class="rounded-lg border border-gray-200 bg-gray-50 p-2.5">
         <p class="whitespace-pre-line text-gray-800"><%= reply.text %></p>
         <p class="mt-1 text-xs text-gray-500">
           <%# 출처 — model 미기록이면 운영자 직접 작성(CreateManualReplyService), 있으면 AI 생성 %>

@@ -2,7 +2,7 @@
 
 # 답글 발송 잡(F6·RPL) — 승인된 pending과 auto 모드 pending, 재시도 중인 posting을 생성 순으로 발송한다.
 # 상한(RPL-006) · 간격(RPL-005) · 재시도 전 게시 확인(RPL-008) · 일시 오류 5분 간격 최대 2회 재시도(RPL-009)
-# · 계정 제한 즉시 중단(RPL-010)을 잡 한 곳에서 관리한다.
+# · 계정 제한 즉시 중단(RPL-010) · posting 임대(R-2 — 같은 행 이중 POST 금지, 12.3)을 잡 한 곳에서 관리한다.
 class SendRepliesJob < ApplicationJob
   queue_as :default
 
@@ -14,6 +14,12 @@ class SendRepliesJob < ApplicationJob
 
   # 발송 간격 범위(초) — RPL-005.
   SEND_INTERVAL_RANGE = 10..40
+
+  # posting 행 임대 폭(R-2·12.3) — posting 행의 updated_at을 임대 시각으로 쓴다(열 추가 없음).
+  # 임대 폭은 RPL-009 재시도 간격(5분)보다 짧아야 정상 재시도 실행이 임대 경과 뒤 이어서 처리할 수 있다.
+  # 2분은 임대 폭 중재시점: 살아있는 임대(< 2분)는 다른 실행이 처리 중으로 보고 건너뛰고,
+  # 경과한 임대(>= 2분)는 이 실행이 CAS로 이어받아 임대를 touch로 갱신한다.
+  POSTING_LEASE = 2.minutes
 
   def perform
     setting = BotSetting.current
@@ -66,7 +72,8 @@ class SendRepliesJob < ApplicationJob
   private
 
   # 대상: auto 모드 pending(RPL-002) 또는 승인된 pending·posting(RPL-001) — 생성 시각 순.
-  # posting 포함은 재시도 실행이 이전 실행의 미확정 행부터 이어가게 한다(RPL-008).
+  # posting 포함은 재시도 실행이 이전 실행의 미확정 행부터 이어가게 한다(RPL-008) —
+  # 단, 임대가 살아있는 posting 행은 claim!이 거절해 건너뛴다(R-2).
   def send_targets(cap)
     InstagramReply.where(status: %w[pending posting])
                   .where("mode = 'auto' OR approved_at IS NOT NULL")
@@ -77,19 +84,19 @@ class SendRepliesJob < ApplicationJob
   def deliver(reply, setting:, retry_attempt:)
     return skipped_result(reply) unless claim!(reply, at: Time.current)
 
-    reply.reload   # update_all은 메모리 객체를 갱신하지 않는다 — posting 상태·updated_at(게시 확인 기준)을 반영한다
+    reply.reload   # update_all은 메모리 객체를 갱신하지 않는다 — posting 상태·updated_at(임대·게시 확인 기준)을 반영한다
     # connection을 넘기지 않는다(W1) — 서비스가 답글마다 현재 연결을 다시 읽어 토큰 교체를 흡수한다(ACC-007).
     ReplyDeliveries::DeliverReplyService.new(
       reply: reply, setting: setting, retry_attempt: retry_attempt
     ).call
   end
 
-  # B2 — 점유는 원자 조건부 UPDATE(CAS)다(12.3: 동시·재시도 어느 경우에도 2회 게시 금지).
-  # 0이면 다른 실행이 이미 가져갔거나 상태가 바뀐 것 — 그 행은 건너뛴다.
+  # B2·R-2 — 점유는 원자 조건부 UPDATE(CAS)다(12.3: 동시·재시도 어느 경우에도 2회 게시 금지).
+  # pending은 다른 실행이 아직 가져가지 않았을 때만, posting은 임대(R-2)가 경과했을 때만 1행 갱신되고
+  # 갱신이 임대 touch를 겸한다. 0이면 다른 실행이 이미 가져갔거나 임대가 살아있는 것 — 건너뛴다.
   def claim!(reply, at:)
-    return true if reply.status == "posting"   # 재시도 재처리 — 서비스가 게시 확인을 먼저 한다(RPL-008)
-
-    InstagramReply.where(id: reply.id, status: "pending")
+    InstagramReply.where(id: reply.id)
+                  .where("status = 'pending' OR (status = 'posting' AND updated_at < ?)", at - POSTING_LEASE)
                   .update_all(status: "posting", updated_at: at) == 1
   end
 

@@ -1,21 +1,22 @@
 <%# 차단 목록 — textarea 한 줄 1건. @·공백 정규화와 중복 제거는 모델이 한다. %>
-<%= form_with model: setting, url: bot_settings_path, method: :patch, class: "space-y-4 rounded-lg border border-gray-200 bg-white p-6" do |form| %>
-  <h2 class="text-base font-semibold text-gray-900">차단 목록</h2>
-  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    <div>
-      <%= form.label :blocked_usernames, "차단 사용자", class: "block text-sm font-medium text-gray-700" %>
-      <%= form.text_area :blocked_usernames, rows: 5, value: setting.blocked_username_list.join("\n"),
-            placeholder: "spam_user\nad_bot",
-            class: "mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm" %>
-      <p class="mt-1 text-xs text-gray-500">한 줄에 아이디 하나. @는 붙이지 않아도 됩니다.</p>
+<%= render "shared/card", title: "차단 목록" do %>
+  <%= form_with model: setting, url: bot_settings_path, method: :patch, class: "space-y-4" do |form| %>
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <div>
+        <%= form.label :blocked_usernames, "차단 사용자", class: "block text-sm font-medium text-gray-700" %>
+        <%= form.text_area :blocked_usernames, rows: 5, value: setting.blocked_username_list.join("\n"),
+              placeholder: "spam_user\nad_bot",
+              class: "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+        <p class="mt-1 text-xs text-gray-500">한 줄에 아이디 하나. @는 붙이지 않아도 됩니다.</p>
+      </div>
+      <div>
+        <%= form.label :blocked_keywords, "차단 키워드", class: "block text-sm font-medium text-gray-700" %>
+        <%= form.text_area :blocked_keywords, rows: 5, value: setting.blocked_keyword_list.join("\n"),
+              placeholder: "광고\n대출",
+              class: "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+        <p class="mt-1 text-xs text-gray-500">한 줄에 키워드 하나. 이 단어가 포함된 댓글에는 답하지 않습니다.</p>
+      </div>
     </div>
-    <div>
-      <%= form.label :blocked_keywords, "차단 키워드", class: "block text-sm font-medium text-gray-700" %>
-      <%= form.text_area :blocked_keywords, rows: 5, value: setting.blocked_keyword_list.join("\n"),
-            placeholder: "광고\n대출",
-            class: "mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm" %>
-      <p class="mt-1 text-xs text-gray-500">한 줄에 키워드 하나. 이 단어가 포함된 댓글에는 답하지 않습니다.</p>
-    </div>
-  </div>
-  <%= render "bot_settings/save_button", form: form %>
+    <%= render "bot_settings/save_button", form: form %>
+  <% end %>
 <% end %>

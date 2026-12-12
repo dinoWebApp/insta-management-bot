@@ -4,27 +4,23 @@
     "pending" => "생성·승인 대기", "posting" => "발송 중", "posted" => "발송 완료",
     "failed" => "실패", "hold" => "보류", "rejected" => "거절됨", "deleted" => "삭제됨"
   }
-  reply_status_class = {
-    "pending" => "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20",
-    "posting" => "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-500/10",
-    "posted" => "bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20",
-    "failed" => "bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20",
-    "hold" => "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20",
-    "rejected" => "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-500/10",
-    "deleted" => "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-500/10"
+  reply_status_tone = {
+    "pending" => :warn, "posting" => :neutral, "posted" => :success,
+    "failed" => :danger, "hold" => :warn, "rejected" => :neutral, "deleted" => :neutral
   }
 %>
-<div class="rounded-lg border border-gray-200 bg-white">
-  <div class="flex items-center justify-between border-b border-gray-200 px-5 py-3">
-    <h2 class="text-sm font-semibold text-gray-500">오늘 생성된 답글</h2>
-    <%= link_to "전체 보기", "/comment_inbox?period=today", class: "text-sm font-medium text-blue-700 hover:underline" %>
+<%= render "shared/card" do %>
+  <div class="flex items-center justify-between">
+    <h3 class="text-sm font-medium text-gray-500">오늘 생성된 답글</h3>
+    <%= link_to "전체 보기", "/comment_inbox?period=today", class: "text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline" %>
   </div>
+  <div class="mt-3">
   <% if replies.empty? %>
-    <p class="px-5 py-8 text-center text-sm text-gray-500">오늘 생성된 답글이 아직 없습니다.</p>
+    <p class="py-6 text-center text-sm text-gray-500">오늘 생성된 답글이 아직 없습니다.</p>
   <% else %>
-    <ul class="divide-y divide-gray-100">
+    <ul class="-mx-2 divide-y divide-gray-100">
       <% replies.each do |reply| %>
-        <li class="px-5 py-3">
+        <li class="rounded-lg px-2 py-3 transition-colors hover:bg-gray-50">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-sm text-gray-900"><%= truncate(reply.text, length: 80) %></p>
@@ -34,13 +30,12 @@
             </div>
             <div class="shrink-0 text-right">
               <p class="text-xs text-gray-400"><%= l(reply.created_at, format: :short) %></p>
-              <span class="mt-1 inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium <%= reply_status_class[reply.status] %>">
-                <%= reply_status_text[reply.status] %>
-              </span>
+              <span class="mt-1 block"><%= status_badge(reply_status_text[reply.status], tone: reply_status_tone[reply.status]) %></span>
             </div>
           </div>
         </li>
       <% end %>
     </ul>
   <% end %>
-</div>
+  </div>
+<% end %>

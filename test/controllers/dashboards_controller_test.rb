@@ -5,6 +5,7 @@ require "test_helper"
 # 대시보드 컨트롤러 — F7(PRD 9.2). 로그인(SEC-001)·지표 카드 링크(DSH-002)·처음 사용 안내(DSH-004)를 검증한다.
 class DashboardsControllerTest < ActionDispatch::IntegrationTest
   include CollectionTestData
+  include ActionView::Helpers::DateHelper # '다음 수집까지' 기대값 계산(COL-005)
 
   NOW = Time.zone.local(2026, 12, 12, 10, 0, 0)
 
@@ -37,6 +38,21 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, '<meta http-equiv="refresh" content="60">'
+  end
+
+  test "다음 수집까지 표기가 한국어로 나온다(datetime.distance_in_words 누락 회귀 방지)" do
+    log_in_as
+    create_connection!
+    # 다음 수집 = last_attempt_at + 수집 주기(COL-005) — 기본 1분
+    CollectionState.create!(last_attempt_at: NOW)
+    interval = BotSetting.current.collection_interval_minutes.minutes
+
+    get root_path
+
+    assert_response :success
+    assert_not_includes response.body, "Translation missing"
+    expected = distance_of_time_in_words(NOW, NOW + interval, include_seconds: true)
+    assert_includes response.body, ">#{expected}</dd>"
   end
 
   test "지표 카드 링크가 댓글함 필터(status·period 파라미터)로 이동한다(DSH-002)" do
@@ -119,6 +135,39 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
                                        created_at: Time.zone.local(2026, 12, 11, 20, 0, 0))
     get root_path
     assert_not_includes response.body, "어제 댓글"
+  end
+
+  test "대댓글이 달린 댓글도 봇 답글 상태 배지와 함께 나온다(500 회귀 — comment.replies는 대댓글이다)" do
+    log_in_as
+    create_connection!
+    post = create_post!
+    comment = create_comment!(post: post, text: "대댓글 있는 댓글")
+    create_owner_reply!(parent: comment) # 계정주인 대댓글 — 같은 표(parent_id), status 열이 없다(LRN-001·11.2)
+    InstagramReply.create!(instagram_comment: comment, text: "보류 답글", mode: "approval", status: "hold")
+
+    get root_path
+
+    assert_response :success
+    assert_includes response.body, "대댓글 있는 댓글"
+    assert_includes response.body, "보류" # 봇 답글(InstagramReply) 상태 배지
+  end
+
+  test "봇 답글이 활성(pending)이면 이력보다 활성 행을 배지로 보여준다(GEN-011)" do
+    log_in_as
+    create_connection!
+    post = create_post!
+    comment = create_comment!(post: post, text: "활성 답글 댓글")
+    InstagramReply.create!(instagram_comment: comment, text: "거절된 이력", mode: "approval",
+                           status: "rejected", created_at: NOW - 2.minutes)
+    InstagramReply.create!(instagram_comment: comment, text: "대기 답글", mode: "approval",
+                           status: "pending", created_at: NOW - 1.minute)
+
+    get root_path
+
+    assert_response :success
+    # 댓글 행 배지는 활성 행(생성·승인 대기) — '거절됨' 배지는 오늘 생성된 답글 카드의 이력 1곳만(GEN-011)
+    assert_includes response.body, "생성·승인 대기"
+    assert_equal 1, response.body.scan(">거절됨</span>").size
   end
 
   test "오늘 생성된 답글은 최신 10건만 보여준다(9.2)" do

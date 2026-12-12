@@ -1,14 +1,45 @@
-<%# 경고 영역 — 조치 필요 항목만(원인 + 해결 방법 + 이동 버튼, DSH-003) %>
+<%# 경고 영역 — 조치 필요 항목만(원인 + 해결 방법 + 이동 버튼, DSH-003).
+    kind별 강도: 연결 끊김·자동 정지는 오류색(red), 나머지는 주의색(amber) — 13.1 오류색 남발 금지 %>
+<%
+  warning_tones = {
+    "connection_error" => { box: "border-red-300 bg-red-50", title: "text-red-800", body: "text-red-700",
+                            button: "bg-red-600 hover:bg-red-700", icon_bg: "bg-red-100 text-red-700",
+                            title_text: "즉시 조치가 필요합니다" },
+    "auto_stopped"     => { box: "border-red-300 bg-red-50", title: "text-red-800", body: "text-red-700",
+                            button: "bg-red-600 hover:bg-red-700", icon_bg: "bg-red-100 text-red-700",
+                            title_text: "즉시 조치가 필요합니다" },
+    "check_failed"     => { box: "border-amber-300 bg-amber-50", title: "text-amber-900", body: "text-amber-800",
+                            button: "bg-amber-600 hover:bg-amber-700", icon_bg: "bg-amber-100 text-amber-800",
+                            title_text: "조치가 필요합니다" },
+    "collection_paused" => { box: "border-amber-300 bg-amber-50", title: "text-amber-900", body: "text-amber-800",
+                             button: "bg-amber-600 hover:bg-amber-700", icon_bg: "bg-amber-100 text-amber-800",
+                             title_text: "조치가 필요합니다" },
+    "ai_key_missing"   => { box: "border-amber-300 bg-amber-50", title: "text-amber-900", body: "text-amber-800",
+                            button: "bg-amber-600 hover:bg-amber-700", icon_bg: "bg-amber-100 text-amber-800",
+                            title_text: "조치가 필요합니다" },
+    "failed_accumulated" => { box: "border-amber-300 bg-amber-50", title: "text-amber-900", body: "text-amber-800",
+                              button: "bg-amber-600 hover:bg-amber-700", icon_bg: "bg-amber-100 text-amber-800",
+                              title_text: "조치가 필요합니다" }
+  }
+%>
 <% if warnings.any? %>
   <div class="space-y-2" role="alert">
     <% warnings.each do |warning| %>
-      <div class="flex flex-col gap-2 rounded-lg border border-red-300 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p class="text-sm font-semibold text-red-800">조치가 필요합니다</p>
-          <p class="mt-1 text-sm text-red-700"><%= warning.message %></p>
+      <% tone = warning_tones.fetch(warning.kind.to_s, warning_tones["failed_accumulated"]) %>
+      <div class="flex flex-col gap-3 rounded-xl border <%= tone[:box] %> p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-start gap-3">
+          <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg <%= tone[:icon_bg] %>" aria-hidden="true">
+            <svg class="size-4" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 6a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 6Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" />
+            </svg>
+          </span>
+          <div>
+            <p class="text-sm font-semibold <%= tone[:title] %>"><%= tone[:title_text] %></p>
+            <p class="mt-0.5 text-sm <%= tone[:body] %>"><%= warning.message %></p>
+          </div>
         </div>
         <%= link_to "이동해서 확인", warning.path,
-              class: "shrink-0 rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700" %>
+              class: "shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-colors #{tone[:button]}" %>
       </div>
     <% end %>
   </div>

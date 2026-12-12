@@ -4,28 +4,28 @@
     "pending" => "생성·승인 대기", "posting" => "발송 중", "posted" => "발송 완료",
     "failed" => "실패", "hold" => "보류", "rejected" => "거절됨", "deleted" => "삭제됨"
   }
-  reply_status_class = {
-    "pending" => "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20",
-    "posting" => "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-500/10",
-    "posted" => "bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20",
-    "failed" => "bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20",
-    "hold" => "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20",
-    "rejected" => "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-500/10",
-    "deleted" => "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-500/10"
+  reply_status_tone = {
+    "pending" => :warn, "posting" => :neutral, "posted" => :success,
+    "failed" => :danger, "hold" => :warn, "rejected" => :neutral, "deleted" => :neutral
   }
-  active_reply = ->(comment) { comment.replies.to_a.find { |r| %w[pending posting posted].include?(r.status) } || comment.replies.to_a.max_by(&:created_at) }
+  # 댓글의 봇 답글 — bot_replies_by_comment(InstagramReply 이력). comment.replies는 대댓글(댓글 트리)이라 쓰지 않는다
+  active_reply = lambda do |comment|
+    history = bot_replies_by_comment.fetch(comment.id, [])
+    history.find { |r| %w[pending posting posted].include?(r.status) } || history.max_by(&:created_at)
+  end
 %>
-<div class="rounded-lg border border-gray-200 bg-white">
-  <div class="flex items-center justify-between border-b border-gray-200 px-5 py-3">
-    <h2 class="text-sm font-semibold text-gray-500">오늘 달린 댓글</h2>
-    <%= link_to "전체 보기", "/comment_inbox?period=today", class: "text-sm font-medium text-blue-700 hover:underline" %>
+<%= render "shared/card" do %>
+  <div class="flex items-center justify-between">
+    <h3 class="text-sm font-medium text-gray-500">오늘 달린 댓글</h3>
+    <%= link_to "전체 보기", "/comment_inbox?period=today", class: "text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline" %>
   </div>
+  <div class="mt-3">
   <% if comments.empty? %>
-    <p class="px-5 py-8 text-center text-sm text-gray-500">오늘 달린 댓글이 아직 없습니다.</p>
+    <p class="py-6 text-center text-sm text-gray-500">오늘 달린 댓글이 아직 없습니다.</p>
   <% else %>
-    <ul class="divide-y divide-gray-100">
+    <ul class="-mx-2 divide-y divide-gray-100">
       <% comments.each do |comment| %>
-        <li class="px-5 py-3">
+        <li class="rounded-lg px-2 py-3 transition-colors hover:bg-gray-50">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-sm font-medium text-gray-900"><%= comment.username %></p>
@@ -36,11 +36,9 @@
               <p class="text-xs text-gray-400"><%= l(comment.commented_at || comment.created_at, format: :short) %></p>
               <% active = active_reply.call(comment) %>
               <% if active %>
-                <span class="mt-1 inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium <%= reply_status_class[active.status] %>">
-                  <%= reply_status_text[active.status] %>
-                </span>
+                <span class="mt-1 block"><%= status_badge(reply_status_text[active.status], tone: reply_status_tone[active.status]) %></span>
               <% else %>
-                <span class="mt-1 inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 ring-1 ring-inset ring-gray-500/10">미처리</span>
+                <span class="mt-1 block"><%= status_badge("미처리", tone: :neutral) %></span>
               <% end %>
             </div>
           </div>
@@ -48,4 +46,5 @@
       <% end %>
     </ul>
   <% end %>
-</div>
+  </div>
+<% end %>

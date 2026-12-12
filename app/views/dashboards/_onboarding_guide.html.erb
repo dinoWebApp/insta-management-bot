@@ -12,11 +12,13 @@
            path: "/bot_settings", button: "설정 화면으로 이동" }
   }[step]
 %>
-<div class="rounded-lg border border-blue-200 bg-blue-50 p-4">
-  <p class="text-sm font-semibold text-blue-900"><%= step_content[:title] %></p>
-  <div class="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-    <p class="text-sm text-blue-800"><%= step_content[:body] %></p>
+<div class="rounded-xl border border-indigo-200 bg-indigo-50 p-4">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-sm font-semibold text-indigo-900"><%= step_content[:title] %></p>
+      <p class="mt-1 text-sm text-indigo-700"><%= step_content[:body] %></p>
+    </div>
     <%= link_to step_content[:button], step_content[:path],
-          class: "shrink-0 rounded-md border border-blue-300 bg-white px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-100" %>
+          class: "shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
   </div>
 </div>

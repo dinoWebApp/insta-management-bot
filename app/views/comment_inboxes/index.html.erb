@@ -1,18 +1,17 @@
+<% page_title("댓글함") %>
+
 <div class="space-y-4">
-  <div class="flex items-center justify-between">
-    <h1 class="text-2xl font-bold text-gray-900">댓글함</h1>
-    <p class="text-sm text-gray-500">총 <%= number_with_delimiter(@result.total_count) %>건 · <%= @result.rows.size %>건씩 표시</p>
-  </div>
+  <p class="text-sm text-gray-500">총 <%= number_with_delimiter(@result.total_count) %>건 · <%= @result.rows.size %>건씩 표시</p>
 
   <%= render "comment_inboxes/tabs" %>
   <%= render "comment_inboxes/filters" %>
 
   <% if @result.rows.empty? %>
-    <div class="rounded-lg border border-gray-200 bg-white p-10 text-center">
+    <div class="rounded-xl border border-gray-200 bg-white p-12 text-center">
       <p class="text-sm text-gray-500">조건에 맞는 댓글이 없습니다. 필터를 바꾸어 보세요.</p>
     </div>
   <% else %>
-    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white">
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
       <table class="min-w-full divide-y divide-gray-200 text-sm">
         <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
           <tr>

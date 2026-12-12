@@ -1,2 +1,43 @@
 module ApplicationHelper
+  # 상태 배지 색 토큰(PRD 13.1~13.2) — 주의/오류는 조치 필요 상태에만 쓴다.
+  STATUS_BADGE_TONES = {
+    success: "border-green-200 bg-green-50 text-green-700",
+    warn: "border-amber-200 bg-amber-50 text-amber-800",
+    danger: "border-red-200 bg-red-50 text-red-700",
+    neutral: "border-gray-200 bg-gray-100 text-gray-600"
+  }.freeze
+
+  # 화면 제목 슬롯 — 컨트롤러에서 page_title("...")로 저장하면 레이아웃 헤더에 표시된다.
+  def page_title(title)
+    content_for :page_title, title
+  end
+
+  # 상태 배지(13.2 — 색+텍스트 병기). dot: true면 앞에 상태점을 붙인다.
+  def status_badge(text, tone: :neutral, dot: false)
+    classes = STATUS_BADGE_TONES.fetch(tone.to_sym, STATUS_BADGE_TONES[:neutral])
+    dot_span = dot ? status_dot(tone.to_sym) : nil
+    content_tag :span, class: "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium #{classes}" do
+      dot ? safe_join([ dot_span, text ]) : text
+    end
+  end
+
+  # 상태점(원형 span) — 배지 배경(50/100 톤)에 묻히지 않게 진한 단색(리뷰 MINOR: bg-current는
+  # Tailwind 빌드 순서상 배경 유틸리티에 덮인다). 톤은 STATUS_BADGE_TONES와 짝을 이룬다.
+  STATUS_DOT_TONES = {
+    success: "bg-green-600",
+    warn: "bg-amber-500",
+    danger: "bg-red-600",
+    neutral: "bg-gray-400"
+  }.freeze
+
+  def status_dot(tone)
+    solid = STATUS_DOT_TONES.fetch(tone.to_sym, "bg-gray-400")
+    content_tag :span, "", class: "inline-block size-1.5 shrink-0 rounded-full #{solid}"
+  end
+
+  # 사이드바·상단 내비 항목 — active면 주색(indigo) 배경, 아니면 중립.
+  def nav_item(label, path, active: false)
+    classes = active ? "bg-indigo-50 text-indigo-700 font-semibold" : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+    link_to label, path, class: "flex items-center rounded-lg px-3 py-2 text-sm transition-colors #{classes}"
+  end
 end

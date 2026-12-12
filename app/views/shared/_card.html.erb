@@ -1,0 +1,10 @@
+<%# 공통 카드(PRD 13.0) — bg-white·라운드·얕은 그림자.
+    사용법: render "shared/card", title: "제목" do ... end (title은 생략 가능) %>
+<section class="rounded-xl border border-gray-200 bg-white shadow-sm">
+  <% if local_assigns[:title].present? %>
+    <h2 class="border-b border-gray-100 px-5 py-3.5 text-sm font-semibold text-gray-900"><%= title %></h2>
+  <% end %>
+  <div class="p-5">
+    <%= yield %>
+  </div>
+</section>

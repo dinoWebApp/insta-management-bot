@@ -52,7 +52,9 @@ class BotSettingsControllerTest < ActionDispatch::IntegrationTest
     with_z_ai_key(nil) do
       get bot_settings_path
       assert_response :success
-      assert_match /<button[^>]*disabled[^>]*>켜기<\/button>/, response.body
+      # 켜기 스위치가 비활성 버튼(track) + 비활성 라벨로 렌더된다(마크업 갱신 — 의미 동일)
+      assert_select "button[disabled]"
+      assert_match ">켜기</span>", response.body
       assert_match "인스타그램 연결이 정상이 아닙니다", response.body
       assert_match "Z.ai API 키가 등록되어 있지 않습니다", response.body
       assert_match "말투 학습 예시와 말투 가이드가 없습니다", response.body

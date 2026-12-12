@@ -1,4 +1,4 @@
-<%# 상태 탭 7종(F8·9.3) — 각 탭의 건수를 함께 표시한다. %>
+<%# 상태 탭 7종(F8·9.3) — 칩 스타일. 활성 탭은 주색 배경, 비활성은 회색 테두리. 각 탭의 건수를 함께 표시한다. %>
 <% tab_labels = {
   "all" => "전체",
   "pending_approval" => "승인 대기",
@@ -8,15 +8,15 @@
   "failed" => "실패",
   "unprocessed" => "미처리"
 } %>
-<nav class="flex flex-wrap gap-2 border-b border-gray-200 pb-2" aria-label="상태 필터">
+<nav class="flex flex-wrap gap-2" aria-label="상태 필터">
   <% tab_labels.each do |key, label| %>
     <% path_params = @filter_params.to_unsafe_h.except("page").merge("status" => key) %>
     <% active = (@filter_params[:status].blank? && key == "all") || @filter_params[:status] == key %>
     <% tab_class = active \
-      ? "rounded-full bg-gray-900 px-3 py-1.5 text-sm font-medium text-white" \
-      : "rounded-full border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100" %>
+      ? "rounded-full bg-indigo-600 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm" \
+      : "rounded-full border border-gray-300 bg-white px-3.5 py-1.5 text-sm font-medium text-gray-600 hover:border-gray-400 hover:bg-gray-50" %>
     <%= link_to comment_inbox_path(path_params), class: tab_class do %>
-      <%= label %> <span class="ml-1 tabular-nums <%= active ? "text-gray-300" : "text-gray-400" %>">(<%= number_with_delimiter(@result.tab_counts[key]) %>)</span>
+      <%= label %> <span class="ml-1 tabular-nums <%= active ? "text-indigo-200" : "text-gray-400" %>">(<%= number_with_delimiter(@result.tab_counts[key]) %>)</span>
     <% end %>
   <% end %>
 </nav>

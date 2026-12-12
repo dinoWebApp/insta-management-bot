@@ -1,13 +1,15 @@
 <% content_for :container_width, "max-w-3xl" %>
 
+<%# 페이지 제목 — 레이아웃 헤더 슬롯(E1 계약) %>
+<% page_title("봇 설정") %>
+
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <h1 class="text-2xl font-bold text-gray-900">봇 설정</h1>
-    <%# 봇 상태는 색과 텍스트로 함께 표시한다(12.5) %>
+  <%# 봇 상태는 색과 텍스트로 함께 표시한다(12.5) — 제목은 레이아웃 헤더(page_title)가 표시한다 %>
+  <div class="flex justify-end">
     <% if @setting.bot_on? %>
-      <span class="inline-flex items-center rounded-md bg-green-50 px-2.5 py-0.5 text-sm font-medium text-green-700 ring-1 ring-inset ring-green-600/20">켜짐</span>
+      <%= status_badge("켜짐", tone: :success, dot: true) %>
     <% else %>
-      <span class="inline-flex items-center rounded-md bg-gray-50 px-2.5 py-0.5 text-sm font-medium text-gray-600 ring-1 ring-inset ring-gray-500/20">꺼짐</span>
+      <%= status_badge("꺼짐", tone: :neutral, dot: true) %>
     <% end %>
   </div>
 

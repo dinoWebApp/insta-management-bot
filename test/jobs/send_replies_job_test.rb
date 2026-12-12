@@ -172,18 +172,23 @@ class SendRepliesJobTest < ActiveJob::TestCase
     assert_enqueued_jobs 1, only: SendRepliesJob
 
     # 재시도 큐를 소진하면 retry_on 콜백이 posting 잔여 행을 failed로 마감한다.
-    perform_enqueued_jobs do
-      SendRepliesJob.perform_now
-    end
+    # 실제 재시도처럼 5분 간격으로 흘려 각 시도를 개별 실행한다 — 임대(R-2)는 재시도 간 경과해야
+    # 재처리되고, 시도 소진 뒤 콜백이 posting 잔여 행을 마감한다.
+    travel 6.minutes
+    perform_enqueued_jobs # 재시도 1차
+    travel 6.minutes
+    perform_enqueued_jobs # 재시도 2차 — 시도 소진 → 콜백
     assert_equal "failed", reply.reload.status
     assert_equal "temporary", reply.failure_kind
   end
 
   test "재시도 실행 — 대상 댓글에 봇 답글이 이미 있으면 재발송 없이 posted로 마감한다" do
-    # RPL-008 — 재시도 전 실제 게시 여부 확인(응답 id 일치 경로)
+    # RPL-008 — 재시도 전 실제 게시 여부 확인(응답 id 일치 경로). posting 행은 RPL-009 간격(5분) 뒤
+    # 재처리되므로 임대(R-2)가 경과한 updated_at으로 둔다.
     comment = CollectionTestData.create_comment!(post: @post)
     reply = create_reply_row!(comment: comment, status: "posting",
-                              instagram_reply_id: "r-prev", approved_at: 1.minute.ago)
+                              instagram_reply_id: "r-prev", approved_at: 1.minute.ago,
+                              updated_at: 6.minutes.ago)
     stub_instagram(:get, "v27.0/#{comment.instagram_comment_id}", json: {
       "error" => { "message" => "temporary", "type" => "Exception", "code" => 1 }
     }, status: 500).to_return(status: 200, body: JSON.generate({
@@ -290,5 +295,63 @@ class SendRepliesJobTest < ActiveJob::TestCase
     assert_equal "posted", reply1.reload.status # remaining 1 > 0 — 계속
     assert_equal "pending", reply2.reload.status # 발송 뒤 remaining 0 — break
     assert_not_requested(:post, %r{\Ahttps://graph\.facebook\.com/v27\.0/#{c2.instagram_comment_id}})
+  end
+
+  test "remaining 재계산 변별 — 실행 중 다른 실행이 상한을 채우면 두 번째 행을 발송하지 않는다" do
+    # R-8·R-1·RPL-006 — remaining은 매 반복 재계산이다. 첫 행 POST 응답 사이에 다른 실행이
+    # 상한(2)의 나머지 1건을 posted로 채우면 두 번째 행 앞에서 remaining 0 → break.
+    # 시작 시 1회 계산한 구 구현(remaining 2 고정)이라면 두 번째 행도 발송해 이 테스트는 실패한다.
+    @setting.update!(hourly_send_limit: 2)
+    c1 = CollectionTestData.create_comment!(post: @post)
+    c2 = CollectionTestData.create_comment!(post: @post)
+    reply1 = create_reply_row!(comment: c1)
+    reply2 = create_reply_row!(comment: c2)
+    stub_comment_ok(c1.instagram_comment_id)
+    stub_comment_ok(c2.instagram_comment_id)
+    WebMock.stub_request(:post, %r{\Ahttps://graph\.facebook\.com/v27\.0/#{c1.instagram_comment_id}/replies(\?.*)?\z})
+           .to_return do |_request|
+      # 첫 행 발송 사이에 다른 실행이 상한의 마지막 몫을 posted로 소진한 것으로 흉내 낸다
+      concurrent = CollectionTestData.create_comment!(post: @post)
+      InstagramReply.create!(
+        instagram_comment: concurrent, text: "동시 실행 답변", mode: "auto",
+        status: "posted", posted_at: Time.current, instagram_reply_id: "ig-concurrent"
+      )
+      { status: 200, body: JSON.generate({ "id" => "ig-reply-conc" }),
+        headers: { "Content-Type" => "application/json" } }
+    end
+
+    SendRepliesJob.perform_now
+
+    assert_equal "posted", reply1.reload.status
+    assert_equal "pending", reply2.reload.status # 발송 뒤 remaining 0 — 두 번째 행 미발송·break
+    assert_not_requested(:post, %r{\Ahttps://graph\.facebook\.com/v27\.0/#{c2.instagram_comment_id}})
+  end
+
+  test "posting 임대가 살아있으면 다른 실행이 처리 중으로 보고 건너뛴다 (R-2·12.3)" do
+    # 임대 폭(2분) 이내의 posting 행은 이전 실행이 처리 중이다 — 재확인 GET·POST 없이 skip
+    comment = CollectionTestData.create_comment!(post: @post)
+    reply = create_reply_row!(comment: comment, status: "posting",
+                              instagram_reply_id: nil, approved_at: 1.minute.ago,
+                              updated_at: 30.seconds.ago)
+
+    SendRepliesJob.perform_now
+
+    assert_equal "posting", reply.reload.status # 임대 소유 실행이 마감할 행 — 건드리지 않는다
+    assert_not_requested(:get, %r{\Ahttps://graph\.facebook\.com})
+    assert_not_requested(:post, %r{\Ahttps://graph\.facebook\.com})
+  end
+
+  test "posting 임대가 경과하면 재시도 실행이 CAS로 이어받아 발송한다 (R-2·RPL-008·009)" do
+    # 임대(2분) 경과 posting 행 — 5분 간격 재시도 실행이 정상 처리한다
+    comment = CollectionTestData.create_comment!(post: @post)
+    reply = create_reply_row!(comment: comment, status: "posting",
+                              approved_at: 1.minute.ago, updated_at: 6.minutes.ago)
+    stub_comment_ok(comment.instagram_comment_id)
+    stub_create_reply_ok(comment.instagram_comment_id, "ig-reply-lease")
+
+    SendRepliesJob.perform_now
+
+    assert_equal "posted", reply.reload.status
+    assert_equal "ig-reply-lease", reply.instagram_reply_id
   end
 end

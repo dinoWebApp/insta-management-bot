@@ -1,18 +1,19 @@
 <% base = @filter_params.to_unsafe_h.except("page") %>
-<div class="flex items-center justify-between py-3">
+<div class="flex items-center justify-center gap-3 py-3">
   <% if @result.page > 1 %>
-    <%= link_to "← 이전 페이지", comment_inbox_path(base.merge("page" => @result.page - 1)),
-          class: "rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100" %>
+    <%= link_to "← 이전", comment_inbox_path(base.merge("page" => @result.page - 1)),
+          class: "rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
   <% else %>
-    <span class="rounded-md border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-400">← 이전 페이지</span>
+    <span class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-400">← 이전</span>
   <% end %>
 
-  <span class="text-sm text-gray-600"><%= @result.page %> 페이지</span>
+  <span class="inline-flex items-center rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold tabular-nums text-white"><%= @result.page %></span>
+  <span class="text-sm text-gray-500">페이지</span>
 
   <% if @result.has_next %>
-    <%= link_to "다음 페이지 →", comment_inbox_path(base.merge("page" => @result.page + 1)),
-          class: "rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100" %>
+    <%= link_to "다음 →", comment_inbox_path(base.merge("page" => @result.page + 1)),
+          class: "rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
   <% else %>
-    <span class="rounded-md border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-400">다음 페이지 →</span>
+    <span class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-400">다음 →</span>
   <% end %>
 </div>

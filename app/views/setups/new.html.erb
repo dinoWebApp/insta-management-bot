@@ -1,11 +1,11 @@
-<div class="mx-auto max-w-sm pt-24">
-  <h1 class="mb-2 text-center text-2xl font-bold text-gray-900">최초 설정</h1>
-  <p class="mb-8 text-center text-sm text-gray-500">
+<%= render "shared/card" do %>
+  <h1 class="mb-2 text-center text-xl font-bold text-gray-900">최초 설정</h1>
+  <p class="mb-6 text-center text-sm text-gray-500">
     이 서비스를 사용할 관리자 계정 1개를 만듭니다. 이 화면은 최초 1회만 사용할 수 있습니다.
   </p>
 
   <% if @operator.errors.any? %>
-    <div class="mb-6 rounded-md border border-red-300 bg-red-50 p-3" role="alert">
+    <div class="mb-6 rounded-lg border border-red-300 bg-red-50 p-3" role="alert">
       <p class="mb-2 text-sm font-semibold text-red-800">입력 내용을 확인해 주세요.</p>
       <ul class="list-inside list-disc text-sm text-red-700">
         <% @operator.errors.full_messages.each do |message| %>
@@ -19,23 +19,23 @@
     <div>
       <%= form.label :login_id, "로그인 ID", class: "mb-1 block text-sm font-medium text-gray-700" %>
       <%= form.text_field :login_id, autofocus: true, autocomplete: "username",
-            class: "w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" %>
+            class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" %>
     </div>
 
     <div>
       <%= form.label :password, "비밀번호", class: "mb-1 block text-sm font-medium text-gray-700" %>
       <%= form.password_field :password, autocomplete: "new-password", placeholder: "10자 이상",
-            class: "w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" %>
+            class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" %>
       <p class="mt-1 text-xs text-gray-500">10자 이상 입력해 주세요.</p>
     </div>
 
     <div>
       <%= form.label :password_confirmation, "비밀번호 확인", class: "mb-1 block text-sm font-medium text-gray-700" %>
       <%= form.password_field :password_confirmation, autocomplete: "new-password",
-            class: "w-full rounded-md border border-gray-300 px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" %>
+            class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" %>
     </div>
 
     <%= form.submit "계정 만들기",
-          class: "w-full rounded-md bg-blue-600 py-2.5 font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" %>
+          class: "w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2" %>
   <% end %>
-</div>
+<% end %>

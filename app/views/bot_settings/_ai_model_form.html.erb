@@ -1,14 +1,15 @@
 <%# AI 모델 — 허용 목록(BotSetting::AI_MODELS) 안의 라디오 버튼(10.2) %>
-<%= form_with model: setting, url: bot_settings_path, method: :patch, class: "space-y-4 rounded-lg border border-gray-200 bg-white p-6" do |form| %>
-  <h2 class="text-base font-semibold text-gray-900">AI 모델</h2>
-  <div class="mt-2 space-y-2">
-    <% BotSetting::AI_MODELS.each do |model| %>
-      <label class="flex items-center gap-2 text-sm text-gray-700">
-        <%= form.radio_button :ai_model, model %>
-        <%= model %>
-      </label>
-    <% end %>
-  </div>
-  <p class="text-xs text-gray-500">답글 생성·말투 학습에 쓰는 Z.ai 모델입니다. 기본값은 glm-5.3-flash입니다.</p>
-  <%= render "bot_settings/save_button", form: form %>
+<%= render "shared/card", title: "AI 모델" do %>
+  <%= form_with model: setting, url: bot_settings_path, method: :patch, class: "space-y-3" do |form| %>
+    <div class="space-y-2">
+      <% BotSetting::AI_MODELS.each do |model| %>
+        <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50 has-[:checked]:border-indigo-300 has-[:checked]:bg-indigo-50">
+          <%= form.radio_button :ai_model, model, class: "accent-indigo-600" %>
+          <%= model %>
+        </label>
+      <% end %>
+    </div>
+    <p class="text-xs text-gray-500">답글 생성·말투 학습에 쓰는 Z.ai 모델입니다. 기본값은 glm-5.3-flash입니다.</p>
+    <%= render "bot_settings/save_button", form: form %>
+  <% end %>
 <% end %>

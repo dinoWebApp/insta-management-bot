@@ -1,39 +1,38 @@
 <%# 연결 절차 안내 — F2 사전 준비 5단계(공식 문서 링크) %>
-<div class="rounded-lg border border-gray-200 bg-white p-6">
-  <h2 class="text-base font-semibold text-gray-900">연결 절차</h2>
-  <ol class="mt-4 space-y-4">
+<%= render "shared/card", title: "연결 절차" do %>
+  <ol class="space-y-4">
     <li class="flex gap-3">
-      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">1</span>
+      <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">1</span>
       <div class="text-sm">
         <p class="text-gray-900">인스타그램 계정을 전문가 계정(비즈니스·크리에이터)으로 전환합니다.</p>
       </div>
     </li>
     <li class="flex gap-3">
-      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">2</span>
+      <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">2</span>
       <div class="text-sm">
         <p class="text-gray-900">Meta for Developers에서 Facebook 계정으로 로그인해 개발자 등록을 마칩니다. 사용 사례 'Manage messaging & content on Instagram'으로 앱을 만든 뒤, 비즈니스 포트폴리오를 앱에 연결합니다.</p>
-        <%= link_to "Meta for Developers", "https://developers.facebook.com/", target: "_blank", rel: "noopener", class: "mt-0.5 inline-block text-sm text-blue-600 hover:underline" %>
+        <%= link_to "Meta for Developers", "https://developers.facebook.com/", target: "_blank", rel: "noopener", class: "mt-0.5 inline-block text-sm font-medium text-indigo-600 hover:underline" %>
       </div>
     </li>
     <li class="flex gap-3">
-      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">3</span>
+      <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">3</span>
       <div class="text-sm">
         <p class="text-gray-900">앱 대시보드의 'API setup with Unified login' 탭(한국어 대시보드에서도 이 이름은 영문 그대로입니다)에서 권한 2개(<code class="text-xs">instagram_basic</code>, <code class="text-xs">instagram_manage_comments</code>)가 포함된 구성을 선택합니다. 기본 구성에 이 권한이 이미 들어 있습니다. 구성을 만든 뒤에는 왼쪽 메뉴 '비즈니스 Facebook 로그인 &gt; 구성'에 'Instagram API(통합 로그인)' 구성으로 나타납니다.</p>
-        <%= link_to "시작 가이드", "https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started", target: "_blank", rel: "noopener", class: "mt-0.5 inline-block text-sm text-blue-600 hover:underline" %>
+        <%= link_to "시작 가이드", "https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started", target: "_blank", rel: "noopener", class: "mt-0.5 inline-block text-sm font-medium text-indigo-600 hover:underline" %>
       </div>
     </li>
     <li class="flex gap-3">
-      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">4</span>
+      <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">4</span>
       <div class="text-sm">
         <p class="text-gray-900">같은 화면의 'Generate access tokens'에서 본인 계정을 Instagram Tester로 추가합니다. 초대는 PC 브라우저의 인스타그램 웹(설정 &gt; 웹사이트 권한 &gt; 앱 및 웹사이트 &gt; 테스터 초대)에서 수락합니다. '테스터 초대' 탭은 대기 중인 초대가 있을 때만 나타나므로 처음에는 활성·만료됨·삭제됨 탭만 보입니다 — 메타의 계정 추가를 먼저 끝낸 뒤 확인하세요. 초대를 수락한 뒤 'Generate token'으로 토큰을 발급해 복사합니다. 토큰은 한 번만 표시됩니다.</p>
-        <%= link_to "연결 안내", "https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/business-onboarding", target: "_blank", rel: "noopener", class: "mt-0.5 inline-block text-sm text-blue-600 hover:underline" %>
+        <%= link_to "연결 안내", "https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/business-onboarding", target: "_blank", rel: "noopener", class: "mt-0.5 inline-block text-sm font-medium text-indigo-600 hover:underline" %>
       </div>
     </li>
     <li class="flex gap-3">
-      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">5</span>
+      <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">5</span>
       <div class="text-sm">
         <p class="text-gray-900">발급한 토큰을 이 화면에 붙여넣고 '연결하기'를 누릅니다.</p>
       </div>
     </li>
   </ol>
-</div>
+<% end %>

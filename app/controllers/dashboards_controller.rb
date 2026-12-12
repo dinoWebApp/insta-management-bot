@@ -10,6 +10,7 @@ class DashboardsController < ApplicationController
     @tone_summary = ToneLearnings::SummaryQuery.new(connection: @connection).call
 
     @today_comments = today_comments
+    @bot_replies_by_comment = bot_replies_by_comment(@today_comments)
     @today_replies = today_replies
     @onboarding_step = onboarding_step(@connection)
 
@@ -39,8 +40,17 @@ class DashboardsController < ApplicationController
   def today_comments
     InstagramComment.top_level.visible
                     .where(created_at: Time.zone.now.beginning_of_day..)
-                    .includes(:instagram_post, :replies)
+                    .includes(:instagram_post)
                     .newest_first.limit(10).to_a
+  end
+
+  # 댓글별 봇 답글 이력(GEN-011 활성 1행 + 이력) — InstagramComment#replies는 대댓글이라 별도로 읽는다.
+  def bot_replies_by_comment(comments)
+    return {} if comments.empty?
+
+    InstagramReply.where(instagram_comment_id: comments.map(&:id))
+                  .order(created_at: :asc, id: :asc)
+                  .group_by(&:instagram_comment_id)
   end
 
   # 오늘 생성된 답글 최신 10건 — 봇·운영자 전부(11.3 생성 1회 = 1행).

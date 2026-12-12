@@ -19,29 +19,64 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="min-h-screen bg-gray-50 text-gray-900">
-    <header class="border-b border-gray-200 bg-white">
-      <%# 컨테이너 폭 — 화면이 content_for :container_width 로 정하고(기본 6xl) 헤더와 본문이 같은 폭을 쓴다. 로그인 전 화면은 좁은 폼 단에 맞춘다. %>
-      <% width, pad = logged_in? ? [ content_for(:container_width).presence || "max-w-6xl", "px-4" ] : [ "max-w-sm", "px-4 sm:px-0" ] %>
-      <div class="mx-auto flex <%= width %> items-center justify-between <%= pad %> py-3">
-        <%= link_to "인스타 댓글 봇", root_path, class: "text-lg font-bold text-gray-900" %>
-        <% if logged_in? %>
-          <nav class="flex items-center gap-4" aria-label="주 메뉴">
-            <%# 내비 4항목(PRD 9.0 IA) — 대시보드 / 댓글함 / 봇 설정 / 인스타그램 연결 %>
-            <%= link_to "대시보드", root_path, class: "text-sm font-medium text-gray-700 hover:text-gray-900" %>
-            <%= link_to "댓글함", comment_inbox_path, class: "text-sm font-medium text-gray-700 hover:text-gray-900" %>
-            <%= link_to "봇 설정", bot_settings_path, class: "text-sm font-medium text-gray-700 hover:text-gray-900" %>
-            <%= link_to "인스타그램 연결", instagram_connection_path, class: "text-sm font-medium text-gray-700 hover:text-gray-900" %>
-            <%= button_to "로그아웃", logout_path, method: :delete,
-                  class: "rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100" %>
-          </nav>
-        <% end %>
-      </div>
-    </header>
+  <body class="min-h-screen bg-gray-50 text-gray-900 antialiased">
+    <% if logged_in? %>
+      <%# ── 데스크톱: 좌측 고정 사이드바(240px, PRD 13.0) ── %>
+      <aside class="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-gray-200 bg-white md:flex">
+        <div class="flex h-14 items-center gap-2 border-b border-gray-100 px-5">
+          <span class="inline-flex size-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white">IG</span>
+          <span class="text-base font-bold tracking-tight">인스타 댓글 봇</span>
+        </div>
+        <nav class="flex flex-col gap-1 p-3" aria-label="주 메뉴">
+          <%# 내비 4항목(PRD 9.0 IA) — 현재 컨트롤러와 일치하면 주색 배경 %>
+          <%= nav_item "대시보드", root_path, active: controller_name == "dashboards" %>
+          <%= nav_item "댓글함", comment_inbox_path, active: controller_name == "comment_inboxes" %>
+          <%= nav_item "봇 설정", bot_settings_path, active: controller_name == "bot_settings" %>
+          <%= nav_item "인스타그램 연결", instagram_connection_path, active: controller_name == "instagram_connections" %>
+        </nav>
+        <div class="mt-auto border-t border-gray-100 p-3">
+          <%= button_to "로그아웃", logout_path, method: :delete,
+                class: "w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-100" %>
+        </div>
+      </aside>
 
-    <main class="mx-auto <%= content_for(:container_width).presence || "max-w-6xl" %> px-4 py-8">
-      <%= render "shared/flash" %>
-      <%= yield %>
-    </main>
+      <%# ── 모바일(<md): 상단 가로 내비(13.0 — 모바일 상태 확인·승인 유지) ── %>
+      <header class="sticky top-0 z-30 border-b border-gray-200 bg-white md:hidden">
+        <div class="flex h-12 items-center justify-between px-4">
+          <span class="text-base font-bold tracking-tight">인스타 댓글 봇</span>
+          <%= button_to "로그아웃", logout_path, method: :delete,
+                class: "rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700" %>
+        </div>
+        <nav class="flex gap-1 overflow-x-auto px-2 pb-2" aria-label="주 메뉴">
+          <%= nav_item "대시보드", root_path, active: controller_name == "dashboards" %>
+          <%= nav_item "댓글함", comment_inbox_path, active: controller_name == "comment_inboxes" %>
+          <%= nav_item "봇 설정", bot_settings_path, active: controller_name == "bot_settings" %>
+          <%= nav_item "인스타그램 연결", instagram_connection_path, active: controller_name == "instagram_connections" %>
+        </nav>
+      </header>
+
+      <main class="md:ml-60">
+        <%# 컨테이너 폭 — 화면이 content_for :container_width 로 정하고(기본 6xl) 헤더와 본문이 같은 폭을 쓴다 %>
+        <div class="mx-auto <%= content_for(:container_width).presence || "max-w-6xl" %> px-4 py-8">
+          <% if content_for?(:page_title) %>
+            <h1 class="mb-6 text-xl font-bold tracking-tight text-gray-900"><%= yield :page_title %></h1>
+          <% end %>
+          <%= render "shared/flash" %>
+          <%= yield %>
+        </div>
+      </main>
+    <% else %>
+      <%# ── 로그인 전(로그인·최초 설정): 사이드바 없는 중앙 정렬 단일 컬럼 ── %>
+      <main class="flex min-h-screen items-center justify-center px-4">
+        <div class="w-full max-w-sm">
+          <div class="mb-8 flex items-center justify-center gap-2">
+            <span class="inline-flex size-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white">IG</span>
+            <span class="text-xl font-bold tracking-tight">인스타 댓글 봇</span>
+          </div>
+          <%= render "shared/flash" %>
+          <%= yield %>
+        </div>
+      </main>
+    <% end %>
   </body>
 </html>

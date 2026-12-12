@@ -3,11 +3,11 @@
   <meta http-equiv="refresh" content="60">
 <% end %>
 
+<%# 페이지 제목 — 레이아웃 헤더 슬롯(E1 계약) %>
+<% page_title("대시보드") %>
+
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <h1 class="text-2xl font-bold text-gray-900">대시보드</h1>
-    <p class="text-sm text-gray-500">60초마다 자동 갱신 · 지표 기준 '오늘'은 한국 시간입니다</p>
-  </div>
+  <p class="text-sm text-gray-500">60초마다 자동 갱신 · 지표 기준 '오늘'은 한국 시간입니다</p>
 
   <%# 경고(최상단) — 조치 필요 항목만(DSH-003) %>
   <%= render "dashboards/warnings", warnings: @warnings %>
@@ -33,7 +33,7 @@
 
   <%# 오늘 달린 댓글 / 오늘 생성된 답글 %>
   <div class="grid gap-4 lg:grid-cols-2">
-    <%= render "dashboards/today_comments", comments: @today_comments %>
+    <%= render "dashboards/today_comments", comments: @today_comments, bot_replies_by_comment: @bot_replies_by_comment %>
     <%= render "dashboards/today_replies", replies: @today_replies %>
   </div>
 </div>
