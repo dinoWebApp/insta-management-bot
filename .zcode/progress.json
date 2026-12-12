@@ -1,81 +1,236 @@
 {
-  "domain": "zai-effort-low (Z.ai 호출에 reasoning_effort low 기본 전송 — PRD v0.7)",
+  "domain": "stage-3-reply-generation-delivery (3단계 — F5 답글 생성·F6 발송 구현, Batch C)",
   "currentPhase": null,
-  "pipelineType": "fast",
+  "pipelineType": "parallel",
   "phaseHistory": [
     {
       "phase": "phase0_context",
       "status": "DONE",
-      "note": "Z.ai 공식 문서 확인 — reasoning_effort(low·high·max, 기본 max)는 GLM-5.2 이상 지원, glm-5.3-flash 해당"
+      "note": "PRD v0.8 절 색인 재확인·미커밋 5파일(ZAI-EFFORT+실계정 기록) 확인"
     },
     {
-      "phase": "phase1_plan_approval",
+      "phase": "phase1_plan",
+      "status": "DONE",
+      "note": "F5·F6·8.4·10장·11.2 계약·GEN/RPL 분석 → 파형 C1→F5∥F6→3-S 구조"
+    },
+    {
+      "phase": "awaiting_approval",
       "status": "APPROVED",
       "at": "2026-12-12",
-      "note": "AskUserQuestion 승인 — 봇의 Z.ai 호출 기본 low(하네스 effort와 다른 대상임을 질의에서 구분)"
+      "note": "미커밋 변경은 커밋 후 진행(3abeaed) + 플랜 승인"
     },
     {
       "phase": "phase2_docs",
       "status": "DONE",
-      "note": "PRD 10.2 사고 항목 + 문서 정보 v0.7"
+      "note": "PRD v0.8(F5·F6 구현 방식·10.1.1 POST 본문+분류 표·10.2 답글 생성·11.3 신설)·AGENTS.md 199줄·01_plan.md·02_prd_update.md"
     },
     {
-      "phase": "phase3_implement",
+      "phase": "phase3_foundation",
       "status": "DONE",
-      "note": "developer-lite — client.rb(chat_json 키워드 인자 reasoning_effort 기본 low, 본문 최상위 키) + client_test 2건 추가. 58 runs 255 assertions 0 failure·zeitwerk·rubocop 통과. generate_profile_service_test는 본문 exact-match 단언이 없어 미수정"
+      "note": "C1 — 마이그레이션(instagram_replies+부분 유니크·comments 건너뜁 열)·InstagramReply 상태 머신(키워드 전용 at:)·record_generation_skip!·ReplyTargetError+reply_failure_kind 분류·create_reply POST 본문. 382 runs 1813 assertions 중 구 계약 테스트 1건 실패(POST 본문 계약 충돌) → 오케스트레이터가 재작성 예정(계약 변경 테스트는 리뷰 앞 규칙)"
     },
     {
-      "phase": "phase3_gate",
+      "phase": "phase3_parallel_f5",
       "status": "DONE",
-      "note": "전체 게이트 통과(381 runs 1812 assertions 0 failure·rubocop 112 files 0·zeitwerk·brakeman 0) + 실제 Z.ai 스모크 성공 — reasoning_effort low 수용, 사고 토큰 1개만 소비(응답 {'answer':'ok'})"
+      "note": "F5 생성 도메인 5파일 신규 — PendingTargetsQuery·GenerateReplyService(프롬프트·가드·GEN-009 재생성·GEN-010/012 경계)·RegenerateReplyService·GenerateRepliesJob(봇 꺼짐 즉시 종료). GEN-011 pending 대체는 hold 마감 예외(3-S·리뷰 확인 포인트). 3-S 결선 3건 요청"
     },
     {
-      "phase": "phase5_review",
-      "status": "APPROVED",
-      "note": "reviewer-lite — APPROVED, SUGGEST 2(nil 가드·커밋 분리 참고). SUGGEST 1은 오케스트레이터가 바로 수정, SUGGEST 2는 커밋 때 귀속 분리"
+      "phase": "phase3_parallel_f6",
+      "status": "DONE",
+      "note": "F6 발송 도메인 9파일 신규 — DeliverReplyService(직전 확인·분류·posting 유지)·SendRepliesJob(retry_on 5분×3·재던지기 절)·운영자 작업 6종·HourlySentCountQuery. RPL-010 전용 결선 stop!·auth는 mark_broken!. 봇 답글 행 find-or-create(author_kind=bot). 3-S 결선: 잡 체인·REJECT_REASONS ko.yml 이관 판단·replies 빈 fixture"
+    },
+    {
+      "phase": "phase3_parallel_f5_fix",
+      "status": "DONE",
+      "note": "F5 계약 편차 수정 — Query는 평가 대상을 넓게(필터 제거), Service가 사유 체인 판정(운영자 댓글→방문자 대댓글→봇 꺼짐→숨김·삭제→유효 시간→차단 2종→이미 답한 댓글) 후 SKIP_REASONS 라벨 기록. 답글 행 존재 댓글은 조용히 생략(무한 재생성 방지 — GEN-010 상한 유지)"
+    },
+    {
+      "phase": "phase7_parallel_tests",
+      "status": "IN_PROGRESS",
+      "note": "7-P 테스트 3분할 병렬 — T-C(모델·클라이언트 계약)∥T-G(생성 GEN-001~012)∥T-D(발송 RPL·잡 체인). 실행은 tmp/rt.sh 직렬화, 공유 스텁 수정 금지"
+    },
+    {
+      "phase": "phase7_test_tg_defects",
+      "status": "IN_PROGRESS",
+      "note": "T-G가 찾은 코드 버그 2건 — Phase 6 최소 수정 위임"
     },
     {
       "phase": "phase6_fix",
       "status": "DONE",
-      "note": "오케스트레이터 수정분 — SUGGEST 1(nil 가드 + 테스트 1건) 반영. 382 runs 1813 assertions 0 failure·rubocop 0"
+      "note": "T-G 발견 코드 버그 2건 수정 — revise_text! 키워드 인자(2단계 교훈 재발)·가드 이원화(자동 경로 무한 재생성 방지+Regenerate 경로 복구). T-G 47 runs 176 assertions 0 failures"
     },
     {
-      "phase": "phase9_close",
+      "phase": "phase7_gate",
       "status": "DONE",
-      "note": "최종 보고. 커밋하지 않음(요청 시 — PRD 14장 갱신분과 이번 배치의 귀속 분리 참고)"
+      "note": "7-S 배치 게이트 — 503 runs 2216 assertions 0 failures·rubocop 141 files 0·zeitwerk OK·brakeman 0 → 07_test_report.md"
+    },
+    {
+      "phase": "phase5_review",
+      "status": "CHANGES_REQUESTED",
+      "note": "BLOCKER 2·CRITICAL 2·WARNING 3·MINOR 4 → Phase 6"
+    },
+    {
+      "phase": "phase6_fix",
+      "status": "DONE",
+      "note": "리뷰 지적 최소 수정 완료 — B1 발송 직전 재가드·B2 원자 CAS 점유·C1 게시 감지 선행(학습 오염 차단)·C2 stop 후 즉시 중단·W/M 대부분"
+    },
+    {
+      "phase": "phase7_gate",
+      "status": "DONE",
+      "note": "7-S 재게이트 — 515 runs 2266 assertions 0 failures·rubocop 141 files 0·zeitwerk OK·brakeman 0"
+    },
+    {
+      "phase": "phase5_rereview_final",
+      "status": "APPROVED",
+      "note": "최종 판정 APPROVED — BLOCKER 0·CRITICAL 0·WARNING 2(비차단·이관)"
+    },
+    {
+      "phase": "phase8_run",
+      "status": "DONE",
+      "note": "체인 스모크 9확인 통과(생성 4·발송 3·계정 제한 1·정지 뒤 무동작 1)·서버 기동 6확인·외부 호출 0건 → 08_run_report.md. 검증 스크립트 결함 4건(시드 pair post·봇 플래그·/replies 스텁·중복 문구)은 스크립트 쪽 수정 — 앱 코드 무변경"
+    },
+    {
+      "phase": "phase9_report",
+      "status": "DONE",
+      "note": "최종 보고. 커밋하지 않음(요청 시 main에 직접 반영)"
     }
   ],
   "delegations": [
     {
-      "phase": "phase3_implement",
-      "task": "구현",
+      "phase": "phase3_foundation",
+      "task": "C1",
       "profile": "insta-management-bot-developer-lite",
       "status": "DONE",
-      "verified": "오케스트레이터가 diff 대조 중",
-      "record": "_workspace/parallel/ZAI-EFFORT/03_implementation.md"
+      "verified": "diff 대조·계약 테스트 재작성(오케스트레이터)·게이트 복구",
+      "record": "_workspace/parallel/C1/03_implementation.md"
+    },
+    {
+      "phase": "phase3_parallel",
+      "task": "F5",
+      "profile": "insta-management-bot-developer-lite",
+      "status": "DONE",
+      "verified": "diff 대조 — 건너뜀 기록 계약 편차 1건 수정 지시 후 재검증",
+      "record": "_workspace/parallel/F5/03_implementation.md"
+    },
+    {
+      "phase": "phase3_parallel",
+      "task": "F6",
+      "profile": "insta-management-bot-developer-lite",
+      "status": "DONE",
+      "verified": "diff 대조 — 소유권·RPL 핵심 배치 확인",
+      "record": "_workspace/parallel/F6/03_implementation.md"
+    },
+    {
+      "phase": "phase3_integration",
+      "task": "3-S",
+      "profile": "insta-management-bot-developer-lite",
+      "status": "DONE",
+      "verified": "잡 체인 결선·빈 fixture·382 runs 0 failures·스모크",
+      "record": "_workspace/03_implementation.md"
+    },
+    {
+      "phase": "phase7_parallel_tests",
+      "task": "T-C",
+      "profile": "insta-management-bot-tester-lite",
+      "status": "DONE",
+      "verified": "재실행 50 runs 119 assertions 0 failures(스코프 경로)",
+      "record": "_workspace/parallel/T-C/07_test_report.md"
+    },
+    {
+      "phase": "phase7_parallel_tests",
+      "task": "T-D",
+      "profile": "insta-management-bot-tester-lite",
+      "status": "DONE",
+      "verified": "재실행 50 runs 167 assertions 0 failures — 실패 3건은 테스트 오류(GEN-011 행 구조·retry_on 큐잉 의미)였고 수정, 코드 버그 없음",
+      "record": "_workspace/parallel/T-D/07_test_report.md"
+    },
+    {
+      "phase": "phase7_parallel_tests",
+      "task": "T-G",
+      "profile": "insta-management-bot-tester-lite",
+      "status": "DONE",
+      "verified": "47 runs·146 assertions — 9건 실패는 전부 코드 버그(위치 인자 호출·재생성 경로 차단), 테스트는 PRD 기대값 → Phase 6으로",
+      "record": "_workspace/parallel/T-G/07_test_report.md"
+    },
+    {
+      "phase": "phase6_fix",
+      "task": "F6-FIX",
+      "profile": "insta-management-bot-developer-lite",
+      "status": "DONE",
+      "verified": "T-G 스코프 재검증 47 runs 0 failures",
+      "record": "_workspace/parallel/F5/03_implementation.md"
     },
     {
       "phase": "phase5_review",
-      "task": "리뷰",
+      "task": "R",
       "profile": "insta-management-bot-reviewer-lite",
       "status": "DONE",
-      "result": "APPROVED — SUGGEST 2",
-      "record": "_workspace/parallel/ZAI-EFFORT/05_review.md"
+      "scope": "Batch C 전체 diff(읽기 전용, 1-hop 포함)",
+      "result": "CHANGES_REQUESTED — BLOCKER 2(URL 가드 미재검사·원자 점유 아님)·CRITICAL 2(재시도 마감이 학습 오염 유발·계정 제한 후 배치 지속)·WARNING 3·MINOR 4. 검증: 지정 테스트 부분집합 108 runs 0 failures",
+      "record": "_workspace/05_review.md"
+    },
+    {
+      "phase": "phase6_fix",
+      "task": "R-FIX2",
+      "profile": "insta-management-bot-developer-lite",
+      "status": "DONE",
+      "scope": "리뷰 지적 전체(B1·B2·C1·C2·W1·W2·M1·M3·M4 — W3·M2는 기록/문서 이관)",
+      "verified": "스코프 재검증 80 runs 298 assertions 0 failures·테스트 무수정. B2 잔여 창(동시 posting 재처리)은 기록만 — 재리뷰 판정 대상",
+      "record": "_workspace/parallel/F6/06_fix.md"
+    },
+    {
+      "phase": "phase5_rereview",
+      "task": "R2",
+      "profile": "insta-management-bot-reviewer-lite",
+      "status": "DONE",
+      "scope": "6-2 수정분(읽기 전용)",
+      "result": "CHANGES_REQUESTED — BLOCKER 0·CRITICAL 1(R-1 상한 무효화)·WARNING 3(R-2 잔여 창·R-3 auth 경로·R-4 테스트 공백)·MINOR 2(R-5·R-6). 1차 11건 중 9건 해소 확인·130 runs 0 failures",
+      "record": "_workspace/05_review.md"
+    },
+    {
+      "phase": "phase6_fix",
+      "task": "R-FIX3",
+      "profile": "insta-management-bot-developer-lite",
+      "status": "DONE",
+      "scope": "재리뷰 R-1·R-3·R-5",
+      "verified": "스코프 재검증 38 runs 135 assertions 0 failures·테스트 무수정",
+      "record": "_workspace/parallel/F6/06_fix.md"
+    },
+    {
+      "phase": "phase7_parallel_tests",
+      "task": "T-R4",
+      "profile": "insta-management-bot-tester-lite",
+      "status": "DONE",
+      "scope": "재리뷰 R-4 테스트 공백(B1·B2·C2·M3·M4·R-1·R-3·R-5)",
+      "verified": "보강 12건 추가·스코프 89 runs 341 assertions 0 failures·기존 깨짐 없음·구현 부작용 없음",
+      "record": "_workspace/parallel/T-D/07_test_report.md(보강 절)"
+    },
+    {
+      "phase": "phase5_rereview_final",
+      "task": "R3",
+      "profile": "insta-management-bot-reviewer-lite",
+      "status": "DONE",
+      "scope": "최종 판정(루프 2/2)",
+      "result": "APPROVED — BLOCKER 0·CRITICAL 0. 6-3 3건 해소·R-4 12건 신뢰성·이관 4건 불변. 잔여: R-7·R-8 WARNING(승인 비차단·4단계 이관)·관찰 2",
+      "record": "_workspace/05_review.md(최종 재리뷰 절)"
     }
   ],
   "testSummary": {
-    "runs": 382,
-    "assertions": 1813,
+    "runs": 515,
+    "assertions": 2266,
     "failures": 0,
-    "rubocop": "112 files, no offenses",
+    "rubocop": "141 files, no offenses",
     "brakeman": "0 warnings",
-    "previous": "379 runs, 1810 assertions"
+    "previous": "382 runs, 1813 assertions",
+    "report": "_workspace/07_test_report.md"
   },
   "batch": {
-    "id": "ZAI-EFFORT",
-    "name": "Z.ai 호출 reasoning_effort low 기본",
+    "id": "C",
+    "name": "3단계(F5 답글 생성 + F6 발송)",
     "status": "COMPLETED",
-    "waves": "2(문서) → 3(구현·developer-lite) → 게이트+실호출 스모크 → 5(리뷰) → 9(보고)",
+    "waves": "2 → 3-C1(기반) → 3-P(F5 ∥ F6) → 3-S → 7-P(T-C ∥ T-G ∥ T-D) → 7-S → 4 → 5 → 6? → 8 → 9",
+    "note": "2단계(Batch B)와 같은 병렬 구조. 화면 없음 — UI는 4단계",
+    "backup": "tmp/backup/batch-c-pre-3p-20261212-165834.tgz",
     "committed": false,
     "commitBranch": "main(직접)"
   },
@@ -90,7 +245,9 @@
     "테스터 초대 수락 경로": "PC 브라우저 instagram.com (2026-12-11)",
     "토큰 만료": "만료 없음 — 시스템 사용자 액세스 토큰, 대시보드 구성 미리보기 스크린샷으로 확인 (2026-12-11)",
     "대시보드 메뉴": "탭 이름 'API setup with Unified login'은 한국어 대시보드에서도 영문 그대로, 만든 구성은 '비즈니스 Facebook 로그인 > 구성'에 'Instagram API(통합 로그인)'로 표시",
-    "실계정 확인(2단계 14장 #8~#11)": "2026-12-12 완료 — 운영자가 하네스 직접 진행을 지시(1회성, PRD 12.6 하네스 실호출 금지를 이 검증에 한해 운영자가 풀어줌). 수집 1주기: 게시글 29·댓글 1373·55.4초·페이지 29·사용량 0%. 점검: API comments_count와 저장 행 29/29 일치, 최신순 간접 확인 29/29, 대댓글 632건 묶음 저장(잘림 트리거 50건+ 미관찰), 숨김 0(미관찰), FEED 29/29. '다시 학습': 43.4초·예시 638쌍·프로필 7줄 생성 성공(호출 모델 glm-5.3-flash). 학습 중 실시간 새 게시글 1·댓글 19건이 변경 조회로 반영(COL-007 실동작). 결과는 PRD 14장에 반영"
+    "실계정 확인(2단계 14장 #8~#11)": "2026-12-12 완료 — 운영자가 하네스 직접 진행을 지시(1회성, PRD 12.6 하네스 실호출 금지를 이 검증에 한해 운영자가 풀어줌). 수집 1주기: 게시글 29·댓글 1373·55.4초·페이지 29·사용량 0%. 점검: API comments_count와 저장 행 29/29 일치, 최신순 간접 확인 29/29, 대댓글 632건 묶음 저장(잘림 트리거 50건+ 미관찰), 숨김 0(미관찰), FEED 29/29. '다시 학습': 43.4초·예시 638쌍·프로필 7줄 생성 성공(호출 모델 glm-5.3-flash). 학습 중 실시간 새 게시글 1·댓글 19건이 변경 조회로 반영(COL-007 실동작). 결과는 PRD 14장에 반영",
+    "3단계 실제 1건 발송": "2026-12-12 완료 — 운영자 지시로 하네스가 직접 실행(1회성 PRD 12.6 예외). 운영자 자신의 답글(방문자 댓글 아님)에 테스트 문구 create_reply → **JSON 본문 수용 확인**(응답 id 17자) → 즉시 delete_comment 삭제 완료(16장 절차). 공개 노출 수 초·삭제로 잔존 없음. 신규 실측: hidden·replies 필드는 최상위 댓글 전용, 대댓글 행 GET 시 #100(→ PRD 10.1.1 반영). 미확인 잔여: 14장 #6(숨긴 댓글 등록 오류 코드 — 숨긴 댓글이 생길 때)·#3·#7",
+    "잔여 실측(#6·#11)": "2026-12-12 완료 — #6: 숨긴 최상위 댓글에 답글 등록 시 **오류 없이 허용**(테스트 댓글 숨김→답글→즉시 삭제·숨김 해제·원댓글 삭제로 정리). 숨김 파라미터는 hide(hidden 아님 — #100 실측). API가 막지 않으므로 RPL-004 직전 확인이 유일 방어선(구현·테스트 완료). #11: 전체 게시글 100건 전부 FEED(CAROUSEL_ALBUM 93·IMAGE 7) — 릴스·광고·라이브 미사용 계정. 잔여: #3(개인 계정 필요)·#7(시간 관찰)"
   },
   "previousBatches": [
     {
@@ -138,37 +295,37 @@
       "id": "ZAI-CRED",
       "status": "COMPLETED",
       "committed": true,
-      "commitBranch": "main(직접)",
       "mergedToMain": true,
-      "record": "_workspace/parallel/ZAI-CRED/"
+      "record": "_workspace_prev4/parallel/ZAI-CRED/"
     },
     {
       "id": "ZAI-EFFORT",
       "status": "COMPLETED",
-      "committed": false,
-      "record": "_workspace/parallel/ZAI-EFFORT/"
+      "committed": true,
+      "commit": "ce736ea+3abeaed",
+      "mergedToMain": true,
+      "record": "_workspace_prev4/parallel/ZAI-EFFORT/"
     }
   ],
   "operatorTodo": [
-    "개발 DB 복원 완료(2026-12-12) — 개발 서버를 켜면 실제 계정·연결이 보인다. '지금 확인'(연결 확인)은 운영자가 직접 누른다",
-    "운영 배포는 별도 승인(git-deploy 스킬) — main 병합 뒤 CI 결과를 먼저 확인한다",
-    "Z.ai API 키 — credentials 등록 완료(2026-12-11 확인). 운영 배포 시 같은 credentials가 컨테이너에 함께 간다(재배포만 하면 된다). (.env를 만들었다면 값이 옮겨졌으니 파일을 지운다)",
-    "실계정 확인(PRD 14장 #8~#11): '다시 학습' 버튼과 bin/rails runner \"CollectCommentsJob.perform_later\"로 대댓글 묶음·최신순 정렬·수집 소요 시간·한도 사용량 확인",
-    "운영 배포 뒤 주기 작업 확인(매분 수집·주 1회 학습 — config/recurring.yml)과 연결 정기 확인(하루 2회) 이력 확인",
-    "3단계(F6)에서 테스트 게시글 1건으로 실제 대댓글 등록·삭제 확인(PRD 14장 #6·#3도 그때 확인)",
-    "후속 제안: 리뷰 SUGGEST 3건과 위조 방지가 켜진 통합 테스트 추가",
-    "후속(ZAI-CRED 리뷰): 테스트용 분리 credentials(config/credentials/test.yml.enc), ai_key_missing 문구에 운영 재배포 절차 덧붙임(4~5단계 때)",
-    "2026-12-12부터 모든 작업은 main에서 직접 커밋·푸시한다(기능 브랜치 미사용 — AGENTS.md 반영). 푸시 뒤 main CI 결과를 확인한다"
+    "[완료] 잔여 실측(2026-12-12): #6 숨긴 댓글 등록 허용 확인(RPL-004가 유일 방어선)·#11 FEED 100/100. 남은 실측: #3(개인 계정 필요 — 유발 불가)·#7(개발 모드 장기 운영 — 시간 관찰)",
+    "커밋·푸시는 요청 시(main에 직접 — Batch C는 아직 커밋하지 않았다)",
+    "4단계(F7 대시보드·F8 댓글함·F9 설정) — 승인 모드 운영을 위한 화면. 3단계 서비스 진입점을 호출한다",
+    "4단계/운영 과제: R-2 posting 임대 잔여 창(W)·R-7 희귀 정렬 창(W)·R-8 R-1 테스트 변별력·W3 이력 행 재스캔 성능·위조 방지 켠 통합 테스트",
+    "운영 배포 뒤 주기 작업 확인(매분 수집→생성→발송 체인·주 1회 학습·연결 확인 하루 2회 — config/recurring.yml)",
+    "후속 제안: 숨김 댓글에 단 답글의 학습 제외 여부·학습 총 페이지 예산·'수집한 댓글' 수 기준(리뷰 SUGGEST — 제품 판단)"
   ],
-  "lastUpdated": "2026-12-12T16:45:23+09:00",
+  "lastUpdated": "2026-12-12T18:49:02+09:00",
   "review": {
     "verdict": "APPROVED",
+    "initial": "CHANGES_REQUESTED(B2·C1·C2·W3·M4)",
     "blocker": 0,
-    "major": 0,
+    "critical": 0,
+    "warning": 2,
     "minor": 0,
-    "suggest": 2,
-    "fixed": "SUGGEST 1(nil 가드) 즉시 반영",
-    "followUps": "SUGGEST 2(커밋 귀속 분리)는 커밋 때",
-    "record": "_workspace/parallel/ZAI-EFFORT/05_review.md"
+    "loops": "2회(상한 도달)",
+    "fixed": "1차 11건 중 9건 + R-1·R-3·R-5 + R-4 테스트 보강 12건",
+    "followUps": "R-2 posting 임대 잔여 창(W)·R-7 희귀 정렬 창(W)·R-8 R-1 테스트 변별력·W3 성능 기록 — 4단계/운영 과제",
+    "record": "_workspace/05_review.md"
   }
 }
