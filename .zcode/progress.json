@@ -1,6 +1,6 @@
 {
   "domain": "stage-4-screens (4단계 — F7 대시보드·F8 댓글함·F9 설정, Batch D)",
-  "currentPhase": null,
+  "currentPhase": "phase6_fix",
   "pipelineType": "parallel",
   "phaseHistory": [
     {
@@ -67,6 +67,11 @@
       "phase": "phase9_report",
       "status": "DONE",
       "note": "최종 보고. 커밋하지 않음(요청 시 main에 직접 반영)"
+    },
+    {
+      "phase": "phase8_ci_red",
+      "status": "IN_PROGRESS",
+      "note": "main CI test failure — ZAi::ConfigurationError(GEN-011 테스트). 원인: RegenerateReplyService 기본 인자 client: ZAi::Client.new가 초기화 시 평가 → 재생성 가능 검사 전 키 미설정 환경(CI 무마스터키)에서 raise. 로컬은 credentials에 실제 키가 있어 미발생"
     }
   ],
   "delegations": [
@@ -273,6 +278,13 @@
       "scope": "6-4 수정 + N1 해소 확인(루프 2/2)",
       "result": "APPROVED — BLOCKER 0·CRITICAL 0. 부수 M6 1건(부분 유니크 인덱스상 비활성이라 새 pending 행 가능, pending 대상은 mark_hold! 마감) 기록: instagram_reply_test revise_text! 1ms 경합(Batch C 유산) — 다음 배치",
       "record": "_workspace/05_review.md(최종 확인 절)"
+    },
+    {
+      "phase": "phase8_ci_red",
+      "task": "CI-FIX",
+      "profile": "개발자 위임 예정",
+      "status": "PENDING",
+      "scope": "RegenerateReplyService lazy client(재생성 검사 후 생성)"
     }
   ],
   "testSummary": {
@@ -374,7 +386,7 @@
     "운영 배포 뒤 주기 작업 확인(매분 수집→생성→발송 체인·주 1회 학습·연결 확인 하루 2회 — config/recurring.yml)",
     "후속 제안: 숨김 댓글에 단 답글의 학습 제외 여부·학습 총 페이지 예산·'수집한 댓글' 수 기준(리뷰 SUGGEST — 제품 판단)"
   ],
-  "lastUpdated": "2026-12-12T20:12:41+09:00",
+  "lastUpdated": "2026-12-12T20:23:54+09:00",
   "review": {
     "verdict": "APPROVED",
     "initial": "CHANGES_REQUESTED(B2·C1·C2·W3·M4)",
