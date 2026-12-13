@@ -1,23 +1,21 @@
-# 03 구현 기록 — "다시 생성" 비동기화(2026-12-13 운영 장애 대응)
 
-## 변경 파일 (4개)
+## 2026-12-13 Standard Phase 3 — CI 실패 2건·대시보드 수치 불일치 수정
 
-1. `app/jobs/regenerate_reply_job.rb` (신규) — RegenerateReplyJob. `find_by(id:)`로 답글 조회(없으면 무시), `ReplyGenerations::RegenerateReplyService.new.call(reply:)` 호출, 결과 로그. 잡 재시도 없음(AI 재시도는 GEN-010이 서비스 내 1회, 실패는 이력 행으로 남아 운영자가 재진행 가능).
-2. `app/controllers/comment_inboxes_controller.rb` — regenerate 액션 비동기화. 최신 답글 조회 → `REGENERABLE_STATUSES` 외 상태(posting·posted)는 즉시 alert 거절 → `::RegenerateReplyJob.perform_later(reply.id)` 후 "진행 중" notice로 303 응답. 동기 서비스 호출·result 분기 제거. 주의: 잡 상수는 `::RegenerateReplyJob`로 최상위 참조(컨트롤러 네임스페이스 중첩 시 `ReplyGenerations::RegenerateReplyJob` NameError — zeitwerk는 통과하지만 런타임 실패).
-3. `test/jobs/regenerate_reply_job_test.rb` (신규) — WebMock `stub_z_ai`로 Z.ai 스텁(외부 실호출 금지). hold 답글 1건 → perform_now → 새 pending 행 생성·이전 행 hold 이력 유지(RPL-011). 존재하지 않는 reply_id는 무시 통과.
-4. `test/controllers/comment_inboxes_controller_test.rb` — regenerate 테스트 갱신: (a) `assert_enqueued_with job: RegenerateReplyJob, args:` + "진행 중" 플래시·요청 내 새 행 미생성 단언, (b) posted는 즉시 alert("발송 중이거나 발송된 답글은 다시 생성할 수 없습니다") + `assert_no_enqueued_jobs`, (c) 답글 없음 케이스 유지.
+- `test/test_helper.rb`: 전역 더미 `z_ai.api_key` 세팅(CI 키 없는 환경에서 `ZAi::Client.new` 초기화 ConfigurationError 방지 — HTTP는 WebMock이 가로챔다)
+- `test/support/collection_test_data.rb`: `create_post!`·`create_comment!` 식별자에 `SecureRandom.hex(4)` 접미사 — 테스트 케이스 간 시퀀스 리셋으로 인한 uniqueness 간헐 실패 제거(`require "securerandom"` 추가)
+- `app/queries/dashboards/today_metrics_query.rb`: `pending_now`에 운영자 대댓글 있는 댓글 제외 — 승인 대기 함(`bot_pending_replies`)과 동일 기준(9.2·RPL-001)
+- `test/queries/dashboards/today_metrics_query_test.rb`: 운영자 대댓글 제외 테스트 1건 추가
+- `client_test.rb` 무변경 — 기존 테스트가 config 임시 변경·복원 구조라 전역 더미 키와 충돌 없음
 
-## 계약 준수
+검증: `bin/rubocop` 167 files no offenses · 스코프 테스트 94 runs, 320 assertions, 0 failures, 0 errors
 
-- RegenerateReplyService 무변경(REGENERABLE_STATUSES·GEN-011 경합 방어 유지, 잡에서 그대로 호출)
-- PRD 9.3(백그라운드 잡·진행 중 안내·재생성 불가 즉시 거절) 반영
+## 추가 위임 (2026-12-13 운영 실측 2건 — 절약 모드 Standard Phase 3)
 
-## 검증 결과
-
-- `bin/rubocop`: 167 files, no offenses
-- `bin/rails zeitwerk:check`: All is good
-- `bin/rails test test/jobs/regenerate_reply_job_test.rb test/controllers/comment_inboxes_controller_test.rb`: 29 runs, 125 assertions, 0 failures, 0 errors, 0 skips
-
-## 적용 Rule ID
-
-RPL-011 · GEN-010 · GEN-011 · SEC-006(외부 API 스텁만 사용) · Turbo 규약(303)
+- `app/services/reply_generations/generate_reply_service.rb`
+  - 시스템 프롬프트에 담백·간결 지시 추가: "짧고 담백하게 쓴다 — 1~2문장, 과장된 칭찬·아부 표현 금지"(문장 완전성 지시 뒤 한 줄)
+  - `MAX_TOKENS` 3000 → 5000 상향(주석 갱신 — reasoning high의 사고 토큰이 3000도 초과해 ResponseError 실패한 운영 실측)
+- `test/services/reply_generations/generate_reply_service_test.rb`
+  - max_tokens 단언 3000 → 5000 갱신(테스트명·주석 포함)
+  - "짧고 담백한 답글 지시" 단언 테스트 1건 추가(10.2)
+- 검증: `bin/rubocop` 0 offense · 대상 테스트 68 runs, 247 assertions, 0 failures, 0 errors
+- 적용 Rule: 10.2, GEN-007(길이·톤 품질 보조)
