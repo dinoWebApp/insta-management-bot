@@ -12,7 +12,8 @@
 <%= render "shared/card" do %>
   <div class="flex items-center justify-between">
     <h3 class="text-sm font-medium text-gray-500">오늘 생성된 답글</h3>
-    <%= link_to "전체 보기", "/comment_inbox?period=today", class: "text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline" %>
+    <%= link_to "전체 보기", "/comment_inbox?period=today", data: { turbo_frame: "_top" },
+          class: "text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline" %>
   </div>
   <div class="mt-3">
   <% if replies.empty? %>

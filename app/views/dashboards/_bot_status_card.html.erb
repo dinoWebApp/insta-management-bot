@@ -37,9 +37,11 @@
     <span class="text-sm text-gray-500">모드 전환:</span>
     <%= button_to "자동 모드", bot_settings_path, method: :patch,
           params: { bot_setting: { mode: "auto" } },
+          data: { turbo_frame: "_top" },
           class: setting.mode == "auto" ? active_mode_class : inactive_mode_class %>
     <%= button_to "승인 모드", bot_settings_path, method: :patch,
           params: { bot_setting: { mode: "approval" } },
+          data: { turbo_frame: "_top" },
           class: setting.mode == "approval" ? active_mode_class : inactive_mode_class %>
     <span class="text-xs text-gray-400"><%= setting.mode == "approval" ? "현재 승인 모드" : "현재 자동 모드" %></span>
   </div>

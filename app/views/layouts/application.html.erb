@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="ko">
+<%# Turbo Drive 끔 — 전통 서버 렌더링(운영 기존 동작). 대시보드 부분 갱신은 turbo-frame+Stimulus가 별개로 동작한다(9.2) %>
+<html lang="ko" data-turbo="false">
   <head>
     <title><%= content_for(:title) || "인스타 댓글 봇" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -27,6 +28,25 @@
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
       }
+
+      // PWA 시작 화면 복원(PRD 13.4) — 현재 경로를 IndexedDB(sw.js와 같은 schema)에 기록해
+      // 앱 재시작 시 SW가 "/" 대신 마지막 화면으로 되돌린다. 로그인 전 경로는 기록하지 않는다.
+      const NAV_EXCLUDE_PREFIXES = ["/login", "/session", "/up", "/manifest.json", "/sw.js"];
+      function recordLastPath() {
+        try {
+          const path = location.pathname;
+          if (NAV_EXCLUDE_PREFIXES.some((prefix) => path.startsWith(prefix))) return;
+          const open = indexedDB.open("imb-nav", 1);
+          open.onupgradeneeded = () => open.result.createObjectStore("kv");
+          open.onsuccess = () => {
+            const db = open.result;
+            const tx = db.transaction("kv", "readwrite").objectStore("kv").put(path, "last_path");
+            tx.onerror = () => {};
+          };
+        } catch (error) { /* 기록 실패는 무시한다 */ }
+      }
+      recordLastPath();
+      document.addEventListener("turbo:load", recordLastPath);
     </script>
   </head>
 

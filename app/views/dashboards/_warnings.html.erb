@@ -39,6 +39,7 @@
           </div>
         </div>
         <%= link_to "이동해서 확인", warning.path,
+              data: { turbo_frame: "_top" },
               class: "shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-colors #{tone[:button]}" %>
       </div>
     <% end %>

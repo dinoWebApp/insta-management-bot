@@ -337,6 +337,18 @@ module ReplyGenerations
       assert_includes system, "재조합"
     end
 
+    test "시스템 프롬프트에 이모지·내용 정합 지시가 들어간다(10.2)" do
+      # 2026-12-13 운영 실측 — 고기파티 댓글에 내용과 무관한 이모지가 붙은 것을 막는다
+      fresh_comment
+      client.enqueue_content(reply_json("답변"))
+
+      service.call
+
+      system = client.requests[0][:system]
+      assert_includes system, "댓글·게시글 내용과 맞는 것만 쓴다"
+      assert_includes system, "내용과 무관한 이모지를 장식으로 붙이지 않는다"
+    end
+
     test "요청에 temperature 0.9가 전달된다(10.2)" do
       fresh_comment
       client.enqueue_content(reply_json("답변"))

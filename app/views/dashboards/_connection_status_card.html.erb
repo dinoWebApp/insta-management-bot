@@ -12,7 +12,8 @@
   <% if connection.nil? %>
     <p class="mt-4 text-sm text-gray-500">연결된 인스타그램 계정이 없습니다.</p>
     <div class="mt-3">
-      <%= link_to "연결 화면으로 이동", "/instagram_connection", class: "text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline" %>
+      <%= link_to "연결 화면으로 이동", "/instagram_connection", data: { turbo_frame: "_top" },
+            class: "text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline" %>
     </div>
   <% else %>
     <dl class="mt-4 space-y-2 text-sm">

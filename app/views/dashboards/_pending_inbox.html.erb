@@ -7,7 +7,7 @@
     </div>
     <% if @pending_count.positive? %>
       <%= button_to "승인하고 발송", "/dashboards/approve_all", method: :post,
-            data: { turbo_confirm: "승인 대기 답글 #{@pending_count}건을 모두 승인해 발송하시겠습니까?" },
+            data: { turbo_confirm: "승인 대기 답글 #{@pending_count}건을 모두 승인해 발송하시겠습니까?", turbo_frame: "_top" },
             class: "whitespace-nowrap rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
     <% end %>
   </div>
@@ -29,6 +29,7 @@
       <% end %>
     </ul>
     <%= link_to "댓글함에서 전체 보기", "/comment_inbox?status=pending_approval",
+          data: { turbo_frame: "_top" },
           class: "mt-4 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline" %>
   <% end %>
 <% end %>

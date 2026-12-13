@@ -30,14 +30,16 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     assert_includes URI(response.location).path, login_path
   end
 
-  test "로그인하면 대시보드가 200으로 열리고 60초 자동 갱신 meta가 있다(9.2)" do
+  test "로그인하면 대시보드가 200으로 열리고 60초 부분 갱신 프레임이 있다(9.2)" do
     log_in_as
     create_connection!
 
     get root_path
 
     assert_response :success
-    assert_includes response.body, '<meta http-equiv="refresh" content="60">'
+    # 페이지 전체 새로고침 대신 Stimulus 컨트롤러가 프레임을 60초마다 reload한다(2026-12-13)
+    assert_select "turbo-frame#dashboard_live[data-controller='dashboard-refresh']"
+    assert_select "turbo-frame#dashboard_live[data-dashboard-refresh-target='frame']"
   end
 
   test "다음 수집까지 표기가 한국어로 나온다(datetime.distance_in_words 누락 회귀 방지)" do

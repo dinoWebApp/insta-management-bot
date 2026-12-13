@@ -19,6 +19,7 @@
       <p class="mt-1 text-sm text-indigo-700"><%= step_content[:body] %></p>
     </div>
     <%= link_to step_content[:button], step_content[:path],
+          data: { turbo_frame: "_top" },
           class: "shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
   </div>
 </div>
