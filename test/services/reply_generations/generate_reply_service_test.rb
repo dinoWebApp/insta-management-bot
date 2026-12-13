@@ -375,6 +375,78 @@ module ReplyGenerations
       assert_not_includes client.requests[0][:user], "## 최근 보낸 답글"
     end
 
+    # --- 2-2. '이미 시도한 문구' 섹션(10.2 다양성 지시 ④ — 재생성 시 직전 시도 전달) ---
+
+    test "이력 행이 있는 댓글 재생성 시 '이미 시도한 문구' 섹션에 직전 문구가 들어간다(10.2)" do
+      # 재생성은 generate_for_comment 직접 호출(RegenerateReplyService와 같은 경로)
+      comment = fresh_comment
+      InstagramReply.create!(instagram_comment: comment, text: "이전 시도 문구 🫶", mode: "auto", status: "hold")
+      client.enqueue_content(reply_json("답변"))
+
+      service.generate_for_comment(comment)
+
+      user = client.requests[0][:user]
+      assert_includes user, "## 이미 시도한 문구"
+      assert_includes user, "- 이전 시도 문구 🫶"
+    end
+
+    test "text_history의 문구도 포함하고 '(생성 실패)' 행은 제외한다(10.2)" do
+      comment = fresh_comment
+      failed = InstagramReply.create!(instagram_comment: comment, text: ReplyGenerations::GenerateReplyService::FAILED_PLACEHOLDER_TEXT,
+                                      mode: "auto", status: "failed")
+      failed.update!(failure_kind: "unknown", failure_message: "생성 실패: ResponseError")
+      hold = InstagramReply.create!(instagram_comment: comment, text: "히스토리 문구", mode: "auto", status: "hold")
+      hold.revise_text!("최종 문구", at: @now) # 직전 문구는 text_history로(RPL-011)
+      client.enqueue_content(reply_json("답변"))
+
+      service.generate_for_comment(comment)
+
+      user = client.requests[0][:user]
+      assert_includes user, "- 최종 문구"
+      assert_includes user, "- 히스토리 문구"
+      assert_not_includes user, ReplyGenerations::GenerateReplyService::FAILED_PLACEHOLDER_TEXT
+    end
+
+    test "직전 문구의 실제 멘션은 '@아이디'로 마스킹해 전달한다(SEC-005)" do
+      # SEC-005 — 저장 문구에는 복원된 실제 멘션이 있으므로 섹션도 masked()를 경유해야 한다
+      comment = fresh_comment(username: "visitor1")
+      InstagramReply.create!(instagram_comment: comment, text: "@visitor1 감사합니다 🫶", mode: "auto", status: "hold")
+      client.enqueue_content(reply_json("답변"))
+
+      service.generate_for_comment(comment)
+
+      user = client.requests[0][:user]
+      assert_includes user, "- @아이디 감사합니다 🫶"
+      assert_not_includes user, "@visitor1" # 요청에 실제 아이디가 없다(SEC-005)
+    end
+
+    test "답글 이력이 없는 첫 생성은 '이미 시도한 문구' 섹션을 생략한다(10.2)" do
+      comment = fresh_comment
+      client.enqueue_content(reply_json("답변"))
+
+      service.generate_for_comment(comment)
+
+      assert_not_includes client.requests[0][:user], "## 이미 시도한 문구"
+    end
+
+    test "시도 문구가 많으면 최근 8건만 넣고 중복 문구는 1회만 넣는다(10.2)" do
+      # PREVIOUS_ATTEMPTS_LIMIT 8 — 최신순 8건, strip 기준 중복 제거
+      comment = fresh_comment
+      hold = InstagramReply.create!(instagram_comment: comment, text: "문구a", mode: "auto", status: "hold")
+      [ "문구b", "문구c", "문구d", "문구b", "문구e", "문구f", "문구g", "문구h", "문구i" ].each do |text|
+        hold.revise_text!(text, at: @now)
+      end
+      client.enqueue_content(reply_json("답변"))
+
+      service.generate_for_comment(comment)
+
+      user = client.requests[0][:user]
+      assert_equal 1, user.scan("- 문구i").count # 최신(행 text)
+      %w[문구h 문구g 문구f 문구e 문구d 문구c].each { |t| assert_includes user, "- #{t}" }
+      assert_equal 1, user.scan("- 문구b").count # 중복은 1회만
+      assert_not_includes user, "- 문구a" # 가장 오래된 1건은 상한 밖
+    end
+
     # --- 3. 생성·가드(GEN-006~009) ---
 
     test "정상 문구는 pending 행에 모드를 기록한다(RPL-003)" do

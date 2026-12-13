@@ -15,6 +15,7 @@ module ReplyGenerations
     GUARD_RETRY_LIMIT = 1 # 가드 걸림 시 1회 재생성(GEN-009)
     AI_RETRY_LIMIT = 1 # 일시 오류·응답 이상 1회 재시도(GEN-010)
     RECENT_POSTED_COUNT = 5 # 사용자 프롬프트 '최근 보낸 답글' 섹션 — 같은 게시글 최근 posted 5건(10.2)
+    PREVIOUS_ATTEMPTS_LIMIT = 8 # 사용자 프롬프트 '이미 시도한 문구' 섹션 — 재생성 대상의 직전 시도 최대 8건(10.2 다양성 지시 ④)
     TEMPERATURE = 0.9 # 표현 다양성 — 명시 전달(10.2 파라미터 기준값)
 
     # 사실 단정 어미·표현 패턴 — 발송 가드(GEN-006~008의 '사실 단정' 항목, 휴리스틱)
@@ -80,7 +81,8 @@ module ReplyGenerations
       return :skipped if InstagramReply.active.exists?(instagram_comment_id: comment.id)
 
       prompt = Prompt.new(setting: @setting, comment: comment,
-                          recent_posted_texts: recent_posted_texts(comment.instagram_post_id))
+                          recent_posted_texts: recent_posted_texts(comment.instagram_post_id),
+                          previous_attempt_texts: previous_attempt_texts(comment))
 
       GUARD_RETRY_LIMIT.succ.times do |generation_attempt|
         outcome = request_reply(prompt)
@@ -274,6 +276,25 @@ module ReplyGenerations
                                                       .map(&:strip)
     end
 
+    # 이 댓글의 직전까지의 답글 시도 문구(10.2 다양성·품질 지시 ④) — 전 행의 text + 각 행
+    # text_history 항목(RPL-011 교체 이력). 프롬프트는 ensure_reply_row보다 먼저 조립되므로
+    # 이 시점의 전 행이 곧 "직전 시도"다. 자리표시 문구·blank는 제외하고 최신순 중복 제거·상한 8건.
+    def previous_attempt_texts(comment)
+      texts = InstagramReply.where(instagram_comment_id: comment.id)
+                            .order(id: :desc)
+                            .pluck(:text, :text_history)
+                            .flat_map { |(text, history)| [ text ] + Array(history).reverse.map { |entry| entry["text"] } }
+      seen = []
+      texts.each_with_object([]) do |raw, result|
+        text = raw.to_s.strip
+        next if text.blank? || text == FAILED_PLACEHOLDER_TEXT || seen.include?(text)
+
+        seen << text
+        result << text
+        break result if result.size >= PREVIOUS_ATTEMPTS_LIMIT
+      end
+    end
+
     def extract_tokens(usage, key)
       usage.is_a?(Hash) && usage[key].is_a?(Integer) ? usage[key] : 0
     end
@@ -298,10 +319,11 @@ module ReplyGenerations
 
       attr_accessor :guard_feedback
 
-      def initialize(setting:, comment:, recent_posted_texts: [])
+      def initialize(setting:, comment:, recent_posted_texts: [], previous_attempt_texts: [])
         @setting = setting
         @comment = comment
         @recent_posted_texts = recent_posted_texts
+        @previous_attempt_texts = previous_attempt_texts
         @guard_feedback = nil
       end
 
@@ -335,6 +357,7 @@ module ReplyGenerations
         sections << context_section
         sections << guard_feedback_section if @guard_feedback
         sections << recent_posted_section if @recent_posted_texts.present?
+        sections << previous_attempts_section if @previous_attempt_texts.present?
         sections << guide_section if guide_text.present?
         sections << profile_section if profile_text.present?
         sections << examples_section
@@ -373,6 +396,13 @@ module ReplyGenerations
         lines = @recent_posted_texts.first(ReplyGenerations::GenerateReplyService::RECENT_POSTED_COUNT)
                                     .map { |text| "- #{masked(text)}" }
         "## 최근 보낸 답글(비슷하게 쓰지 않기)\n#{lines.join("\n")}"
+      end
+
+      # 이미 시도한 문구 — 재생성 대상의 직전 시도(행 text + text_history 이력, 10.2 다양성 지시 ④).
+      # 같은 마무리·이모지·문장 구조 재사용을 막는다. 비어 있으면(첫 생성) 섹션을 생략한다.
+      def previous_attempts_section
+        lines = @previous_attempt_texts.map { |text| "- #{masked(text)}" }
+        "## 이미 시도한 문구(다시 생성 — 이 문구들과 같은 마무리·이모지·문장 구조로 끝나지 않게 새로 쓴다)\n#{lines.join("\n")}"
       end
 
       # 말투 가이드 — 프로필보다 앞에 두고 충돌 시 가이드를 따른다(LRN-003)
