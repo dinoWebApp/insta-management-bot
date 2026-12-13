@@ -37,11 +37,10 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    # 페이지 전체 새로고침 대신 Stimulus 컨트롤러가 프레임을 60초마다 reload한다(2026-12-13)
+    # src 없음 — Turbo 자동 로드 제거. 갱신은 Stimulus 컨트롤러가 /dashboard_live를 fetch해 교체한다(2026-12-13·9.2)
     assert_select "turbo-frame#dashboard_live[data-controller='dashboard-refresh']"
     assert_select "turbo-frame#dashboard_live[data-dashboard-refresh-target='frame']"
-    # 프레임 src는 별도 경로 — SW 복원 대상("/")과 분리한다(9.2·13.4)
-    assert_select "turbo-frame#dashboard_live[src=?]", dashboard_live_path
+    assert_select "turbo-frame#dashboard_live[src]", count: 0
   end
 
   test "비로그인으로 대시보드 live 프레임에 접근하면 로그인 화면으로 보낸다(SEC-001)" do
