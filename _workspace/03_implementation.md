@@ -1,17 +1,15 @@
-# 03_implementation.md — 음식 이모지 규칙(PRD 10.2 ⑤ 2차)
+# 03_implementation — 오타 교정 사전(PRD 10.2 ⑤ 3차)
 
-## 변경 파일(2개)
+## 변경 요약
 - `app/services/reply_generations/generate_reply_service.rb`
-  - 상수 `FOOD_EMOJI_RULES` 추가(음식 키워드→이모지, 우선순위 순, 첫 매칭 1개만)
-  - private `apply_food_emoji_rule(text)` 추가 — 이모지 이미 있으면 무변경, 끝 이모지(변형선택자 FE0F 포함) 교체, 없으면 공백+이모지 추가
-  - `generate_for_comment`의 restore_mentions 다음 줄에 호출 1줄 추가(restore 후·가드 전 — 이모지 추가로 인한 길이 초과도 기존 GEN-007 가드 흐름이 처리)
-- `test/services/reply_generations/generate_reply_service_test.rb` — 단위 테스트 5건 추가
-  1. 음식 단어(파스타)·이모지 없음 → " 🍝" 추가
-  2. 이미 🍝 포함 → 무변경
-  3. 마지막 일반 이모지(❤️ — U+2764+FE0F) → 🥩 교체
-  4. 음식 단어 없음 → 무변경
-  5. 이모지 추가로 길이 초과 → GEN-007 가드 흐름으로 보류(재생성분도 이모지 적용 후 초과로 hold)
+  - `TYPO_CORRECTIONS` 상수 추가("니더"→"네요", "매의"→"맛의", freeze)
+  - private `apply_typo_corrections(text)` 추가(gsub — 결정적·멱등)
+  - 보정 체인에 1줄 삽입: restore_mentions(SEC-005) → 오타 교정(3차) → 음식 이모지 규칙(2차) → 가드(GEN-006~008). 기존 로직 무변경
+- `test/services/reply_generations/generate_reply_service_test.rb` — 단위 테스트 4건 추가(니더 교정·매의 교정·오타 없음 무변경·체인 정합 "맛있니더 파스타❤️"→"맛있네요 파스타🍝")
 
 ## 검증 결과
-- `bin/rubocop` (대상 2파일): 0 offense
-- `bin/rails test test/services/reply_generations/generate_reply_service_test.rb`: 54 runs, 213 assertions, 0 failures, 0 errors
+- bin/rubocop: 2 files inspected, no offenses
+- bin/rails test test/services/reply_generations/generate_reply_service_test.rb: 60 runs, 221 assertions, 0 failures, 0 errors, 0 skips (기존 56 + 신규 4)
+
+## 적용 Rule ID
+PRD 10.2 ⑤ 3차 · SEC-005(체인 순서 유지) · GEN-006~008(교정된 최종 문구가 가드 대상)

@@ -6,12 +6,12 @@
     {
       "phase": "phase0_context",
       "status": "DONE",
-      "note": "운영 재보고 — 승인 대기 2건 모두 ❤️🤲 마무리. 운영자 지시: 음식 단어 있으면 해당 음식 이모지 확정 적용"
+      "note": "운영 재보고 — 맛의→매의 생성·~니더 반복(soft 지시 한계)·운영자 확인 니더→네요"
     },
     {
       "phase": "phase1_plan",
       "status": "DONE",
-      "note": "_workspace/01_plan.md — FOOD_EMOJI_RULES+apply_food_emoji_rule·테스트 5건"
+      "note": "_workspace/01_plan.md — TYPO_CORRECTIONS(니더→네요·매의→맛의)+apply_typo_corrections·테스트 4건"
     },
     {
       "phase": "awaiting_approval",
@@ -22,27 +22,22 @@
     {
       "phase": "phase2_docs",
       "status": "DONE",
-      "note": "PRD 10.2 ⑤ 결정적 규칙 명시(02_prd_update.md)"
+      "note": "PRD 10.2 ⑤ 3차 오타 교정 사전 명시(02_prd_update.md)"
     },
     {
       "phase": "phase3_implement",
       "status": "DONE",
-      "note": "Developer-lite — 2파일(사전 13규칙·보정 메서드·호출 1줄·테스트 5건)·54 runs 213 assertions 0 failures(03_implementation.md)"
+      "note": "Developer-lite — 2파일(사전 2쌍·교정 메서드·체인 삽입·테스트 4건)·60 runs 221 assertions 0 failures(03_implementation.md)"
     },
     {
       "phase": "phase5_review",
       "status": "APPROVED",
-      "note": "Reviewer-lite APPROVED — 보정이 가드 대상 정합·멱등·기고 오탐 없음·FE0F 처리 확인. WARNING 2(촌 키워드 제거·ZWJ 시퀀스 교체 확장) 즉시 반영(05_review.md)"
-    },
-    {
-      "phase": "phase6_fix",
-      "status": "DONE",
-      "note": "촌 제거+ZWJ 전체 교체 regex 확장+회귀 테스트 2건 — 56 runs 217 assertions 0 failures(FIX)"
+      "note": "Reviewer-lite APPROVED — 연쇄 치환 없음·멱등·길이 불변·SEC-005 정합·방문자 원문 무변경. WARNING 2는 운영 관찰(~니더라 실측 시 사전 확장·매의 눈 오탐 수용)(05_review.md)"
     },
     {
       "phase": "phase7_test",
       "status": "DONE",
-      "note": "최종 게이트 667 runs 2963 assertions 0 failures·RuboCop 0·Brakeman 0(07_test_report.md)"
+      "note": "최종 게이트 671 runs 2967 assertions 0 failures·RuboCop 0·Brakeman 0(07_test_report.md)"
     },
     {
       "phase": "phase8_run",
@@ -58,29 +53,22 @@
   "delegations": [
     {
       "phase": "phase3_implement",
-      "task": "음식 이모지 규칙",
+      "task": "오타 교정 사전",
       "profile": "insta-management-bot-developer-lite",
       "status": "DONE",
-      "verified": "diff 대조(2파일)·54 runs 213 assertions 0 failures"
+      "verified": "diff 대조(2파일)·60 runs 221 assertions 0 failures"
     },
     {
       "phase": "phase5_review",
       "task": "R",
       "profile": "insta-management-bot-reviewer-lite",
       "status": "DONE",
-      "result": "APPROVED — WARNING 2(촌 제거·ZWJ 확장) 즉시 반영"
-    },
-    {
-      "phase": "phase6_fix",
-      "task": "FIX",
-      "profile": "insta-management-bot-developer-lite",
-      "status": "DONE",
-      "verified": "56 runs 217 assertions 0 failures"
+      "result": "APPROVED — WARNING 2 운영 관찰 이관(니더라 실측 시 확장·매의 눈 수용)"
     }
   ],
   "testSummary": {
-    "runs": 667,
-    "assertions": 2963,
+    "runs": 671,
+    "assertions": 2967,
     "failures": 0,
     "rubocop": "165 files, no offenses",
     "brakeman": "Security Warnings 0",
@@ -88,10 +76,10 @@
   },
   "operatorTodo": [
     "커밋·푸시·배포는 요청 시(main에 직접)",
-    "운영 확인: 음식 단어 답글의 음식 이모지 확정 적용·❤️🤲 반복 감소",
-    "사전 확장 필요 시 FOOD_EMOJI_RULES에 키워드 추가(키워드·이모지 쌍)",
+    "운영 확인: ~니더→~네요 교정·매의→맛의 교정·새 오타 발견 시 TYPO_CORRECTIONS에 1쌍 추가",
+    "운영 관찰(WARNING 이관): ~니더라 형태 실측 시 사전 확장 또는 negative lookahead·매의 눈 같은 정상 표현 오탐 여부",
     "W2 이관(이전 배치): 운영자 답변으로 제외된 stale pending의 UI 해소 경로",
     "잔여 실측: 14장 #3(개인 계정 필요)·#7(개발 모드 장기 운영)"
   ],
-  "lastUpdated": "2026-12-13T17:15:00+09:00"
+  "lastUpdated": "2026-12-13T17:35:00+09:00"
 }
