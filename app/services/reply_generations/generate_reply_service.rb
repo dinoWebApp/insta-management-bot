@@ -8,7 +8,7 @@ module ReplyGenerations
   # '행 생성 → 상태 마감'을 순차 기록한다 — 중간에 끊기면 행이 상태로 남는다.
   # SEC-005 — AI 요청에 방문자 아이디를 보내지 않는다(멘션은 ToneLearnings.mask_mentions로 치환).
   class GenerateReplyService
-    MAX_TOKENS = 1000 # 10.2 — 본문·사고 합쳐 1000(기준값, 운영 중 조정)
+    MAX_TOKENS = 3000 # 10.2 — 본문·사고 합쳐 3000(2026-12-13 운영 실측: reasoning high의 사고 토큰이 1000 한도를 채워 응답이 잘리고 ResponseError로 실패. 상한일 뿐 실제 소모분만 과금)
     CONTEXT_TEXT_LIMIT = ToneLearnings::TEXT_LIMIT # 각 본문 500자 절단
     EXAMPLE_COUNT = ToneLearnings::REFERENCE_EXAMPLE_COUNT # 참조 예시 12쌍(LRN-007)
     DUPLICATE_CHECK_COUNT = 20 # 최근 발송 답글 20건과 동일 문장 금지(GEN-008)

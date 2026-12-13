@@ -716,8 +716,8 @@ module ReplyGenerations
       assert_equal 20, reply.completion_tokens
     end
 
-    test "요청은 설정의 모델과 max_tokens 1000을 쓴다(10.2)" do
-      # 10.2 — MAX_TOKENS 1000
+    test "요청은 설정의 모델과 max_tokens 3000을 쓴다(10.2)" do
+      # 10.2 — MAX_TOKENS 3000(reasoning high 사고 토큰 수용 — 2026-12-13 운영 실측)
       @setting.update!(ai_model: "glm-5.3")
       fresh_comment
       client.enqueue_content(reply_json("답변"))
@@ -726,7 +726,7 @@ module ReplyGenerations
 
       request = client.requests[0]
       assert_equal "glm-5.3", request[:model]
-      assert_equal 1000, request[:max_tokens]
+      assert_equal 3000, request[:max_tokens]
     end
 
     test "여러 댓글을 처리해도 유형별 건수를 돌려준다" do
