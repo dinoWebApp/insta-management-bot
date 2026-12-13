@@ -1,33 +1,23 @@
 {
-  "domain": "운영 피드백 배치: 모바일 버튼·대시보드 수정·오타·답글 다양성",
-  "currentPhase": "phase7_test",
-  "pipelineType": "full",
+  "domain": "댓글함 모바일 카드 뷰(가로 스크롤 제거)",
+  "currentPhase": "phase3_implement",
+  "pipelineType": "standard",
   "phaseHistory": [
     {
       "phase": "phase0_context",
       "status": "DONE",
-      "note": "git clean(76326a5)·_workspace→prev8·Full 판정(4건·파일 5+)"
+      "note": "git clean(3446029)·_workspace→prev9·Standard 판정"
     },
     {
       "phase": "awaiting_approval",
       "status": "APPROVED",
       "at": "2026-12-13",
-      "note": "배치 F — 모바일 버튼·대시보드 수정·오타·답글 다양성(온도 0.9·최근 답글 섹션)"
+      "note": "댓글함 모바일 카드 뷰(가로 스크롤 제거) — Standard"
     },
     {
       "phase": "phase2_docs",
       "status": "DONE",
-      "note": "PRD 10.2 다양성·품질 지시 항목 추가"
-    },
-    {
-      "phase": "phase4_cleanup",
-      "status": "DONE",
-      "note": "게이트 649 runs 0 failures·RuboCop 0·Brakeman 0"
-    },
-    {
-      "phase": "phase5_review",
-      "status": "APPROVED",
-      "note": "Reviewer-lite APPROVED — MINOR 1건(테스트 주석, 처리 불요)"
+      "note": "PRD 9.3 반응형 행 추가"
     }
   ],
   "delegations": [
@@ -253,19 +243,18 @@
     }
   ],
   "testSummary": {
-    "runs": 623,
-    "assertions": 2726,
+    "runs": 650,
+    "assertions": 2882,
     "failures": 0,
-    "rubocop": "160 files, no offenses",
+    "rubocop": "165 files, no offenses",
     "brakeman": "0 warnings",
-    "previous": "620 runs, 2712 assertions(배치 게이트) → Phase 8 결함 수정 +3",
     "report": "_workspace/07_test_report.md"
   },
   "batch": {
     "id": "F",
     "name": "운영 피드백 반영(모바일 버튼·대시보드 수정·오타·다양성)",
-    "status": "IN_PROGRESS",
-    "committed": false,
+    "status": "COMPLETED",
+    "committed": true,
     "commitBranch": "main(직접)"
   },
   "incident": {
@@ -349,7 +338,7 @@
     "운영 배포 뒤 주기 작업 확인(매분 수집→생성→발송 체인·주 1회 학습·연결 확인 하루 2회 — config/recurring.yml)",
     "후속 제안: 숨김 댓글에 단 답글의 학습 제외 여부·학습 총 페이지 예산·'수집한 댓글' 수 기준(리뷰 SUGGEST — 제품 판단)"
   ],
-  "lastUpdated": "2026-12-13T11:20:00+09:00",
+  "lastUpdated": "2026-12-13T12:05:00+09:00",
   "review": {
     "verdict": "APPROVED",
     "initial": "CHANGES_REQUESTED(B2·C1·C2·W3·M4)",
