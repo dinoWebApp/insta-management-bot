@@ -7,6 +7,18 @@ module Dashboards
     Result = Struct.new(:new_comments, :posted_today, :pending_now, :hold_now, :failed_today,
                         keyword_init: true)
 
+    # 조치 대기 제외 조건(9.2 — 2026-12-13 운영 피드백) — 같은 댓글에 이후 새 답글(발송 완료·
+    # 승인 대기)이 있으면 해결된 이력으로 본다(다시 생성·재시도로 교체된 이전 실패·보류 행 제외).
+    # 파라미터 없는 문자열 상수 — 인젝션 무관.
+    SUPERSEDED_BY_NEWER_REPLY = <<~SQL.squish
+      EXISTS (
+        SELECT 1 FROM instagram_replies newer
+        WHERE newer.instagram_comment_id = instagram_replies.instagram_comment_id
+          AND newer.id > instagram_replies.id
+          AND newer.status IN ('posted', 'pending')
+      )
+    SQL
+
     def initialize(now: Time.current)
       @today = now.beginning_of_day..
     end
@@ -38,14 +50,16 @@ module Dashboards
       InstagramReply.where(status: "pending").count
     end
 
-    # 보류 — 현재 hold 상태인 답글 수(현재 건수).
+    # 보류 — 현재 hold 상태이면서 같은 댓글에 이후 새 답글이 없는 행(조치 대기 기준, 9.2).
     def hold_now
-      InstagramReply.where(status: "hold").count
+      InstagramReply.where(status: "hold").where.not(SUPERSEDED_BY_NEWER_REPLY).count
     end
 
     # 실패 — 오늘 실패로 처리된 답글 수. 실패 '마감 시각' 열이 없어 updated_at(상태 전이 시각)으로 대체한다.
+    # 이후 새 답글(재생성·재시도)로 해결된 이력 행은 제외한다(조치 대기 기준, 9.2).
     def failed_today
-      InstagramReply.where(status: "failed", updated_at: @today).count
+      InstagramReply.where(status: "failed", updated_at: @today)
+                    .where.not(SUPERSEDED_BY_NEWER_REPLY).count
     end
   end
 end

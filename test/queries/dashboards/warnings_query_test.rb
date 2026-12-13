@@ -121,6 +121,25 @@ module Dashboards
       assert_not_includes kinds, :failed_accumulated
     end
 
+    test "실패 6건 중 5건이 이후 posted 답글로 해결됐으면 경고를 내지 않는다(9.2 조치 대기 기준)" do
+      create_connection!
+      resolved_comment = create_comment!(post: @post)
+      5.times do
+        InstagramReply.create!(instagram_comment: resolved_comment, text: "답글", mode: "approval",
+                               status: "failed", failure_kind: "temporary", updated_at: NOW)
+      end
+      # 이후 posted 답글이 같은 댓글에 달려 5건의 실패 이력이 '해결'됨
+      InstagramReply.create!(instagram_comment: resolved_comment, text: "해결 답글", mode: "approval",
+                             status: "posted", posted_at: NOW)
+      # 조치 대기 1건
+      create_comment!(post: @post)
+      InstagramReply.create!(instagram_comment: create_comment!(post: @post), text: "답글",
+                             mode: "approval", status: "failed", failure_kind: "temporary",
+                             updated_at: NOW)
+
+      assert_not_includes kinds, :failed_accumulated # 1건 < 임계 5
+    end
+
     test "어제 쌓인 실패는 오늘 누적에 세지 않는다" do
       create_connection!
       5.times do

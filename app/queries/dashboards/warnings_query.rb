@@ -43,7 +43,9 @@ module Dashboards
                           message: "Z.ai API 키가 등록되어 있지 않습니다. 키를 등록해야 답글을 생성할 수 있습니다.")
       end
 
-      failed_today = InstagramReply.where(status: "failed", updated_at: @now.beginning_of_day..).count
+      # 조치 대기 기준(9.2 — 2026-12-13 운영 피드백) — 이후 새 답글로 해결된 실패 이력 행은 제외한다.
+      failed_today = InstagramReply.where(status: "failed", updated_at: @now.beginning_of_day..)
+                                   .where.not(Dashboards::TodayMetricsQuery::SUPERSEDED_BY_NEWER_REPLY).count
       if failed_today >= FAILED_TODAY_THRESHOLD
         items << Item.new(kind: :failed_accumulated, path: "/comment_inbox?status=failed&period=today",
                           message: "오늘 발송 실패가 #{failed_today}건 쌓였습니다. 댓글함의 실패 목록에서 사유를 확인해 주세요.")

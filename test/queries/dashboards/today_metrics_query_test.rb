@@ -78,6 +78,47 @@ module Dashboards
       assert_equal 1, query.failed_today
     end
 
+    test "실패 행이어도 같은 댓글에 이후 posted 답글이 있으면 failed_today에서 제외한다(9.2 조치 대기)" do
+      comment = create_comment!(post: @post)
+      failed = create_reply!(comment, status: "failed", failure_kind: "temporary",
+                             updated_at: TODAY - 2.hours)
+      create_reply!(comment, status: "posted", posted_at: TODAY - 1.hour) # 재시도로 해결 — 이력
+
+      assert_equal 0, query.failed_today
+      assert InstagramReply.exists?(failed.id) # 이력 행은 삭제되지 않는다(RPL-011)
+    end
+
+    test "실패 행에 이후 답글이 없으면 failed_today에 포함한다(9.2 경계)" do
+      comment = create_comment!(post: @post)
+      create_reply!(comment, status: "failed", failure_kind: "temporary",
+                    updated_at: TODAY - 1.hour)
+
+      assert_equal 1, query.failed_today
+    end
+
+    test "hold 행이어도 같은 댓글에 이후 pending 답글이 있으면 hold_now에서 제외한다(9.2 조치 대기)" do
+      comment = create_comment!(post: @post)
+      create_reply!(comment, status: "hold", hold_reason: "가드")
+      create_reply!(comment, status: "pending") # 다시 생성으로 교체 — 이전 hold는 해결된 이력
+
+      assert_equal 0, query.hold_now
+    end
+
+    test "hold 행에 이후 답글이 없으면 hold_now에 포함한다(9.2 경계)" do
+      comment = create_comment!(post: @post)
+      create_reply!(comment, status: "hold", hold_reason: "가드")
+
+      assert_equal 1, query.hold_now
+    end
+
+    test "이후 답글이 posted·pending이 아니면(failed·hold) 제외하지 않는다(9.2 경계)" do
+      comment = create_comment!(post: @post)
+      create_reply!(comment, status: "hold", hold_reason: "가드")
+      create_reply!(comment, status: "failed", failure_kind: "temporary") # 해결 아님 — 재실패
+
+      assert_equal 1, query.hold_now
+    end
+
     test "데이터가 없으면 지표 5종이 모두 0이다" do
       result = query
       assert_equal [ 0, 0, 0, 0, 0 ],
