@@ -832,14 +832,14 @@ module ReplyGenerations
       assert_equal "다 비워버렸답니다 맛있었어요", reply.text
     end
 
-    test "문구의 '니더' 오타를 '네요'로 교정해 저장한다(10.2 ⑤ 3차)" do
+    test "문구의 '니더' 오타를 '니다'로 교정해 저장한다(10.2 ⑤ 3차)" do
       comment = fresh_comment
       client.enqueue_content(reply_json("맛있니더 다음에 또 가고 싶어요"))
 
       service.call
 
       reply = InstagramReply.find_by(instagram_comment: comment)
-      assert_equal "맛있네요 다음에 또 가고 싶어요", reply.text
+      assert_equal "맛있니다 다음에 또 가고 싶어요", reply.text
     end
 
     test "문구의 '매의' 오타를 '맛의'로 교정해 저장한다(10.2 ⑤ 3차)" do
@@ -863,14 +863,14 @@ module ReplyGenerations
     end
 
     test "오타 교정과 음식 이모지 규칙이 체인 순서로 함께 적용된다(10.2 ⑤ 3차·2차)" do
-      # 교정("맛있니더"→"맛있네요")이 먼저, 음식 이모지(❤️→🍝)가 뒤 — 최종 문구가 가드·저장 대상
+      # 교정("맛있니더"→"맛있니다")이 먼저, 음식 이모지(❤️→🍝)가 뒤 — 최종 문구가 가드·저장 대상
       comment = fresh_comment(text: "오늘 저녁 파스타 먹었어요")
       client.enqueue_content(reply_json("맛있니더 파스타❤️"))
 
       service.call
 
       reply = InstagramReply.find_by(instagram_comment: comment)
-      assert_equal "맛있네요 파스타🍝", reply.text
+      assert_equal "맛있니다 파스타🍝", reply.text
     end
 
     # --- 음식 이모지 규칙(PRD 10.2 ⑤ 2차 — 결정적 후처리) ---

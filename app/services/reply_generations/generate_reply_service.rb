@@ -43,7 +43,7 @@ module ReplyGenerations
     TYPO_CORRECTIONS = {
       "답니에요" => "답니다",
       "답니더" => "답니다",
-      "니더" => "네요",
+      "니더" => "니다",
       "매의" => "맛의",
       "pasta" => "파스타"
     }.freeze
