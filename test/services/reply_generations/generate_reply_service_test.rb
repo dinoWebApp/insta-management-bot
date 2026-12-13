@@ -822,6 +822,9 @@ module ReplyGenerations
       assert_includes system, "문법이 자연스러운지 점검"
       assert_includes system, "그대로 복사해 답하지 않는다"
       assert_includes system, "다음에도 또 만들어 볼게요"
+      assert_includes system, "역할이 뒤집혀 어색해진다"
+      assert_includes system, "방문자 댓글의 오타·맞춤법 오류"
+      assert_includes system, "바른 표현으로 답한다"
     end
 
     test "문구의 '답니에요' 비문을 '답니다'로 교정해 저장한다(10.2 ⑤ 3차)" do
