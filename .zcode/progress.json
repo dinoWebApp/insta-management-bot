@@ -6,12 +6,12 @@
     {
       "phase": "phase0_context",
       "status": "DONE",
-      "note": "운영 재보고(2705341 배포 후) — '초반에 보였다가 사라짐' 진단 완료"
+      "note": "운영 재보고 — 승인 대기 2건 모두 ❤️🤲 마무리. 운영자 지시: 음식 단어 있으면 해당 음식 이모지 확정 적용"
     },
     {
       "phase": "phase1_plan",
       "status": "DONE",
-      "note": "_workspace/01_plan.md — src 제거+Stimulus 직접 fetch 교체(실패 시 무시)"
+      "note": "_workspace/01_plan.md — FOOD_EMOJI_RULES+apply_food_emoji_rule·테스트 5건"
     },
     {
       "phase": "awaiting_approval",
@@ -22,75 +22,76 @@
     {
       "phase": "phase2_docs",
       "status": "DONE",
-      "note": "PRD 9.2 자동 갱신 방식 갱신(02_prd_update.md)"
+      "note": "PRD 10.2 ⑤ 결정적 규칙 명시(02_prd_update.md)"
     },
     {
       "phase": "phase3_implement",
       "status": "DONE",
-      "note": "Developer-lite — 3파일(src 제거·fetch 교체·단언 갱신)·20 runs 112 assertions 0 failures(03_implementation.md)"
+      "note": "Developer-lite — 2파일(사전 13규칙·보정 메서드·호출 1줄·테스트 5건)·54 runs 213 assertions 0 failures(03_implementation.md)"
     },
     {
       "phase": "phase5_review",
       "status": "APPROVED",
-      "note": "Reviewer-lite APPROVED — 세션 만료 이중 방어·innerHTML XSS 무위험·컨트롤러 생존·CSRF 정합. WARNING 1(갱신이 수정 초안 소실) 즉시 반영(05_review.md)"
+      "note": "Reviewer-lite APPROVED — 보정이 가드 대상 정합·멱등·기고 오탐 없음·FE0F 처리 확인. WARNING 2(촌 키워드 제거·ZWJ 시퀀스 교체 확장) 즉시 반영(05_review.md)"
     },
     {
       "phase": "phase6_fix",
       "status": "DONE",
-      "note": "상호작용 가드(activeElement·details[open] 스킵 — 초안 보호 RPL-011) — 20 runs 112 assertions 0 failures(FIX2)"
+      "note": "촌 제거+ZWJ 전체 교체 regex 확장+회귀 테스트 2건 — 56 runs 217 assertions 0 failures(FIX)"
     },
     {
       "phase": "phase7_test",
       "status": "DONE",
-      "note": "최종 게이트 660 runs 2952 assertions 0 failures·RuboCop 0·Brakeman 0(07_test_report.md)"
+      "note": "최종 게이트 667 runs 2963 assertions 0 failures·RuboCop 0·Brakeman 0(07_test_report.md)"
     },
     {
       "phase": "phase8_run",
       "status": "DONE",
-      "note": "브라우저 실측 전 항목 통과 — 프레임 src 없음(응답도)·fetch 교체(marker 생존)·실패 유지(fetch reject→noThrow·내용 유지)·가드(details[open] 스킵)·검증 중 test 서버 ERB 캐시 발견→재시작 해소(08_run_report.md)"
+      "note": "브라우저 실측 생략(화면·JS 무변경 — 서비스 로직+단위 테스트 충분, 근거 명시)"
     },
     {
       "phase": "phase9_report",
       "status": "DONE",
-      "note": "AGENTS 배치 행·memory(turbo-stimulus-sw-pitfalls 갱신)·progress 리셋 — 미커밋(요청 시 main 직접 커밋·kamal 배포)"
+      "note": "AGENTS 배치 행·progress 리셋 — 미커밋(요청 시 main 직접 커밋·kamal 배포)"
     }
   ],
   "delegations": [
     {
       "phase": "phase3_implement",
-      "task": "프레임 방어적 재설계",
+      "task": "음식 이모지 규칙",
       "profile": "insta-management-bot-developer-lite",
       "status": "DONE",
-      "verified": "diff 대조(3파일)·20 runs 112 assertions 0 failures"
+      "verified": "diff 대조(2파일)·54 runs 213 assertions 0 failures"
     },
     {
       "phase": "phase5_review",
       "task": "R",
       "profile": "insta-management-bot-reviewer-lite",
       "status": "DONE",
-      "result": "APPROVED — WARNING 1(초안 소실) 즉시 반영"
+      "result": "APPROVED — WARNING 2(촌 제거·ZWJ 확장) 즉시 반영"
     },
     {
       "phase": "phase6_fix",
-      "task": "FIX2",
+      "task": "FIX",
       "profile": "insta-management-bot-developer-lite",
       "status": "DONE",
-      "verified": "20 runs 112 assertions 0 failures"
+      "verified": "56 runs 217 assertions 0 failures"
     }
   ],
   "testSummary": {
-    "runs": 660,
-    "assertions": 2952,
+    "runs": 667,
+    "assertions": 2963,
     "failures": 0,
     "rubocop": "165 files, no offenses",
     "brakeman": "Security Warnings 0",
     "report": "_workspace/07_test_report.md"
   },
   "operatorTodo": [
-    "커밋·푸시·배포는 요청 시(main에 직접) — 배포 후 홈 화면 앱 새로고침 1~2회로 새 SW 반영",
-    "운영 확인: iOS Safari에서 대시보드 유지(본 장애)·수정 입력 중 초안 유지",
+    "커밋·푸시·배포는 요청 시(main에 직접)",
+    "운영 확인: 음식 단어 답글의 음식 이모지 확정 적용·❤️🤲 반복 감소",
+    "사전 확장 필요 시 FOOD_EMOJI_RULES에 키워드 추가(키워드·이모지 쌍)",
     "W2 이관(이전 배치): 운영자 답변으로 제외된 stale pending의 UI 해소 경로",
     "잔여 실측: 14장 #3(개인 계정 필요)·#7(개발 모드 장기 운영)"
   ],
-  "lastUpdated": "2026-12-13T16:35:00+09:00"
+  "lastUpdated": "2026-12-13T17:15:00+09:00"
 }

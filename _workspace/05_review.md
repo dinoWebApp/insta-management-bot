@@ -1,9 +1,9 @@
 # Phase 5 — 리뷰 기록 (Reviewer-lite)
 
-- 판정: **APPROVED** — BLOCKER 0 · CRITICAL 0 · WARNING 1(즉시 반영)
-- Rule ID: PRD 9.2 문구와 구현 정확 일치·DSH-001·RPL-001 무변경·SEC-001(dashboard_live 로그인 요구 — 비로그인 302 단언 존재)
-- 세션 만료 경로: 302→fetch가 /login HTML로 따라가 ok=true가 되어도 프레임 미스 → 교체 스킵(이중 방어)·파싱·네트워크 실패 try/catch 흡수 — **빈 프레임 구조적으로 불가능**(이전 reload() 실패 모드 제거)
-- SW 무관성: 일반 fetch(mode cors)는 SW fetch 핸들러 미개입(assets·navigate만 respondWith) — 이전 Turbo-Frame 헤더 가드는 잉여(무해 이중 안전)
-- 1-hop: confirm·스크롤 핸들러는 document 캡처라 innerHTML 교체와 무관·컨트롤러는 프레임 요소 자체에 연결되어 내부 교체 후에도 타이머 생존·DOMParser inert(innerHTML에 script 미실행 — XSS 무위험)·교체 후 폼 CSRF는 새 토큰 정합
-- **WARNING(즉시 반영)**: 60초 갱신이 프레임 안 운영자 진행 중 입력을 지움(_revise_form textarea 초안·details 펼침 — RPL-011 수정 UX) → refresh 시작에 상호작용 가드(activeElement 포함·details[open] 시 스킵)
-- 재검증: 20 runs 112 assertions 0 failures·node --check 통과
+- 판정: **APPROVED** — BLOCKER 0 · CRITICAL 0 · WARNING 2(즉시 반영)
+- 통과: 호출 위치 계약 정확(restore 후·가드 전) — 가드가 보정된 최종 문구 검사(길이 초과는 GEN-007 → 재생성 → 보류 실증)·GEN-008도 보정 문구 기준·URL·사실 단정 검사 무영향·RPL-001·ACC-005 무변경·MENTION_PLACEHOLDER와 음식 키워드 충돌 없음(SEC-005 정합)·hold/failed 경로는 자리표시 문구라 보정 미적용(계약)
+- 엣지: 마지막 이모지 교체 regex 직접 실행 검증 — "… ❤️🤲" → "… ❤️🥩"(운영 케이스 해소)·"❤️"(U+2764+FE0F) 통째 교체·keycap·피부톤 교체 실패 시 공백+추가 안전 폴백·재시도 멱등(include 가드)·RegenerateReply도 규칙 적용(generate_for_comment 재사용)
+- 영향: 신규 private 1·상수 1·호출 1줄 전부 — 기존 계약 불변·previous_attempt_texts·recent_posted_texts·발송 본문이 보정 문구 일관 참조
+- **W1**: "촌" 키워드 — 음식 단어 아님·PRD 매핑에도 없는 코드-only(부정 맵 문구 오검출 여지 — 봇 생성 확률 사실상 0이라 수용 가능하나 제거 권고) → Phase 6에서 제거
+- **W2**: ZWJ 복합 이모지(👩‍🍳) 꼬리 부분 교체 — 불완전 시퀀스 잔존(외관만·수용 가능) → 교체 regex ZWJ 시퀀스 전체 확장으로 Phase 6 반영
+- 재검증: 54 runs 213 assertions 0 failures(직렬)·테스트 5건이 계약 4분기 단언 — ZWJ·촌 회귀 테스트 2건 Phase 6에 동반

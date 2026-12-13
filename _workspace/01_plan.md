@@ -1,32 +1,39 @@
-# 플랜 — 운영 피드백: 대시보드 빔(2차 — iOS Safari 프레임 src 로드 실패)
+# 플랜 — 이모지·내용 정합 결정적 규칙(음식 단어 → 해당 음식 이모지)
 
-- 날짜: 2026-12-13 · 모드: 절약(lite) · 규모: **Standard** · 배치 이름: 대시보드 프레임 방어적 재설계
-- 운영 실측(2705341 배포 직후): 대시보드 "초반에는 다 보였다가 사라집니다" — 서버 렌더 콘텐츠(인라인)가 먼저 표시되고 이후 프레임 src 로드/reload가 iOS Safari에서 실패 시 Turbo가 프레임을 비우는 것으로 판단. IAB(Chromium)에서는 8초 관찰 안정 — Safari 특이 동작, 로컬 재현 불가.
+- 날짜: 2026-12-13 · 모드: 절약(lite) · 규모: **Standard** · 배치 이름: 음식 이모지 규칙
+- 운영 실측(8926a61 배포 후): 승인 대기 2건이 모두 "❤️🤲" 마무리 — 프롬프트 지시(10.2 ⑤ soft)만으론 반복이 남음. 운영자 지시: **생성된 대댓글 내용에 음식 관련 단어가 있으면 해당 음식 이모티콘이 사용되도록**.
 
-## 수정 설계(방어적 재설계 — 실패 시 기존 화면 유지가 보장되는 구조)
+## 설계(결정적 후처리 규칙 — AI 지시가 아닌 코드 보장)
 
-1. `app/views/dashboards/show.html.erb` — 프레임에서 `src: dashboard_live_path` **제거**(인라인 콘텐츠만 — Turbo 자동 src 로드 없음). data-controller·target 유지.
-2. `app/javascript/controllers/dashboard_refresh_controller.js` — reload() 방식을 **직접 fetch 교체**로 변경:
-   - 60초 setInterval(document.hidden 가드 유지)
-   - 틱마다 `fetch("/dashboard_live", { headers: { Accept: "text/html" } })` → 성공 200이면 `DOMParser`로 응답 파싱 → `turbo-frame#dashboard_live` 추출 → 현재 프레임의 내용 교체
-   - **실패(네트워크·파싱 실패) 시 아무것도 하지 않음** — 기존 화면 유지(사라짐 원천 차단)
-   - 일반 fetch(mode cors)라 SW의 navigate 분기와 완전 무관
-3. `app/controllers/dashboards_controller_test.rb` — 프레임 src 단언 제거(대신 src 속성 없음 단언), /dashboard_live 200·프레임 존재 단언 유지
-4. `config/routes.rb`·`public/sw.js` — 무변경(dashboard_live 라우트는 fetch 대상으로 유지, SW는 이전 배치 가드 유지)
-5. `PRD.md` 9.2 — 부분 갱신 방식 갱신(src 자동 로드 대신 Stimulus 직접 fetch·실패 시 유지)
+- `GenerateReplyService`에 **음식 이모지 규칙** 추가 — restore_mentions(SEC-005 복원) 직후·가드(GEN-006~008) 전에 적용해 최종 문구가 가드를 통과하도록:
+  1. `FOOD_EMOJI_RULES`(상수·우선순위 배열): 키워드 배열 → 이모지. 운영 맥락(음식점) 기준 한국어 음식 사전 —
+     파스타 계열→🍝 · 피자→🍕 · 우삼겹/삼겹/갈비/스테이크/고기/불고기/미트볼→🥩 · 치킨/닭→🍗 · 국수/라면/우동/칼국수→🍜 · 초밥/스시/생선/해물/새우→🍣 · 빵/베이글/토스트/바게트→🍞 · 케이크/디저트/아이스크림/마카롱/푸딩→🍰 · 커피/라떼/아메리카노→☕ · 치즈→🧀 · 샐러드→🥗 · 떡볶이/순대→🍢 · 범주(양식/한식/중식/일식/요리/메뉴/맛집/간식)→🍴
+  2. `apply_food_emoji_rule(text)`:
+     - 음식 키워드 미포함 → 무변경
+     - 매칭 규칙의 이모지가 문구에 이미 있음 → 무변경(운영자 습관 존중)
+     - 없음 → 문구 **마지막 문자가 이모지(`\p{Extended_Pictographic}`)면 그 이모지를 음식 이모지로 교체**(❤️🤲 → 🍝), 이모지가 아니면 ` " + 이모지` 추가
+  3. 적용 시점: `generate_for_comment`에서 `outcome.text = restore_mentions(...)` 다음 줄 — 첫 생성·재생성·가드 재시도 모두 적용. 이후 길이 가드(GEN-007)가 최종 문구를 검사해 이모지 추가로 인한 초과도 기존 흐름대로 처리
+- 프롬프트 지시(10.2 ⑤)는 유지(1차 회피) — 이 규칙이 최종 보장
 
-## 대상 파일
+## 대상 파일·Rule ID
 
 | 파일 | 변경 |
 |:---|:---|
-| `app/views/dashboards/show.html.erb` | src 제거 |
-| `app/javascript/controllers/dashboard_refresh_controller.js` | fetch 교체 방식 |
-| `test/controllers/dashboards_controller_test.rb` | 단언 갱신 |
-| `PRD.md` 9.2 | 문서화(오케스트레이터) |
+| `app/services/reply_generations/generate_reply_service.rb` | FOOD_EMOJI_RULES·apply_food_emoji_rule·호출 1줄 |
+| `test/services/reply_generations/generate_reply_service_test.rb` | 테스트 5건 |
+| `PRD.md` 10.2 | ⑤에 결정적 규칙 명시(오케스트레이터) |
 
-- Rule ID: DSH-001(오늘 기준 유지)·9.2(부분 갱신 — 실패 시 유지 명시)
+- Rule ID: GEN-006~008(가드 순서 유지 — 보정 후 가드)·10.2 ⑤(정합 — soft 지시→결정적 규칙 보강). SEC-005 무관(멘션 이후 적용)
+
+## 단위 테스트 5건
+
+1. 문구에 음식 단어(예: 파스타) + 이모지 없음 → 마지막에 🍝 추가
+2. 문구에 음식 단어 + 이미 해당 이모지 → 무변경
+3. 문구에 음식 단어 + 마지막이 일반 이모지(❤️) → 음식 이모지로 교체
+4. 음식 단어 없음 → 무변경
+5. 보정 후 길이가 한도 초과 → 기존 가드(GEN-007)로 보류 흐름 유지
 
 ## 파이프라인·검증
 
-- Standard: Phase 2(PRD) → Phase 3 Developer-lite → Phase 5 Reviewer-lite → 게이트 → Phase 8 실측(갱신 동작·fetch 실패 시 유지 시나리오) → Phase 9
-- 리스크: iOS 실측은 배포 후 운영자 확인 — 단, 어떤 실패 경로에서도 기존 화면이 유지되는 구조라 최악이 "갱신 지연"임
+- Standard: Phase 2(PRD) → Phase 3 Developer-lite → Phase 5 Reviewer-lite → 게이트 → Phase 9(뷰·JS 무변경 — 브라우저 실측 생략 근거 명시)
+- 리스크: 이모지 교체가 문맥상 어색할 수 있음(예: 부정 문맥) — 음식점 계정의 긍정 리뷰 답글 맥락이 주라 수용. 사전은 운영 중 확장
