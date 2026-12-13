@@ -747,6 +747,49 @@ module ReplyGenerations
       assert_nil bot_comment.reload.skip_reason # 건너뜁 기록 없음(8.5 표시 근거 보존)
     end
 
+    # --- 오타 교정 사전(PRD 10.2 ⑤ 3차 — 결정적 후처리) ---
+
+    test "문구의 '니더' 오타를 '네요'로 교정해 저장한다(10.2 ⑤ 3차)" do
+      comment = fresh_comment
+      client.enqueue_content(reply_json("맛있니더 다음에 또 가고 싶어요"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "맛있네요 다음에 또 가고 싶어요", reply.text
+    end
+
+    test "문구의 '매의' 오타를 '맛의'로 교정해 저장한다(10.2 ⑤ 3차)" do
+      comment = fresh_comment
+      client.enqueue_content(reply_json("매의 균형이 좋아요"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "맛의 균형이 좋아요", reply.text
+    end
+
+    test "오타가 없는 문구는 무변경으로 저장한다(10.2 ⑤ 3차)" do
+      comment = fresh_comment
+      client.enqueue_content(reply_json("정말 맛있었어요"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "정말 맛있었어요", reply.text
+    end
+
+    test "오타 교정과 음식 이모지 규칙이 체인 순서로 함께 적용된다(10.2 ⑤ 3차·2차)" do
+      # 교정("맛있니더"→"맛있네요")이 먼저, 음식 이모지(❤️→🍝)가 뒤 — 최종 문구가 가드·저장 대상
+      comment = fresh_comment(text: "오늘 저녁 파스타 먹었어요")
+      client.enqueue_content(reply_json("맛있니더 파스타❤️"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "맛있네요 파스타🍝", reply.text
+    end
+
     # --- 음식 이모지 규칙(PRD 10.2 ⑤ 2차 — 결정적 후처리) ---
 
     test "음식 단어가 있고 이모지가 없으면 끝에 음식 이모지를 추가한다(10.2 ⑤ 2차)" do

@@ -36,6 +36,13 @@ module ReplyGenerations
       [ %w[양식 한식 중식 일식 요리 메뉴 맛집 간식], "🍴" ]
     ].freeze
 
+    # 오타 교정 사전(PRD 10.2 ⑤ 3차 — 결정적 후처리) — 알려진 오타를 바른 표현으로 교정한다.
+    # 운영 실측 오타를 축적해 확장한다(2026-12-13: 학습 예시의 "~니더"·"맛의" 오타).
+    TYPO_CORRECTIONS = {
+      "니더" => "네요",
+      "매의" => "맛의"
+    }.freeze
+
     # 사실 단정 어미·표현 패턴 — 발송 가드(GEN-006~008의 '사실 단정' 항목, 휴리스틱)
     FACTUAL_PATTERNS = [
       /보장(드리|합니|해)/,
@@ -109,6 +116,7 @@ module ReplyGenerations
         return hold_from_response(comment, outcome) if outcome.hold?
 
         outcome.text = restore_mentions(outcome.text, comment) # SEC-005 복원 — 가드·저장 전에 실제 멘션으로
+        outcome.text = apply_typo_corrections(outcome.text) # 10.2 ⑤ 3차 — 알려진 오타를 바른 표현으로 교정
         outcome.text = apply_food_emoji_rule(outcome.text) # 10.2 ⑤ 2차 — 음식 단어 → 해당 음식 이모지 확정 적용
 
         reply = ensure_reply_row(comment, outcome, generation_attempt)
@@ -261,6 +269,12 @@ module ReplyGenerations
       return text.gsub(ToneLearnings::MENTION_PLACEHOLDER, "") if username.blank?
 
       text.gsub(ToneLearnings::MENTION_PLACEHOLDER, "@#{username}")
+    end
+
+    # 오타 교정 사전(10.2 ⑤ 3차) — 알려진 오타를 바른 표현으로 교정한다(결정적·멱등).
+    def apply_typo_corrections(text)
+      TYPO_CORRECTIONS.each { |typo, correct| text = text.gsub(typo, correct) }
+      text
     end
 
     # 음식 이모지 규칙(10.2 ⑤ 2차) — 음식 단어가 있으면 해당 음식 이모지를 확정 적용한다.
