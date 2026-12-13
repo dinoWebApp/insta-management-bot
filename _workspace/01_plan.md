@@ -1,47 +1,52 @@
-# 플랜 — 운영 피드백 3건: 이모지 맥락·PWA 시작 화면 복원·대시보드 부분 갱신
+# 플랜 — 운영 장애·불편 4건: 대시보드 빔·승인 대기 함 정리·스크롤·confirm
 
-- 날짜: 2026-12-13 · 모드: 절약(lite) · 규모: **Standard** · 배치 이름: 운영 피드백 3건(이모지·PWA 복원·부분 갱신)
-- 진단(오케스트레이터 코드 확인 완료):
-  1. 이모지: "고기파티" 댓글에 만두 🥟 — 프롬프트에 이모지·내용 정합 지시 없음
-  2. 댓글함→대시보드 자동 이동: iOS PWA가 백그라운드 회수 후 앱 재시작 시 `start_url("/")`(=대시보드)부터 다시 열어서(폴링·리다이렉트 아님)
-  3. 대시보드는 `meta http-equiv="refresh" content="60"`로 페이지 전체 새로고침(4단계 유산) — 댓글함엔 없음
+- 날짜: 2026-12-13 · 모드: 절약(lite) · 규모: **Standard** · 배치 이름: 운영 피드백 4건(대시보드 빔·승인 함·스크롤·confirm)
+- 운영 실측(2026-12-13 14:05 배포 9569d11 직후):
+  1. **대시보드 내용 아예 소실**(제목·안내 문구만 표시 — 프레임 빔)
+  2. 운영자가 직접 대댓글 단 댓글이 대시보드 승인 대기 함에 보임(댓글함은 "운영자 직접 답변" 표시)
+  3. 댓글함 "승인하고 발송" 후 스크롤 최상단으로 이동
+  4. 한 댓글 발송 중에 다른 댓글 승인 클릭 시 confirm 미표시·스크롤만 이동(다시 눌러야 confirm)
 
-## 태스크 설계
+## 원인 진단(오케스트레이터 코드·실측 확인 완료)
 
-### T1 이모지 맥락 지시 — `app/services/reply_generations/generate_reply_service.rb`
-- 시스템 프롬프트 다양성 블록(현재 "같은 시작말·구조·이모지 반복 금지" 문단)에 추가: "이모지를 쓸 때는 댓글·게시글 내용과 맞는 것만 쓴다(예: 음식 언급에는 그 음식 계열 이모지). 내용과 무관한 이모지를 장식으로 붙이지 않는다."
-- 테스트 1건: 시스템 프롬프트에 지시 문구 포함 단언
-- PRD 10.2 다양성·품질 지시에 문서화
+1. **프레임 src와 SW 복원 충돌**: 프레임 src가 `/`라 프레임 fetch도 SW의 `/` 복원 분기로 들어감 — 운영 브라우저(iOS Safari)에서 프레임 fetch의 referrer가 비어 복원 조건에 걸리고, `last_path`가 다른 화면이면 302로 다른 화면 HTML을 받아 `dashboard_live` 프레임 미스 → **프레임 빔**. IAB 실측에서는 referrer가 있어 재현 안 됐던 것(환경 차이).
+2. **pending 조회 무조건 전체**: `InstagramReply.where(status: "pending")` — 댓글에 운영자 대댓글이 생긴 뒤에도 pending 봇 답글이 승인 대기 함에 표시. 발송 자체는 RPL-004 직전 확인(`owner_replied?`)이 막아 데이터 안전 — 표시·전체 승인의 제품 규칙 문제.
+3. **전통 제출의 스크롤 리셋**: Turbo Drive off(html data-turbo="false")라 폼이 전체 페이지 이동 — 목록 재렌더 후 스크롤 top.
+4. **turbo_confirm은 Drive 인터셉트 기능**: Drive off라 Turbo가 confirm을 안 띄움 — 첫 제출 처리 중 클릭은 confirm 없이 제출되는 등 불안정.
 
-### T2 PWA 시작 화면 복원 — `public/sw.js` + `app/views/layouts/application.html.erb`
-- 레이아웃 SW 등록 스크립트: 페이지 로드 시 현재 경로를 IndexedDB(예: DB "imb-nav", store "kv", key "last_path")에 기록. `/login`·`/session`·`/up` 시작 경로는 기록 생략
-- sw.js: navigate 요청 중 `pathname === "/"`이고 기록된 last_path가 "/"가 아니면 `Response.redirect(last_path, 302)`. IndexedDB 읽기 실패·last_path 없으면 통과. redirect 응답은 캐시에 넣지 않는다
-- 목적: iOS PWA 프로세스 회수 → 재시작 시 마지막 화면(댓글함) 복원. OS가 start_url로 여는 것은 막을 수 없으므로 SW 리다이렉트로 복원
-- 서버 리다이렉트 아님·비밀값 없음(SEC-004). last_path가 로그인 필요 화면이면 서버 SEC-001이 /login으로 보내므로 안전
-- 테스트: JS라 minitest 대상 아님 — Phase 8 브라우저 검증으로
+## 수정 설계
 
-### T3 대시보드 부분 갱신 — `app/views/dashboards/show.html.erb` + `test/controllers/dashboards_controller_test.rb`
-- `<meta http-equiv="refresh" content="60">` 제거(레이아웃 head content_for 블록 포함)
-- 경고·안내·상태 카드·지표·승인 대기 함·오늘 목록 전체를 `<%= turbo_frame_tag "dashboard_live", src: dashboards_path, refresh: "60" %>`로 감싼다(같은 URL 프레임 — Turbo가 응답에서 프레임만 추출해 교체, 페이지 리로드 없음. Turbo 2.0.23 refresh 지원 확인 완료)
-- 프레임 바깥의 "60초마다 자동 갱신" 안내 문구 유지(문구 조정 가능: "60초마다 화면이 저절로 바뀌지 않고 내용만 갱신됩니다" 수준)
-- dashboards_controller_test L40의 meta refresh 단언을 turbo-frame 존재 단언으로 교체
-- 컨트롤러·라우트 무변경. 세션 만료 시 프레임이 로그인 HTML로 교체될 수 있음은 기존 meta refresh와 동일한 동작(회귀 아님 — 기록)
+### F-A 프레임과 SW 복원 분리(운영 장애 해소 — 최우선)
+- `config/routes.rb`: `get "dashboard_live", to: "dashboards#show", as: :dashboard_live` 1줄 추가(같은 show 액션 — 컨트롤러 무변경)
+- `app/views/dashboards/show.html.erb`: 프레임 `src: dashboard_live_path` — 프레임 fetch URL이 `/`가 아니므로 SW 복원 분기와 원천 분리
+- `public/sw.js`: `restoreLastPath`에 보강 가드 — `request.headers.get("Turbo-Frame")`이 있으면(Turbo Frame 요청 표준 헤더) networkFirst로 통과(프레임 요청은 절대 복원 금지 — 이중 안전)
+
+### F-B 승인 대기 함에서 운영자 직접 답변 제외
+- `app/controllers/dashboards_controller.rb`: pending 조회(`@pending_count`·`@pending_replies`·`approve_all`)에 운영자 대댓글 존재 댓글 제외 —
+  `where.not(instagram_comments: { id: InstagramComment.by_kind("owner").select(:parent_id) })` (joins(:instagram_comment)와 결합)
+- 발송 안전은 RPL-004 직전 확인(기존)이 유지 — 이번은 표시·전체 승인의 규칙 정합화
+
+### F-C 스크롤 복원 + F-D confirm 보강(레이아웃 공용 JS)
+- `app/views/layouts/application.html.erb` module script에 추가:
+  1. **confirm 핸들러**: `document.addEventListener("submit", handler, true)`(capture) — `data-turbo-confirm` 속성을 읽어 `window.confirm` — 취소 시 preventDefault. Turbo Drive off와 무관하게 확실히 동작(기존 뷰의 data-turbo-confirm 속성 재사용 — 뷰 변경 불필요)
+  2. **스크롤 복원**: `submit`(capture)에서 폼이 있는 페이지의 `sessionStorage["imb_scroll:" + location.pathname] = scrollY` 저장, `pageshow`에서 같은 path면 scrollTo 복원(로그인 등 다른 이동은 path 불일치로 미적용)
+- 대시보드 프레임 갱신(60초)은 페이지 이동이 아니라 미적용 — 프레임 유지
 
 ## 대상 파일·Rule ID
 
 | 파일 | 태스크 |
 |:---|:---|
-| `app/services/reply_generations/generate_reply_service.rb` | T1 |
-| `test/services/reply_generations/generate_reply_service_test.rb` | T1 |
-| `public/sw.js` | T2 |
-| `app/views/layouts/application.html.erb` | T2 |
-| `app/views/dashboards/show.html.erb` | T3 |
-| `test/controllers/dashboards_controller_test.rb` | T3 |
-| `PRD.md` 10.2·13.4·9.2 | 문서화(오케스트레이터 직접) |
+| `config/routes.rb` | F-A(공유 파일 — 단 1회) |
+| `app/views/dashboards/show.html.erb` | F-A |
+| `public/sw.js` | F-A 보강 |
+| `app/controllers/dashboards_controller.rb` | F-B |
+| `app/views/layouts/application.html.erb` | F-C·F-D |
+| `test/controllers/dashboards_controller_test.rb` | F-A·F-B 단언 갱신 |
+| `PRD.md` 9.2·13.4 | 문서화(오케스트레이터) |
 
-- Rule ID: PRD 10.2(다양성·품질 지시)·13.4(PWA)·9.2(대시보드) — 신규 Rule ID 없음(기존 지시 확장·화면 동작 개선). SEC-001(로그인 필수 — 복원 경로도 서버 인증 통과)·SEC-004(SW에 비밀값 없음)
+- Rule ID: RPL-001(승인 모드 — 승인한 답글만), RPL-004(직전 확인 — 기존 유지), GEN-011(활성 1행 — 무변경), DSH-003(경고만 — 무변경), 9.2(부분 갱신 계약 갱신 — 프레임 src 분리 명시), 13.4(복원 가드 보강 명시)
 
 ## 파이프라인·검증
 
-- Standard: Phase 2(PRD) → Phase 3 Developer-lite 1명(3 태스크 직렬 + 변경분 단위 테스트) → Phase 5 Reviewer-lite → 게이트(오케스트레이터) → Phase 8 브라우저 검증(SW 리다이렉트·프레임 구조·Tailwind 빌드 불필요 — 신규 클래스 없음) → Phase 9
-- 리스크: SW IndexedDB 코드의 브라우저 호환(Safari 14+ IndexedDB in SW 지원 — iOS 15+ OK)·프레임 refresh 주기가 탭 백그라운드 시 자동 중지(Turbo visibility 동작 — 문제 없음)
+- Standard: Phase 2(PRD) → Phase 3 Developer-lite(routes·뷰·SW·컨트롤러·레이아웃 + 단위 테스트) → Phase 5 Reviewer-lite → 게이트 → Phase 8 브라우저 실측(대시보드 프레임 로드·confirm·스크롤 복원 — IAB 실측 한계 명시) → Phase 9
+- 리스크: iOS Safari 실측은 IAB로 재현 불가(운영 확인 운영자 몫) — Turbo-Frame 헤더·referrer 이중 가드로 안전 쪽 설계. routes 공유 파일은 이번 배치에서 단 1회 수정.

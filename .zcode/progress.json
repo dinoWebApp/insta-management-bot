@@ -6,12 +6,12 @@
     {
       "phase": "phase0_context",
       "status": "DONE",
-      "note": "진단 완료 — 이모지 맥락 지시 부재·iOS PWA start_url 재시작(OS 동작)·대시보드 meta refresh 60초 전체 새로고침"
+      "note": "운영 실측 4건 — 진단 완료: 프레임 src(/)와 SW 복원 충돌(iOS referrer 공란)·pending 조회 무조건·Drive off 스크롤 리셋·turbo_confirm은 Drive 기능"
     },
     {
       "phase": "phase1_plan",
       "status": "DONE",
-      "note": "_workspace/01_plan.md — T1 이모지 지시·T2 SW last_path 복원·T3 부분 갱신"
+      "note": "_workspace/01_plan.md — F-A 프레임 src 분리·F-B pending 운영자 제외·F-C 스크롤 복원·F-D confirm 핸들러"
     },
     {
       "phase": "awaiting_approval",
@@ -22,70 +22,75 @@
     {
       "phase": "phase2_docs",
       "status": "DONE",
-      "note": "PRD 10.2 ⑤·13.4 시작 화면 복원·9.2 자동 갱신 행(02_prd_update.md)"
+      "note": "PRD 9.2(프레임 경로 분리)·13.4(Turbo-Frame 제외·referrer 가드)(02_prd_update.md)"
+    },
+    {
+      "phase": "phase3_implement",
+      "status": "DONE",
+      "note": "Developer-lite — 6파일(routes dashboard_live·bot_pending_replies·SW Turbo-Frame 가드·confirm+스크롤 JS)·18 runs 107 assertions(03_implementation.md)"
     },
     {
       "phase": "phase5_review",
       "status": "APPROVED",
-      "note": "루프 2회 — 1차 CHANGES_REQUESTED(B-1 redirect·C-1 refresh morph 전용·C-2 _top 11건) → 재리뷰 APPROVED(05_review.md)"
+      "note": "Reviewer-lite APPROVED — 영구 잔존 안전·댓글함 카운트 정합 확인·W1(submitter confirm) 우선 반영·W2(stale pending 정리) 이관(05_review.md)"
     },
     {
       "phase": "phase6_fix",
       "status": "DONE",
-      "note": "1차 지적 3건 + Phase 8 실측 회귀 3건(FIX2 SW 가드·index bare / FIX3 referrer 가드 / FIX4 data-turbo=false) — parallel/FIX2~4"
+      "note": "W1(event.submitter 지원 — 직접 작성 3폼)+dashboard_live 진입점 테스트 2건 — 20 runs 113 assertions(FIX2)"
     },
     {
       "phase": "phase7_test",
       "status": "DONE",
-      "note": "최종 게이트 657 runs 2928 assertions 0 failures·RuboCop 0·Brakeman 0(07_test_report.md)"
+      "note": "최종 게이트 660 runs 2953 assertions 0 failures·RuboCop 0·Brakeman Security Warnings 0(07_test_report.md)"
     },
     {
       "phase": "phase8_run",
       "status": "DONE",
-      "note": "브라우저 최종 실측 통과 — 사이드바 / 접근·프레임 부분 갱신(Drive off에서도)·60초 타이머(marker 생존)·/ 복원(08_run_report.md)"
+      "note": "브라우저 실측 전 항목 통과 — 프레임 /dashboard_live·/ 복원(댓글함)·승인 함 운영자 제외(1건만)·confirm 실호출+취소 차단·스크롤 600 복원(08_run_report.md)"
     },
     {
       "phase": "phase9_report",
       "status": "DONE",
-      "note": "AGENTS 배치 행·memory(turbo-stimulus-sw-pitfalls)·progress 리셋 — 미커밋(요청 시 main 직접 커밋·kamal 배포)"
+      "note": "AGENTS 배치 행·progress 리셋 — 미커밋(요청 시 main 직접 커밋·kamal 배포)"
     }
   ],
   "delegations": [
     {
       "phase": "phase3_implement",
-      "task": "운영 피드백 3건",
+      "task": "운영 장애 4건",
       "profile": "insta-management-bot-developer-lite",
       "status": "DONE",
-      "verified": "diff 대조(6파일·정정 root_path)·66 runs 292 assertions 0 failures"
+      "verified": "diff 대조(6파일)·NULL 함정 처리·Brakeman 인라인"
     },
     {
       "phase": "phase5_review",
       "task": "R",
       "profile": "insta-management-bot-reviewer-lite",
       "status": "DONE",
-      "result": "CHANGES_REQUESTED(B-1·C-1·C-2) → 재리뷰 APPROVED — 전체 657 runs 확인"
+      "result": "APPROVED — W1 우선 반영·W2 이관"
     },
     {
       "phase": "phase6_fix",
-      "task": "FIX·FIX2·FIX3·FIX4",
+      "task": "FIX2",
       "profile": "insta-management-bot-developer-lite",
       "status": "DONE",
-      "verified": "각 스코프 재검증 — 브라우저 최종 실측 통과"
+      "verified": "20 runs 113 assertions 0 failures"
     }
   ],
   "testSummary": {
-    "runs": 657,
-    "assertions": 2928,
+    "runs": 660,
+    "assertions": 2953,
     "failures": 0,
     "rubocop": "165 files, no offenses",
-    "brakeman": "No warnings found",
+    "brakeman": "Security Warnings 0",
     "report": "_workspace/07_test_report.md"
   },
   "operatorTodo": [
     "커밋·푸시·배포는 요청 시(main에 직접) — 배포 후 홈 화면 앱 새로고침 1~2회로 새 SW 반영",
-    "운영 관찰: 이모지 맥락 정합·댓글함 복원(백그라운드→복귀)·대시보드 화면 튐 제거",
-    "stimulus:manifest:update·apply 재실행 금지(index.js 덮어쓰기 결함 재발 — AGENTS·memory 기록)",
+    "운영 확인: 대시보드 프레임 로드(iOS Safari — 본 장애)·댓글함 유지·confirm 표시",
+    "W2 이관: 운영자 답변으로 제외된 stale pending의 UI 해소 경로(거절 액션 노출 또는 주기 hold 정리)",
     "잔여 실측: 14장 #3(개인 계정 필요)·#7(개발 모드 장기 운영)"
   ],
-  "lastUpdated": "2026-12-13T15:20:00+09:00"
+  "lastUpdated": "2026-12-13T16:05:00+09:00"
 }

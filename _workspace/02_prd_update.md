@@ -1,6 +1,5 @@
 # Phase 2 — 문서 현행화
 
-- `PRD.md` 10.2 다양성·품질 지시 **⑤ 이모지·내용 정합** 추가: 이모지는 댓글·게시글 내용과 맞는 것만, 무관한 장식 이모지 금지(고기파티 댓글에 만두 이모지 운영 실측)
-- `PRD.md` 13.4 PWA **시작 화면 복원** 추가: IndexedDB last_path 기록 + SW `/` 요청 302 복원(OS start_url 재시작 동작 우회), 제외 경로·SEC-001·캐시 비저장 명시
-- `PRD.md` 9.2 대시보드 **자동 갱신 행** 추가: meta refresh(페이지 전체) → Turbo Frame 부분 갱신(60초, 프레임만)
-- AGENTS.md는 완료 보고 시 배치 행으로 갱신
+- `PRD.md` 9.2 자동 갱신: 프레임 내용 경로 별도 주소(`/dashboard_live` — SW 복원 대상과 분리)·Turbo-Frame 요청 제외 명시(운영 장애 반영)
+- `PRD.md` 13.4 시작 화면 복원: referrer 기반 가드·`Turbo-Frame` 헤더 있는 프레임 요청은 절대 복원 금지 명시
+- AGENTS.md는 완료 보고 시 배치 행 갱신
