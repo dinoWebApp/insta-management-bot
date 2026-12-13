@@ -261,41 +261,32 @@ class CommentInboxesControllerTest < ActionDispatch::IntegrationTest
 
   # --- 다시 생성(RPL-011·GEN-011) ---
 
-  test "다시 생성은 보류 답글을 대상으로 F5 서비스에 위임하고 새 pending 행을 만든다(RPL-011)" do
+  # 다시 생성은 백그라운드 잡(PRD 9.3) — reasoning high 생성이 100초를 넘기면 Cloudflare 504가
+  # 나므로 컨트롤러는 잡을 큐잉만 하고 즉시 "진행 중" 안내로 응답한다(2026-12-13 운영 장애).
+  test "다시 생성은 RegenerateReplyJob을 큐잉하고 진행 중 안내로 응답한다(RPL-011)" do
     log_in_as
     comment = make_comment(collected_with_bot_on: true)
-    old_reply = make_reply(comment, status: "hold", hold_reason: "가드: 사실 단정")
-    BotSetting.current.update!(tone_guide: "친절하고 짧게 답한다")
-    stub_z_ai(json: { "choices" => [ { "message" => { "content" => '{"reply": "확인해 안내드릴게요!"}' },
-                                      "finish_reason" => "stop" } ],
-                      "usage" => { "prompt_tokens" => 12, "completion_tokens" => 8 } })
-    fake_client = ZAi::Client.new(api_key: "test-key")
-    ZAi::Client.define_singleton_method(:new) { |*_args| fake_client }
-    begin
+    reply = make_reply(comment, status: "hold", hold_reason: "가드: 사실 단정")
+
+    assert_enqueued_with job: RegenerateReplyJob, args: [ reply.id ] do
       post regenerate_comment_inbox_path(comment)
-    ensure
-      ZAi::Client.singleton_class.send(:remove_method, :new)
     end
 
     assert_response :see_other
-    assert_equal "다시 생성했습니다 — 생성이 곧 진행됩니다", flash[:notice]
-    replies = InstagramReply.where(instagram_comment_id: comment.id).order(:id)
-    assert_equal 2, replies.size                     # 이전 행은 이력으로 남는다(RPL-011)
-    assert_equal "hold", replies.first.status
-    new_reply = replies.last
-    assert_equal "pending", new_reply.status
-    assert_equal "확인해 안내드릴게요!", new_reply.text
-    assert_not_equal old_reply.id, new_reply.id
+    assert_match(/진행 중/, flash[:notice])
+    # 잡이 큐잉만 하므로 요청 안에서 새 답글이 만들어지지 않는다
+    assert_equal 1, InstagramReply.where(instagram_comment_id: comment.id).count
   end
 
-  test "활성 답글이 있는 상태로는 다시 생성하지 못한다(GEN-011)" do
+  test "발송 중·발송 완료 답글은 다시 생성을 즉시 거절하고 잡을 큐잉하지 않는다(RPL-011)" do
     log_in_as
     comment = make_comment
     make_reply(comment, status: "posted", instagram_reply_id: "ig-1", posted_at: 1.hour.ago)
 
-    post regenerate_comment_inbox_path(comment)
-    # posted는 재생성 대상이 아니고, 대상 답글 행은 있으므로 서비스 실패 사유를 돌려준다
-    assert_match(/다시 생성/, flash[:alert])
+    assert_no_enqueued_jobs do
+      post regenerate_comment_inbox_path(comment)
+    end
+    assert_equal "발송 중이거나 발송된 답글은 다시 생성할 수 없습니다", flash[:alert]
     assert_equal 1, InstagramReply.where(instagram_comment_id: comment.id).count
   end
 

@@ -61,17 +61,19 @@ class CommentInboxesController < ApplicationController
     redirect_with_alert("댓글을 찾을 수 없습니다")
   end
 
-  # 다시 생성(F5·RPL-011) — 새 답글 행을 만드는 생성 흐름을 다시 돌린다(생성이 곧 진행됩니다).
+  # 다시 생성 백그라운드 잡(PRD 9.3) — reasoning high 생성이 100초를 넘기면 Cloudflare 504가
+  # 나므로(2026-12-13 운영 장애) 큐에서 실행하고 즉시 안내로 응답한다. 재생성 불가 상태는
+  # 즉시 거절하고, 활성 충돌(GEN-011) 등 상세 판정은 잡의 RegenerateReplyService가 재검증한다.
   def regenerate
     reply = InstagramReply.where(instagram_comment_id: params[:id]).order(:id).last
     return redirect_with_alert("다시 생성할 답글이 없습니다") unless reply
 
-    result = ReplyGenerations::RegenerateReplyService.new.call(reply: reply)
-    if result.success
-      redirect_with_notice("다시 생성했습니다 — 생성이 곧 진행됩니다")
-    else
-      redirect_with_alert(result.reason.presence || "다시 생성하지 못했습니다")
+    unless ReplyGenerations::RegenerateReplyService::REGENERABLE_STATUSES.include?(reply.status)
+      return redirect_with_alert("발송 중이거나 발송된 답글은 다시 생성할 수 없습니다")
     end
+
+    ::RegenerateReplyJob.perform_later(reply.id)
+    redirect_with_notice("다시 생성을 진행 중입니다 — 1분 내외 걸릴 수 있어요. 잠시 후 새로고침하면 새 답글이 표시됩니다")
   end
 
   # 발송 완료 답글 삭제(RPL-013) — 확인 단계(turbo_confirm)를 거친다.
