@@ -1,10 +1,9 @@
 # Phase 5 — 리뷰 기록 (Reviewer-lite)
 
-- 판정: **APPROVED** — BLOCKER 0 · CRITICAL 0 · WARNING 2(비차단) · 테스트 보강 제안 1
-- 통과: RPL-001(bot_pending_replies로 승인 대상 축소 — 미승인 발송 여지 감소)·SEC-001(dashboard_live도 require_login 상속 — skip 없음)·RPL-004(직전 owner_replied? 유지 — 제외된 pending도 어떤 경로든 target_gone 마감·이중 발송 불가)·SQL 파라미터 바인딩(인젝션 무관)·NOT IN NULL 함정 회피
-- ② 영구 잔존 판정: 제외된 pending의 자동 재생성은 exists?로 차단·Regenerate는 hold 후 already_answered 실패로 깨끗·유니크 경합 없음 — 충돌 없음
-- 댓글함 pending_approval 탭은 기존부터 같은 owner-answered 제외(InboxQuery W3 SQL) — **대시보드·댓글함 카운트 정합**(이번 변경이 오히려 정합화)
-- SW 가드: 경로 분리(주 수정) + Turbo-Frame 헤더 가드(이중 방어) — GET 전용이라 root와 동등
-- **W1(우선 반영)**: confirm 핸들러가 form 속성만 읽어 `form.submit ...`(속성이 submitter에) 형태인 **직접 작성 발송 확인 3곳(_row_actions:35·53·65)이 미동작** — event.submitter 지원으로 수정
-- W2(기록 이관): 제외된 pending의 UI 해소 경로 없음(DB 잔존) — 발송·재생성·유일성 안전, 다음 배치에서 "stale pending → hold 정리" 또는 owner_answered 행에 거절 액션 검토
-- 테스트 보강: GET /dashboard_live 직접 단언(비로그인→login·로그인→200) — Phase 6에 동반
+- 판정: **APPROVED** — BLOCKER 0 · CRITICAL 0 · WARNING 1(즉시 반영)
+- Rule ID: PRD 9.2 문구와 구현 정확 일치·DSH-001·RPL-001 무변경·SEC-001(dashboard_live 로그인 요구 — 비로그인 302 단언 존재)
+- 세션 만료 경로: 302→fetch가 /login HTML로 따라가 ok=true가 되어도 프레임 미스 → 교체 스킵(이중 방어)·파싱·네트워크 실패 try/catch 흡수 — **빈 프레임 구조적으로 불가능**(이전 reload() 실패 모드 제거)
+- SW 무관성: 일반 fetch(mode cors)는 SW fetch 핸들러 미개입(assets·navigate만 respondWith) — 이전 Turbo-Frame 헤더 가드는 잉여(무해 이중 안전)
+- 1-hop: confirm·스크롤 핸들러는 document 캡처라 innerHTML 교체와 무관·컨트롤러는 프레임 요소 자체에 연결되어 내부 교체 후에도 타이머 생존·DOMParser inert(innerHTML에 script 미실행 — XSS 무위험)·교체 후 폼 CSRF는 새 토큰 정합
+- **WARNING(즉시 반영)**: 60초 갱신이 프레임 안 운영자 진행 중 입력을 지움(_revise_form textarea 초안·details 펼침 — RPL-011 수정 UX) → refresh 시작에 상호작용 가드(activeElement 포함·details[open] 시 스킵)
+- 재검증: 20 runs 112 assertions 0 failures·node --check 통과

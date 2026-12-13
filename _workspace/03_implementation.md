@@ -19,3 +19,10 @@
 ## 비고
 - `assigns`는 rails-controller-testing 젬 분리로 미사용 — 배지 문구·approve_all 결과로 검증
 - '오늘 생성된 답글' 카드는 제외된 답글도 이력으로 표시(의도된 동작 — RPL-011)
+
+## Phase 3 — 대시보드 live 프레임 fetch 교체 재설계(2026-12-13)
+
+- `app/views/dashboards/show.html.erb`: turbo_frame_tag에서 `src: dashboard_live_path` 제거(Turbo 자동 로드 제거 — iOS Safari 빔 프레임 방지), 주석 갱신
+- `app/javascript/controllers/dashboard_refresh_controller.js`: `frameTarget.reload()` → 60초마다 `/dashboard_live` fetch, `turbo-frame#dashboard_live` 파싱해 innerHTML만 교체. 실패(네트워크·non-OK·파싱) 시 아무것도 교체하지 않음(PRD 9.2). hidden 가드·clearInterval 유지
+- `test/controllers/dashboards_controller_test.rb`: src 단언 → `assert_select "turbo-frame#dashboard_live[src]", count: 0` 교체, controller/target 단언·dashboard_live_path 테스트 유지
+- 검증: node --check 통과 · rubocop 165 files no offenses · dashboards_controller_test 20 runs 112 assertions 0 failures
