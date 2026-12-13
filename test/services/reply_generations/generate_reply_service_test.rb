@@ -746,5 +746,85 @@ module ReplyGenerations
       assert_equal [], client.requests # AI 호출 없음(GEN-003 오염 없음)
       assert_nil bot_comment.reload.skip_reason # 건너뜁 기록 없음(8.5 표시 근거 보존)
     end
+
+    # --- 음식 이모지 규칙(PRD 10.2 ⑤ 2차 — 결정적 후처리) ---
+
+    test "음식 단어가 있고 이모지가 없으면 끝에 음식 이모지를 추가한다(10.2 ⑤ 2차)" do
+      comment = fresh_comment(text: "오늘 저녁 파스타 먹었어요")
+      client.enqueue_content(reply_json("파스타 맛있어 보이네요! 다음엔 저도"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "파스타 맛있어 보이네요! 다음엔 저도 🍝", reply.text
+    end
+
+    test "음식 단어가 있어도 해당 음식 이모지가 이미 있으면 무변경이다(10.2 ⑤ 2차)" do
+      comment = fresh_comment(text: "오늘 저녁 피자 먹었어요")
+      client.enqueue_content(reply_json("피자 조합 최고네요 🍕"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "피자 조합 최고네요 🍕", reply.text
+    end
+
+    test "음식 단어가 있고 마지막이 다른 이모지면 그 이모지를 교체한다(10.2 ⑤ 2차)" do
+      # ❤️는 U+2764 + 변형선택자 U+FE0F 조합 — 변형선택자까지 통째로 🥩로 교체된다
+      comment = fresh_comment(text: "오늘 고기 구워 먹었어요")
+      client.enqueue_content(reply_json("고기 최고예요❤️"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "고기 최고예요🥩", reply.text
+    end
+
+    test "마지막이 ZWJ 복합 이모지면 시퀀스 전체를 음식 이모지로 교체한다(10.2 ⑤ 2차)" do
+      # 👩‍🍳는 👩 + U+200D + 🍳 — 마지막 구성요소(🍳)만 교체하면 불완전 시퀀스("👩🥩")가 남는다
+      comment = fresh_comment(text: "고기 요리 대단하시네요")
+      client.enqueue_content(reply_json("고기 요리하느라 고생하셨어요👩‍🍳"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "고기 요리하느라 고생하셨어요🥩", reply.text
+      assert_not_includes reply.text, "👩" # 불완전 시퀀스 잔존 없음
+    end
+
+    test "촌스러운 문구는 고기 키워드로 오검출되지 않는다(10.2 ⑤ 2차 — '촌' 제거 회귀)" do
+      comment = fresh_comment(text: "오늘 날씨가 좋네요")
+      client.enqueue_content(reply_json("촌스러운 느낌도 멋져요 😊"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "촌스러운 느낌도 멋져요 😊", reply.text # 다른 음식 키워드가 없어 🥩 미적용
+    end
+
+    test "음식 단어가 없는 응답은 무변경이다(10.2 ⑤ 2차)" do
+      comment = fresh_comment(text: "오늘 날씨가 좋네요")
+      client.enqueue_content(reply_json("감사합니다 😊"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "감사합니다 😊", reply.text
+    end
+
+    test "음식 이모지 추가로 길이 가드를 넘으면 기존 가드 흐름으로 보류한다(GEN-007·10.2 ⑤ 2차)" do
+      # 이모지 확정 적용은 가드(GEN-006~008) 전에 이뤄진다 — 추가로 초과된 길이도 가드가 처리
+      @setting.update!(reply_max_length: 50)
+      comment = fresh_comment(text: "오늘 저녁 파스타 먹었어요")
+      client.enqueue_content(reply_json("파스타" + "가" * 46)) # 49자 — 이모지 추가(" 🍝")로 51자 초과
+      client.enqueue_content(reply_json("라면" + "나" * 47)) # 재생성분 — 마찬가지로 이모지 추가로 초과
+
+      result = service.call
+
+      assert_equal 1, result.held
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "가드: 길이 초과(50자)", reply.hold_reason
+      assert_equal "라면" + "나" * 47 + " 🍜", reply.text # 재생성 문구도 이모지 규칙이 적용된 채 보류된다
+    end
   end
 end

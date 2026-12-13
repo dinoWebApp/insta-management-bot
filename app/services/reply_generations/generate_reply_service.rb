@@ -18,6 +18,24 @@ module ReplyGenerations
     PREVIOUS_ATTEMPTS_LIMIT = 8 # 사용자 프롬프트 '이미 시도한 문구' 섹션 — 재생성 대상의 직전 시도 최대 8건(10.2 다양성 지시 ④)
     TEMPERATURE = 0.9 # 표현 다양성 — 명시 전달(10.2 파라미터 기준값)
 
+    # 음식 이모지 규칙(PRD 10.2 ⑤ 2차 — 결정적 후처리) — 문구에 음식 단어가 있으면
+    # 해당 음식 이모지를 확정 적용한다. 우선순위 순서로 첫 매칭 하나만 적용.
+    FOOD_EMOJI_RULES = [
+      [ %w[파스타 스파게티 봉골레 까르보나라 알리오], "🍝" ],
+      [ %w[피자], "🍕" ],
+      [ %w[우삼겹 삼겹 갈비 스테이크 고기 불고기 미트볼], "🥩" ],
+      [ %w[치킨 닭], "🍗" ],
+      [ %w[국수 라면 우동 칼국수 냉면 짜장 짬뽕], "🍜" ],
+      [ %w[초밥 스시 생선 해물 새우], "🍣" ],
+      [ %w[빵 베이글 토스트 바게트 소라빵], "🍞" ],
+      [ %w[케이크 디저트 아이스크림 마카롱 푸딩], "🍰" ],
+      [ %w[커피 라떼 아메리카노 에스프레소], "☕" ],
+      [ %w[치즈], "🧀" ],
+      [ %w[샐러드], "🥗" ],
+      [ %w[떡볶이 순대], "🍢" ],
+      [ %w[양식 한식 중식 일식 요리 메뉴 맛집 간식], "🍴" ]
+    ].freeze
+
     # 사실 단정 어미·표현 패턴 — 발송 가드(GEN-006~008의 '사실 단정' 항목, 휴리스틱)
     FACTUAL_PATTERNS = [
       /보장(드리|합니|해)/,
@@ -91,6 +109,7 @@ module ReplyGenerations
         return hold_from_response(comment, outcome) if outcome.hold?
 
         outcome.text = restore_mentions(outcome.text, comment) # SEC-005 복원 — 가드·저장 전에 실제 멘션으로
+        outcome.text = apply_food_emoji_rule(outcome.text) # 10.2 ⑤ 2차 — 음식 단어 → 해당 음식 이모지 확정 적용
 
         reply = ensure_reply_row(comment, outcome, generation_attempt)
 
@@ -242,6 +261,24 @@ module ReplyGenerations
       return text.gsub(ToneLearnings::MENTION_PLACEHOLDER, "") if username.blank?
 
       text.gsub(ToneLearnings::MENTION_PLACEHOLDER, "@#{username}")
+    end
+
+    # 음식 이모지 규칙(10.2 ⑤ 2차) — 음식 단어가 있으면 해당 음식 이모지를 확정 적용한다.
+    # 이미 있으면 무변경, 없으면 마지막 이모지를 교체하거나(없으면) 공백+이모지를 추가한다.
+    def apply_food_emoji_rule(text)
+      rule = FOOD_EMOJI_RULES.find { |keywords, _| keywords.any? { |keyword| text.include?(keyword) } }
+      return text if rule.nil?
+
+      emoji = rule.last
+      return text if text.include?(emoji)
+
+      stripped = text.rstrip
+      zwj_sequence = /(?:\p{Extended_Pictographic}(?:\uFE0F)?)(?:\u200D\p{Extended_Pictographic}(?:\uFE0F)?)*\z/u
+      if stripped.match?(zwj_sequence)
+        stripped.sub(zwj_sequence, emoji)
+      else
+        "#{stripped} #{emoji}"
+      end
     end
 
     # 가드(GEN-006~008) — URL · 최대 길이 · 최근 20건 중복 · 빈 문장 · 사실 단정 순서(F5 구현 방식).
