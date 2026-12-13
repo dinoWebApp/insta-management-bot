@@ -1,23 +1,33 @@
 {
-  "domain": "PWA 적용 (매니페스트·서비스 워커·아이콘·iOS 메타)",
-  "currentPhase": "phase3_implement",
+  "domain": "운영 피드백 배치: 모바일 버튼·대시보드 수정·오타·답글 다양성",
+  "currentPhase": "phase7_test",
   "pipelineType": "full",
   "phaseHistory": [
     {
       "phase": "phase0_context",
       "status": "DONE",
-      "note": "git clean(58ad299)·_workspace→prev7 이동·규모 Full 판정(3개 이상 파일·신규 정적 자산)"
+      "note": "git clean(76326a5)·_workspace→prev8·Full 판정(4건·파일 5+)"
     },
     {
       "phase": "awaiting_approval",
       "status": "APPROVED",
-      "at": "2026-12-12",
-      "note": "플랜 확정: PWA(매니페스트·SW·아이콘·iOS 메타) + 백로그 재평가 처리(건너뜁 기록 소거) + 배포 포함"
+      "at": "2026-12-13",
+      "note": "배치 F — 모바일 버튼·대시보드 수정·오타·답글 다양성(온도 0.9·최근 답글 섹션)"
     },
     {
       "phase": "phase2_docs",
       "status": "DONE",
-      "note": "PRD 13.4 신설·11.1 재평가 문구·AGENTS 기술 스택"
+      "note": "PRD 10.2 다양성·품질 지시 항목 추가"
+    },
+    {
+      "phase": "phase4_cleanup",
+      "status": "DONE",
+      "note": "게이트 649 runs 0 failures·RuboCop 0·Brakeman 0"
+    },
+    {
+      "phase": "phase5_review",
+      "status": "APPROVED",
+      "note": "Reviewer-lite APPROVED — MINOR 1건(테스트 주석, 처리 불요)"
     }
   ],
   "delegations": [
@@ -252,10 +262,9 @@
     "report": "_workspace/07_test_report.md"
   },
   "batch": {
-    "id": "E",
-    "name": "잔여 과제 + 전 화면 UI 리퍼블리싱",
-    "status": "COMPLETED",
-    "waves": "2 → 3-P(E1 기반 직렬 → E2∥E3∥E4 병렬) → 3-S → 4 → 5 → 6? → 8(실행 검증+캡처) → 9",
+    "id": "F",
+    "name": "운영 피드백 반영(모바일 버튼·대시보드 수정·오타·다양성)",
+    "status": "IN_PROGRESS",
     "committed": false,
     "commitBranch": "main(직접)"
   },
@@ -340,7 +349,7 @@
     "운영 배포 뒤 주기 작업 확인(매분 수집→생성→발송 체인·주 1회 학습·연결 확인 하루 2회 — config/recurring.yml)",
     "후속 제안: 숨김 댓글에 단 답글의 학습 제외 여부·학습 총 페이지 예산·'수집한 댓글' 수 기준(리뷰 SUGGEST — 제품 판단)"
   ],
-  "lastUpdated": "2026-12-12T23:40:00+09:00",
+  "lastUpdated": "2026-12-13T11:20:00+09:00",
   "review": {
     "verdict": "APPROVED",
     "initial": "CHANGES_REQUESTED(B2·C1·C2·W3·M4)",

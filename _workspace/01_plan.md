@@ -1,33 +1,30 @@
-# 01_plan.md — PWA 적용 (2026-12-12)
+# 01_plan.md — 운영 피드백 배치: 모바일 버튼·대시보드 수정·오타·답글 다양성 (2026-12-13)
 
-## 작업 범위
-인스타 댓글 봇 웹앱을 PWA로 만든다: 설치 가능(홈 화면 아이콘·standalone)·정적 자산 캐시(재방문 속도).
-기존 기능·Rule ID 로직 변경 없음 — 프레젠테이션·정적 자산 계층만.
+## 요청 4건 → 작업 정의
 
-## 대상 파일 (Developer-lite 위임)
-| 파일 | 작업 |
-|---|---|
-| `public/manifest.webmanifest` (신규) | name 인스타 댓글 봇·short_name·start_url "/"·display standalone·theme_color #4f46e5(indigo-600)·background_color #f9fafb(gray-50)·icons 192/512 |
-| `public/sw.js` (신규) | 최소 서비스 워커: 같은 오리진 GET만 캐시 — `/assets/*`(digest URL, cache-first)·네비게이션은 network-first(오프라인 시 캐시된 마지막 화면 또는 기본 응답). POST·`/up`·외부 경로 캐시 금지. SEC-004 비밀값 미포함 |
-| `app/views/layouts/application.html.erb` | head에 manifest link·theme-color·apple-touch-icon·`apple-mobile-web-app-capable`·`apple-mobile-web-app-status-bar-style` 추가 + SW 등록 인라인 스크립트(또는 Stimulus 컨트롤러 — Developer 판단, 컨벤션은 Stimulus) |
-| `public/icon-192.png`·`public/icon-512.png`·`public/apple-touch-icon.png` (신규) | 기존 `public/icon.png`(512×512)에서 `sips`로 리사이즈(macOS 네이티브 — image_processing 젬 없음) |
-| 로그인 전 화면(`sessions/new` 등이 쓰는 레이아웃) | 공유 레이아웃을 쓰므로 자동 적용 — 별도 수정 없음 |
+### A. 댓글함 모바일 버튼 짜부라짐 (운영 실측 — 승인하고 발송·수정·다시 생성·거절이 글자 단위 세로 줄바꿈)
+- `app/views/comment_inboxes/_row_actions.html.erb`·`_revise_form.html.erb`·`_row.html.erb`(답글 셀)의 버튼·submit에 `whitespace-nowrap` 추가 — 버튼 최소 폭을 텍스트 폭으로 보장, 테이블이 넓어지면 가로 스와이프로 처리(기존 overflow-x-auto)
+- 확인: `_reply_area.html.erb`의 입력·버튼도 같은 조치
 
-## 관련 PRD 절·Rule ID
-- PRD 12장 비기능(사용성)·13장 디자인 가이드 — Phase 2에서 'PWA' 절 신설(매니페스트·SW 범위·iOS standalone·캐시 정책 문서화)
-- 비즈니스 로직 변경 없음 — 신규 Rule ID 불요. SEC-004(SW·매니페스트에 비밀값 없음)·12.5 준수 확인만
-- AGENTS.md 기술 스택에 PWA 요소 한 줄 추가
+### B. 대시보드 승인 대기 함에서 바로 수정 (RPL-011)
+- `app/views/dashboards/_pending_inbox.html.erb` 각 대기 행에 수정 폼 추가 — 기존 파셜 `comment_inboxes/revise_form`(comment: reply.instagram_comment·reply: reply) 재사용, 컨트롤러·라우트는 이미 존재(pending 한정 수정 — 승인 대기 행이므로 그대로 동작)
+- 각 행은 `<details>`로 접어 목록이 길어지지 않게 한다
 
-## 검증
-- Developer: `bin/rails test test/controllers/`(뷰 통합 — manifest link·메타 존재)·`/manifest.webmanifest`·`/sw.js` 200 request 테스트·`bin/rubocop`·`bin/rails zeitwerk:check`
-- Tester-lite: 통합 보강(아이콘 파일 존재·manifest JSON 파싱·SW 등록 경로)
-- Phase 8 실행 검증: 테스트 서버(3100)에서 `/manifest.webmanifest`·`/sw.js` 200·head 태그 렌더 확인
+### C. 학습 오타 미복사 (운영 실측 — '입니더'가 그대로 생성됨)
+- `app/services/reply_generations/generate_reply_service.rb` 시스템 프롬프트에 지시 추가: "예시·프로필의 오타·비문은 그대로 따라 쓰지 않고 맞춤법은 바르게 쓴다(높임·어투·이모지 습관은 유지)"
 
-## 위임·파이프라인
-- **Full** (lite): Developer-lite(구현+단위 테스트) → Reviewer-lite(필수) → Tester-lite(통합) → Phase 8 실행 검증 → 배포(git-deploy — 플랜에 명시, 승인 시 진행)
-- 배포: 커밋·푸시·`bin/kamal deploy`까지 포함해 진행(운영 반영이 이 작업의 목적 — 플랜 승인이 그 요청을 포함한다)
+### D. 답글 다양성 — AI티 제거 (운영 실측 — 두 답글이 구조·이모지 거의 동일)
+- 시스템 프롬프트: "같은 시작·같은 구조·같은 이모지를 반복하지 않는다. 댓글 내용·상황에 맞는 구체적 표현을 쓴다. 참조 예시를 재조합해 만들지 않고 새 문장을 쓴다"
+- 사용자 프롬프트에 '## 최근 보낸 답글(비슷하게 쓰지 않기)' 섹션 신설 — 같은 게시글 최근 posted 5건(`recent_posted_texts` 재사용, Prompt에 전달하도록 시그니처 확장). GEN-008 가드는 최후 방어로 유지
+- `chat_json`에 `temperature: 0.9` 전달(다양성 — ZAi::Client가 이미 지원, PRD 10.2에 기록)
 
-## 리스크
-- SW 캐시가 낡은 HTML을 보여줄 위험 → 네비게이션 network-first로 회피, assets는 digest라 안전
-- iOS standalone에서 세션·쿠키 동작은 실기기 확인 몫(운영자)
-- Tailwind 빌드 불요(레이아웃 head만 수정 — 신규 유틸리티 클래스 미사용)
+## 대상 파일
+generate_reply_service.rb(+Prompt) · _row_actions · _revise_form · _row(답글 셀) · _reply_area · _pending_inbox · PRD(10.2·13.4 불요) · 테스트(generate_reply_service_test·dashboards_controller_test)
+
+## PRD 갱신 (Phase 2)
+- 10.2 답글 생성: 프롬프트 구성에 '최근 보낸 답글 섹션·오타 교정 지시' 추가, temperature 0.9 명시
+- 7장 F5? — 프롬프트 구성은 10.2가 단일 소스이므로 F5 불변. Rule ID 신규 불요(GEN-008·RPL-011 강화)
+
+## 검증·위임
+- Full(lite): Developer-lite(구현+단위 테스트 — 프롬프트 섹션·온도 전달·오타 지시·대시보드 수정 폼) → Reviewer-lite → Tester-lite(대시보드 수정 통합) → Phase 8 → 배포(git-deploy — 승인 시 진행)
+- 게이트: bin/rubocop·bin/rails test(전체)

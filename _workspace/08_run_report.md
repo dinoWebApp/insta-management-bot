@@ -1,9 +1,6 @@
-# 08_run_report.md — PWA + 백로그 재평가 (2026-12-12, Phase 8)
+# 08_run_report.md — 운영 피드백 배치 (2026-12-13, Phase 8)
 
-- 테스트 서버(3100, RAILS_ENV=test) 부팅 → /up 200.
-- `/manifest.json` 200 **application/json** — JSON 파싱(name '인스타 댓글 봇'·standalone·icons 192/512) 확인.
-  - [수정 필요→해소] 최초 `manifest.webmanifest`가 text/plain으로 서빙됨(확장자 MIME 미등록) — 표준 JSON 확장자로 전환(manifest.json + 레이아웃 link + 통합 테스트 경로 갱신) 후 application/json 확인.
-- `/sw.js` 200 text/javascript · `/icon-192.png`·`/icon-512.png`·`/apple-touch-icon.png` 전부 200.
-- 로그인 화면 head: manifest link·theme-color·apple-touch-icon·apple-mobile-web-app-capable 렌더 확인.
-- 오류 키워드(FATAL/Exception/NameError/RoutingError) 0건.
-- 서버 종료·3100 해제 완료.
+- 테스트 서버(3100, RAILS_ENV=test)·시드 + 검증용 pending·hold 답글 2건 추가.
+- **댓글함(승인 대기 탭, 390px, 테이블 스와이프 끝)**: 행 작업 버튼(승인하고 발송·수정·다시 생성·거절) 전부 가로 렌더 — whitespace-nowrap 적용 확인. Phase 8에서 [수정 필요] 1건 추가 발견 → 해소: 답글 셀이 2~3글자 폭으로 짜부라짐 → `_reply_area`에 min-w-[14rem] + Tailwind 재빌드(min-w-[14rem] 신규 유틸리티) → 답글 문구·출처·시각 정상 폭 렌더 확인.
+- **대시보드 승인 대기 함**: approval 모드에서 각 대기 행에 수정 폼(접힘형) 존재 확인(DOM 검사 — '승인 대기 함에 수정 폼 있음'). auto 모드에서는 승인 대기 함 자체가 숨김(N3 — 정상 동작). 통합 테스트가 폼 제출→이력→목록 반영 체인을 검증(16 assertions).
+- 오류 로그 0건 · 서버 종료·3100 해제 완료.

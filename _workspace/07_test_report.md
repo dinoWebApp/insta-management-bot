@@ -1,28 +1,10 @@
-# 07 테스트 보고 — 백로그 재평가 통합 테스트 (Phase 7)
+# 테스트 보고서
 
-- 날짜: 2026-12-12
-- 대상 파일: `test/integration/backlog_regeneration_test.rb` (신규)
-- 실행: `RAILS_ENV=test tmp/rt.sh bin/rails test test/integration/backlog_regeneration_test.rb`
+## Phase 7 보강 (2026-12-13)
 
-## 결과
-
-- 2 runs, 24 assertions, 0 failures, 0 errors, 0 skips
-- RuboCop(대상 파일): no offenses
-
-## 테스트 케이스
-
-1. `스위치를 끔에서 켬으로 저장하면 건너뜁 기록이 소거되고 다음 생성 주기가 재평가한다 (13.4·GEN-001·002)`
-   - PATCH `bot_settings_path`(generate_backlog_replies=1) → 소거 확인(skip_reason·skip_at nil)
-   - 잡 경로(`GenerateRepliesJob.perform_now` + `ZAi::Client.new` 싱글턴 교체 가짜) →
-     봇 꺼짐 수집·유효 시간 밖 댓글 각각 pending·approval·가짜 응답 텍스트의 `InstagramReply` 생성 확인
-2. `스위치를 끔 상태로 유지하면 생성 주기가 기간 밖 댓글을 다시 건너뜁 기록으로 남긴다 (GEN-001·002)`
-   - 소거 없음 → 생성 주기도 답글 행 0건, 기존 건너뜁 기록 유지
-
-## 구현 버그
-
-- 없음(테스트 코드 탓 실패 0건, 코드 탓 실패 0건)
-
-## 비고
-
-- 시간 경계는 `travel_to`로 시계 고정 + `usec: 0`(나노초 경합 회피, 기존 관례 준수)
-- 외부 API 실호출 0건 — ScriptedZAiClient 가짜 응답만 사용(PRD 12.6)
+- 대상: 대시보드 승인 대기 함의 답글 문구 수정 통합 흐름(RPL-011·PRD 10.2)
+- 파일: `test/integration/dashboard_revise_test.rb` (신규, 1 케이스)
+- 시나리오: 루트(대시보드)에서 revise 폼 action·직전 문구 textarea 확인 → POST `revise_comment_inbox_path` → 303 + flash "답글 문구를 수정했습니다" → text 교체·text_history 1건(text+at 해시)·status "pending" 유지 → 대기 함 목록에 새 문구 표시
+- 결과: **1 runs, 16 assertions, 0 failures, 0 errors** — RuboCop 테스트 파일 0 offenses
+- 구현 버그: 없음(테스트 오류 1건 — text_history 항목이 해시 `{text:, at:}`임을 확인 후 단언 수정)
+- 외부 API 실호출 없음(스텁 미필요 — revise는 Z.ai·Instagram 호출 경로 아님)
