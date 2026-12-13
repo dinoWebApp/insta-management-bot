@@ -6,48 +6,43 @@
     {
       "phase": "phase0_context",
       "status": "DONE",
-      "note": "운영 재보고(0b18c39 배포 후) — 'pasta로 소통해요'·'맛있게 생겼다고 감사해요' 문맥·문법 오류. 운영자 선택: 사전+프롬프트+reasoning high 3종 조합"
+      "note": "운영 재보고(123d7cc 배포 후) — 다시 생성 클릭 시 Cloudflare 504. 원인: regenerate 동기 요청이 Z.ai 응답(read_timeout 120초)을 대기 — reasoning high로 생성이 Cloudflare 100초를 넘음. 운영자 분석('응답이 오래 걸려서')과 일치"
     },
     {
       "phase": "phase1_plan",
       "status": "DONE",
-      "note": "3종 조합 확정(영어 한글화 사전·프롬프트 3문장·reasoning low→high)"
+      "note": "_workspace/01_plan.md — RegenerateReplyJob 신규+regenerate 비동기화+테스트. ARCHITECTURE 규약 정합(외부 API는 잡으로)"
     },
     {
       "phase": "awaiting_approval",
       "status": "APPROVED",
       "at": "2026-12-13",
-      "note": "AskUserQuestion '승인 — 계속 진행'"
+      "note": "AskUserQuestion '승인 — 진행'"
     },
     {
       "phase": "phase2_docs",
       "status": "DONE",
-      "note": "PRD 10.2 reasoning high·⑤ 4차(02_prd_update.md)"
+      "note": "PRD 9.3 다시 생성(비동기) 행 추가(02_prd_update.md)"
     },
     {
       "phase": "phase3_implement",
       "status": "DONE",
-      "note": "Developer-lite — 2파일(pasta 사전·case-insensitive·REASONING_EFFORT high·프롬프트 3문장·스텁 확장 1줄·테스트 4건)·64 runs 231 assertions 0 failures(03_implementation.md)"
+      "note": "Developer-lite — 4파일(잡 신규·컨트롤러 비동기화·Job 테스트 신규·컨트롤러 테스트 갱신)·구현 중 NameError 1건 자체 수정(::최상위 참조)·29 runs 125 assertions 0 failures(03_implementation.md)"
     },
     {
       "phase": "phase5_review",
-      "status": "CHANGES_REQUESTED→재리뷰 APPROVED",
-      "note": "1차 CHANGES_REQUESTED — **BLOCKER 1**(pasta 교정이 restore_mentions 뒤라 복원된 멘션 @pasta_lover를 오염 → 공개 발송 위험)·WARNING(max_tokens 1000+high — 운영 관찰). 재리뷰 APPROVED — 체인 재배치로 오염 경로 제거·회귀 테스트가 재발 잡음(05_review.md)"
-    },
-    {
-      "phase": "phase6_fix",
-      "status": "DONE",
-      "note": "체인 재배치(apply_typo_corrections → restore_mentions → apply_food_emoji_rule)·PRD 체인 서술 수정·회귀 테스트 — 65 runs 237 assertions 0 failures(FIX)"
+      "status": "APPROVED",
+      "note": "Reviewer-lite APPROVED — 경합 3중 방어(상태 재검사+active 충돌+RecordNotUnique)·Solid Queue in Puma로 504와 무관 완료·Puma 재시작 유실도 안전·SEC-004 로그 최소. WARNING 2 운영 관찰 이관(무행 종료 재클릭 유도 문구·Solid Queue 실패 잡 모니터링 백로그)(05_review.md)"
     },
     {
       "phase": "phase7_test",
       "status": "DONE",
-      "note": "최종 게이트 676 runs 2983 assertions 0 failures·RuboCop 0·Brakeman 0(07_test_report.md)"
+      "note": "최종 게이트 680 runs 0 failures 0 errors(1차 실행 1 errors는 간헐 플레이크 — 재실행 소멸, diff 무관)·RuboCop 0·Brakeman 0·zeitwerk OK(07_test_report.md)"
     },
     {
       "phase": "phase8_run",
       "status": "DONE",
-      "note": "브라우저 실측 생략(화면·JS 무변경 — 서비스 로직+단위 테스트 충분, 근거 명시)"
+      "note": "브라우저 실측 생략(화면·JS 무변경 — 컨트롤러·잡 테스트 충분, 근거 명시)"
     },
     {
       "phase": "phase9_report",
@@ -58,40 +53,34 @@
   "delegations": [
     {
       "phase": "phase3_implement",
-      "task": "문맥·문법 생성 강화",
+      "task": "다시 생성 비동기화",
       "profile": "insta-management-bot-developer-lite",
       "status": "DONE",
-      "verified": "diff 대조(2파일)·64 runs 231 assertions 0 failures"
+      "verified": "diff 대조(4파일)·29 runs 125 assertions 0 failures"
     },
     {
       "phase": "phase5_review",
       "task": "R",
       "profile": "insta-management-bot-reviewer-lite",
       "status": "DONE",
-      "result": "CHANGES_REQUESTED(BLOCKER: 교정 순서 멘션 오염) → 재리뷰 APPROVED"
-    },
-    {
-      "phase": "phase6_fix",
-      "task": "FIX",
-      "profile": "insta-management-bot-developer-lite",
-      "status": "DONE",
-      "verified": "체인 재배치+PRD 서술+회귀 테스트 — 65 runs 237 assertions 0 failures"
+      "result": "APPROVED — 경합 3중 방어·504와 무관 완료·WARNING 2 운영 관찰 이관"
     }
   ],
   "testSummary": {
-    "runs": 676,
-    "assertions": 2983,
+    "runs": 680,
+    "assertions": 2995,
     "failures": 0,
-    "rubocop": "165 files, no offenses",
+    "errors": 0,
+    "rubocop": "167 files, no offenses",
     "brakeman": "Security Warnings 0",
     "report": "_workspace/07_test_report.md"
   },
   "operatorTodo": [
     "커밋·푸시·배포는 요청 시(main에 직접)",
-    "운영 확인: 한글 일관 답글(영어 혼용 제거)·문맥 자연성(high 추론 효과) — 생성 비용 수 배 증가(운영자 승인)",
-    "운영 관찰: failure_message '생성 실패: ResponseError' 빈도(max_tokens 1000+high 사고 토큰 — 늘면 MAX_TOKENS 상향)",
+    "운영 확인: 다시 생성 클릭 → 504 없이 '진행 중' 안내·1분 내 새 답글 표시",
+    "운영 관찰(WARNING 이관): 건너뜁 사유로 무행 종료 시 재클릭 유도 문구 필요성·Solid Queue 실패 잡 모니터링(DSH-003) 백로그",
     "W2 이관(이전 배치): 운영자 답변으로 제외된 stale pending의 UI 해소 경로",
     "잔여 실측: 14장 #3(개인 계정 필요)·#7(개발 모드 장기 운영)"
   ],
-  "lastUpdated": "2026-12-13T18:15:00+09:00"
+  "lastUpdated": "2026-12-13T18:50:00+09:00"
 }
