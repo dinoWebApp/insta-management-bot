@@ -89,6 +89,11 @@ async function restoreLastPath(request) {
   if (referrerOrigin === self.location.origin) {
     return networkFirstNavigation(request);
   }
+  // Turbo Frame 요청(표준 헤더 Turbo-Frame)은 절대 복원하지 않는다(13.4) —
+  // iOS Safari에서 프레임 fetch의 referrer가 비어 복원 302가 나면 프레임이 빈다(운영 실측).
+  if (request.headers.get("Turbo-Frame")) {
+    return networkFirstNavigation(request);
+  }
   const lastPath = await idbGet("last_path");
   if (lastPath && lastPath !== "/") {
     return Response.redirect(new URL(lastPath, self.location.origin), 302);

@@ -40,6 +40,24 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     # 페이지 전체 새로고침 대신 Stimulus 컨트롤러가 프레임을 60초마다 reload한다(2026-12-13)
     assert_select "turbo-frame#dashboard_live[data-controller='dashboard-refresh']"
     assert_select "turbo-frame#dashboard_live[data-dashboard-refresh-target='frame']"
+    # 프레임 src는 별도 경로 — SW 복원 대상("/")과 분리한다(9.2·13.4)
+    assert_select "turbo-frame#dashboard_live[src=?]", dashboard_live_path
+  end
+
+  test "비로그인으로 대시보드 live 프레임에 접근하면 로그인 화면으로 보낸다(SEC-001)" do
+    get dashboard_live_path
+
+    assert_response :redirect
+    assert_includes URI(response.location).path, login_path
+  end
+
+  test "로그인하면 대시보드 live 프레임이 200으로 열린다(SEC-001)" do
+    log_in_as
+
+    get dashboard_live_path
+
+    assert_response :success
+    assert_select "turbo-frame#dashboard_live"
   end
 
   test "다음 수집까지 표기가 한국어로 나온다(datetime.distance_in_words 누락 회귀 방지)" do
@@ -242,6 +260,42 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_not_includes response.body, "승인 대기 함"
+  end
+
+  test "운영자가 직접 대댓글을 단 댓글의 pending 답글은 승인 대기 함과 전체 승인에서 제외된다(RPL-001·004)" do
+    log_in_as
+    create_connection!
+    BotSetting.current.update!(learning_state: "succeeded", learned_at: NOW, enabled: true, mode: "approval")
+    post = create_post!
+
+    # 제외 대상 — 댓글에 운영자 대댓글(author_kind: "owner")이 있으면 봇 pending 답글은 승인 함에서 빠진다
+    answered_comment = create_comment!(post: post, text: "운영자가 직접 답한 댓글")
+    create_owner_reply!(parent: answered_comment)
+    excluded_reply = InstagramReply.create!(instagram_comment: answered_comment, text: "제외될 답글",
+                                            mode: "approval", status: "pending")
+
+    # 정상 대상 — 운영자 대댓글이 없는 pending 답글은 그대로 표시된다
+    normal_comment = create_comment!(post: post, text: "정상 댓글")
+    kept_reply = InstagramReply.create!(instagram_comment: normal_comment, text: "유지될 답글",
+                                        mode: "approval", status: "pending")
+
+    get root_path
+
+    assert_response :success
+    # 승인 대기 함 배지·'전체 승인' 확인 문구 — 제외된 답글은 포함되지 않는다(1건)
+    assert_includes response.body, "승인 대기 1건"
+    assert_includes response.body, 'data-turbo-confirm="승인 대기 답글 1건을 모두 승인해 발송하시겠습니까?"'
+    assert_not_includes response.body, "승인 대기 2건"
+    assert_includes response.body, "유지될 답글"
+
+    # 전체 승인도 제외 대상은 승인하지 않는다(RPL-001)
+    assert_enqueued_with(job: SendRepliesJob) do
+      post dashboards_approve_all_path
+    end
+    assert_redirected_to root_path
+    assert_not_nil kept_reply.reload.approved_at
+    assert_nil excluded_reply.reload.approved_at
+    assert_equal "pending", excluded_reply.reload.status
   end
 
   test "승인 대기 함 행에 문구 수정 폼이 렌더된다(RPL-011·10.2 운영 피드백)" do

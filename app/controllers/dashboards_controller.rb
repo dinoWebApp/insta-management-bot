@@ -14,15 +14,15 @@ class DashboardsController < ApplicationController
     @today_replies = today_replies
     @onboarding_step = onboarding_step(@connection)
 
-    @pending_count = InstagramReply.where(status: "pending").count
-    @pending_replies = InstagramReply.where(status: "pending")
-                                     .includes(instagram_comment: :instagram_post)
-                                     .order(created_at: :desc, id: :desc).limit(5).to_a
+    @pending_count = bot_pending_replies.count
+    @pending_replies = bot_pending_replies
+                       .includes(instagram_comment: :instagram_post)
+                       .order(created_at: :desc, id: :desc).limit(5).to_a
   end
 
   # 승인하고 발송(9.2 승인 대기 함) — pending 답글 전부를 승인하고 발송 잡을 한 번만 부른다(RPL-001).
   def approve_all
-    approved = InstagramReply.where(status: "pending").find_each.count do |reply|
+    approved = bot_pending_replies.find_each.count do |reply|
       ReplyDeliveries::ApproveReplyService.new(reply: reply).call.ok?
     end
     SendRepliesJob.perform_later if approved.positive?
@@ -35,6 +35,15 @@ class DashboardsController < ApplicationController
   end
 
   private
+
+  # 승인 대기(pending) 봇 답글 — 운영자가 직접 대댓글을 단 댓글은 제외한다(RPL-001·004 정합화:
+  # 운영자가 이미 직접 답했으면 봇 pending 답글은 승인 함·전체 승인 대상이 아니다. 발송 안전은 RPL-004 직전 확인 유지).
+  def bot_pending_replies
+    InstagramReply.where(status: "pending")
+                  .joins(:instagram_comment)
+                  .where.not(instagram_comments: { id: InstagramComment.by_kind("owner")
+                                                                      .where.not(parent_id: nil).select(:parent_id) })
+  end
 
   # 오늘 달린 댓글 최신 10건 — 최상위 방문자 댓글(9.2).
   def today_comments

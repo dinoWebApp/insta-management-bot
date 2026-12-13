@@ -4,8 +4,9 @@
 <div class="space-y-6">
   <p class="text-sm text-gray-500">60초마다 자동 갱신 · 지표 기준 '오늘'은 한국 시간입니다</p>
 
-  <%# 부분 갱신(9.2) — 페이지 전체 meta refresh 대신 Turbo Frame이 60초마다 내용만 교체한다 %>
-  <%= turbo_frame_tag "dashboard_live", src: root_path,
+  <%# 부분 갱신(9.2) — 페이지 전체 meta refresh 대신 Turbo Frame이 60초마다 내용만 교체한다.
+      프레임 src는 별도 경로 — SW 복원 대상("/")과 분리한다(13.4·9.2) %>
+  <%= turbo_frame_tag "dashboard_live", src: dashboard_live_path,
         data: { controller: "dashboard-refresh", dashboard_refresh_target: "frame" } do %>
     <%# 경고(최상단) — 조치 필요 항목만(DSH-003) %>
   <%= render "dashboards/warnings", warnings: @warnings %>

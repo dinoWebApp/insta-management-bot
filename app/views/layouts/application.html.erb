@@ -47,6 +47,29 @@
       }
       recordLastPath();
       document.addEventListener("turbo:load", recordLastPath);
+
+      // 확인 대화상자(F-D) — Turbo Drive 끔 환경에서도 동작하도록 submit 캡처로 처리한다.
+      // data-turbo-confirm 속성을 그대로 재사용한다.
+      document.addEventListener("submit", (event) => {
+        // submitter(버튼)와 form 양쪽 속성 지원 — `form.submit ...` 형태는 버튼에 붙는다.
+        const submitter = event.submitter;
+        const message = (submitter && submitter.getAttribute("data-turbo-confirm")) || event.target.getAttribute("data-turbo-confirm");
+        if (message && !window.confirm(message)) event.preventDefault();
+      }, true);
+
+      // 스크롤 복원(F-C) — 제출 시 위치를 저장하고 같은 화면으로 돌아오면 복원한다(승인 후 목록 재렌더 대응).
+      document.addEventListener("submit", (event) => {
+        try { sessionStorage.setItem("imb_scroll:" + location.pathname, String(window.scrollY)); } catch (e) {}
+      }, true);
+      window.addEventListener("pageshow", () => {
+        try {
+          const saved = sessionStorage.getItem("imb_scroll:" + location.pathname);
+          if (saved !== null) {
+            sessionStorage.removeItem("imb_scroll:" + location.pathname);
+            window.scrollTo(0, parseInt(saved, 10) || 0);
+          }
+        } catch (e) {}
+      });
     </script>
   </head>
 

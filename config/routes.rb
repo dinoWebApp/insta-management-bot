@@ -16,6 +16,8 @@ Rails.application.routes.draw do
 
   # 대시보드(F7) — 로그인 직후 첫 화면(9.2). 승인 대기 함의 '승인하고 발송'(RPL-001)
   root "dashboards#show"
+  # 대시보드 부분 갱신용 프레임 경로 — SW 복원 대상("/")과 분리한다(9.2). 같은 show 액션을 렌더한다.
+  get "dashboard_live", to: "dashboards#show", as: :dashboard_live
   post "dashboards/approve_all", to: "dashboards#approve_all", as: :dashboards_approve_all
 
   # 댓글함(F8) — 목록 + 행 작업(상태 전이 POST, RPL-001~003·011~013).
