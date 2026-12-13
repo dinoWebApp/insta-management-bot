@@ -25,8 +25,9 @@ module ReplyGenerations
         self
       end
 
-      def chat_json(model:, system:, user:, max_tokens:, **_options)
-        @requests << { model: model, system: system, user: user, max_tokens: max_tokens }
+      def chat_json(model:, system:, user:, max_tokens:, temperature: nil, **_options)
+        @requests << { model: model, system: system, user: user, max_tokens: max_tokens,
+                       temperature: temperature }
         next_response = @queue.shift or raise ZAi::ResponseError, "스크립트에 응답이 없습니다"
         raise next_response[:error] if next_response[:error]
 
@@ -322,6 +323,56 @@ module ReplyGenerations
       assert_includes user, "나" * 500
       assert_includes user, "다" * 500
       assert_includes user, "라" * 500
+    end
+
+    test "시스템 프롬프트에 오타 교정·반복 금지 지시가 들어간다(10.2 다양성·품질 지시)" do
+      fresh_comment
+      client.enqueue_content(reply_json("답변"))
+
+      service.call
+
+      system = client.requests[0][:system]
+      assert_includes system, "맞춤법은 바르게"
+      assert_includes system, "반복하지 않고"
+      assert_includes system, "재조합"
+    end
+
+    test "요청에 temperature 0.9가 전달된다(10.2)" do
+      fresh_comment
+      client.enqueue_content(reply_json("답변"))
+
+      service.call
+
+      assert_equal 0.9, client.requests[0][:temperature]
+    end
+
+    test "같은 게시글의 최근 posted 답글 5건이 '최근 보낸 답글' 섹션으로 들어간다(10.2)" do
+      # 최근 posted 6건 중 최신 5건만 섹션에 들어가고 가장 오래된 1건은 뺀다
+      6.times do |i|
+        c = CollectionTestData.create_comment!(post: @post, commented_at: 3.days.ago - i.minutes)
+        r = InstagramReply.create!(instagram_comment: c, text: "보낸 문구#{i}", mode: "auto", status: "posted")
+        r.update!(posted_at: 2.days.ago - i.minutes) # i가 클수록 오래된 발송
+      end
+      fresh_comment
+      client.enqueue_content(reply_json("답변"))
+
+      service.call
+
+      user = client.requests[0][:user]
+      assert_includes user, "## 최근 보낸 답글(비슷하게 쓰지 않기)"
+      5.times { |i| assert_includes user, "- 보낸 문구#{i}" }
+      assert_not_includes user, "보낸 문구5" # 가장 오래된 posted는 섹션에서 뺀다
+      # 섹션은 말투 가이드 섹션보다 앞에 온다(말투 규칙보다 회피 지시가 먼저)
+      assert_operator user.index("## 최근 보낸 답글"), :<, user.index("## 참조 예시")
+    end
+
+    test "posted 답글이 없으면 '최근 보낸 답글' 섹션을 생략한다" do
+      fresh_comment
+      client.enqueue_content(reply_json("답변"))
+
+      service.call
+
+      assert_not_includes client.requests[0][:user], "## 최근 보낸 답글"
     end
 
     # --- 3. 생성·가드(GEN-006~009) ---

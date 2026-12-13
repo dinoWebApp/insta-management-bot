@@ -241,4 +241,19 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_not_includes response.body, "승인 대기 함"
   end
+
+  test "승인 대기 함 행에 문구 수정 폼이 렌더된다(RPL-011·10.2 운영 피드백)" do
+    log_in_as
+    create_connection!
+    # 처음 사용 안내 3단계 모두 충족 + 승인 모드 — 승인 대기 함이 렌더되려면 필요하다(DSH-004·9.2)
+    BotSetting.current.update!(learning_state: "succeeded", learned_at: NOW, enabled: true, mode: "approval")
+    post = create_post!
+    comment = create_comment!(post: post)
+    InstagramReply.create!(instagram_comment: comment, text: "대기 답글", mode: "approval", status: "pending")
+
+    get root_path
+
+    assert_includes response.body, revise_comment_inbox_path(comment)
+    assert_includes response.body, "대기 답글"
+  end
 end

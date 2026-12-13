@@ -1,8 +1,9 @@
-<%# 답글 영역(9.3) — 문구·출처·상태·사유·생성/발송 시각·재생성 횟수. 행은 최신이 아래(이력 위). %>
+<%# 답글 영역(9.3) — 문구·출처·상태·사유·생성/발송 시각·재생성 횟수. 행은 최신이 아래(이력 위).
+    min-w-[14rem] — 모바일 테이블에서 답글 셀이 글자 단위로 짜부라지지 않게 최소 폭을 보장한다(테이블은 가로 스와이프) %>
 <% if row.replies.empty? %>
   <p class="text-xs text-gray-400">답글 없음</p>
 <% else %>
-  <div class="space-y-2">
+  <div class="min-w-[14rem] space-y-2">
     <% row.replies.each do |reply| %>
       <div class="rounded-lg border border-gray-200 bg-gray-50 p-2.5">
         <p class="whitespace-pre-line text-gray-800"><%= reply.text %></p>

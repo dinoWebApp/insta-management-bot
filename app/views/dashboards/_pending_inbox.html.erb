@@ -8,7 +8,7 @@
     <% if @pending_count.positive? %>
       <%= button_to "승인하고 발송", "/dashboards/approve_all", method: :post,
             data: { turbo_confirm: "승인 대기 답글 #{@pending_count}건을 모두 승인해 발송하시겠습니까?" },
-            class: "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
+            class: "whitespace-nowrap rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
     <% end %>
   </div>
 
@@ -23,6 +23,8 @@
             <%= reply.instagram_comment.text.to_s.truncate(40) %>
           </p>
           <p class="mt-1 whitespace-pre-line text-gray-800"><%= reply.text.to_s.truncate(80) %></p>
+          <%# 대기 행에서 바로 문구를 고친다 — <details> 접힘형이라 목록이 길어지지 않는다(RPL-011) %>
+          <%= render "comment_inboxes/revise_form", comment: reply.instagram_comment, reply: reply %>
         </li>
       <% end %>
     </ul>

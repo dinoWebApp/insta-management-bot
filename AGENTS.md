@@ -159,7 +159,7 @@ bin/kamal deploy          # 프로덕션 배포 — $insta-management-bot-git-de
 | 2026-12-12 | **Batch C — 3단계 구현(F5 답글 생성·F6 발송)**: PRD v0.8(F5·F6 구현 방식·10.1.1 POST 본문·10.2 답글 생성·11.3 저장 구조), 마이그레이션 1개·`ReplyGenerations`·`ReplyDeliveries` 도메인·잡 체인·테스트 515개. 리뷰 루프 2회(코드 버그 2건·리뷰 지적 14건 해소·재리뷰 APPROVED). 2단계 실계정 확인(14장 #8~#11)·Z.ai 키 credentials 이전(v0.6~0.7) 동일 날 완료 | PRD.md, app/, config/, db/, test/, AGENTS.md, `_workspace/` | 병렬 배치 Batch C(커밋 대기 — 요청 시 main에 직접 반영) |
 | 2026-12-12 | **Batch E — 잔여 과제 + 전 화면 UI 리퍼블리싱**: PRD v1.0(13.0), 사이드바·공통 파셜·5개 화면 리퍼블리싱(UI Bowl 참조), R-2 posting 임대 CAS·CSRF 통합 테스트. Phase 8에서 결함 2건 수정(ko.yml distance_in_words 누락·대시보드 대댓글 500). 기록 `_workspace_prev7/` | PRD.md, app/, config/, test/, `_workspace_prev7/` | 병렬 배치 Batch E |
 | 2026-12-12 | **배포·PWA 배치**: 운영 배포(서버 규약 세팅·`insta-bot-poc.veloloop.kr`·SQLite 백업 크론 04:15 KST) + 모바일 오버플로 수정(카드 overflow-hidden·select 인자 버그) + '@아이디' 미복원 결함 수정(SEC-005 복원) + 백로그 답장 설정(GEN-001·002 조건부 예외 — 끔→켬 시 건너뜁 기록 소거 재평가) + 답글 수정 확대(RPL-011 — hold·failed·rejected·deleted) + 세션 30일 유지 + **PWA**(매니페스트·SW `/sw.js`·아이콘·iOS 메타 — PRD 13.4). 리뷰 APPROVED(644 runs) | PRD.md, app/, config/, public/, test/, AGENTS.md | 절약 모드 배치(운영 피드백 반영) |
-
+| 2026-12-13 | **Batch F — 운영 피드백 반영**: 답글 다양성(온도 0.9·'최근 보낸 답글' 섹션 — GEN-008 사전 회피 보조)·학습 오타 교정 지시·대시보드 승인 대기 함 바로 수정(RPL-011)·댓글함 모바일 버튼·답글 셀 nowrap/min-w(스와이프 뷰). 리뷰 APPROVED — 650 runs | PRD.md, app/, test/, AGENTS.md | 절약 모드 Batch F(운영 실측) |
 ## 구현 진행 상황 (로드맵)
 
 PRD.md 15장(v1.0 MVP) 기준. 1·2단계는 Batch A·R·V·B, 3단계는 Batch C, 4단계는 Batch D로 구현했다(3·4단계는 커밋 대기 — 요청 시 main에 직접 반영).
