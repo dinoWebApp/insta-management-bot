@@ -6,75 +6,86 @@
     {
       "phase": "phase0_context",
       "status": "DONE",
-      "note": "currentPhase null(신규)·_workspace→prev10 회전·git progress.json 잔여만·Standard 판정"
+      "note": "진단 완료 — 이모지 맥락 지시 부재·iOS PWA start_url 재시작(OS 동작)·대시보드 meta refresh 60초 전체 새로고침"
     },
     {
       "phase": "phase1_plan",
       "status": "DONE",
-      "note": "_workspace/01_plan.md — 원인 진단(posted만 회피 목록·가드 완전 일치만)·SEC-005 마스킹 최우선"
+      "note": "_workspace/01_plan.md — T1 이모지 지시·T2 SW last_path 복원·T3 부분 갱신"
     },
     {
       "phase": "awaiting_approval",
       "status": "APPROVED",
       "at": "2026-12-13",
-      "note": "텍스트 폴백 승인('승인')"
+      "note": "AskUserQuestion '승인 — 계속 진행'"
     },
     {
       "phase": "phase2_docs",
       "status": "DONE",
-      "note": "PRD 10.2 다양성 지시 ④ 재생성 회피 목록 추가(02_prd_update.md)"
-    },
-    {
-      "phase": "phase3_implement",
-      "status": "DONE",
-      "note": "Developer-lite — 서비스+테스트 5건·diff 대조 스코프 준수·48 runs 202 assertions 0 failures(03_implementation.md)"
+      "note": "PRD 10.2 ⑤·13.4 시작 화면 복원·9.2 자동 갱신 행(02_prd_update.md)"
     },
     {
       "phase": "phase5_review",
       "status": "APPROVED",
-      "note": "Reviewer-lite APPROVED — BLOCKER·CRITICAL 0·SUGGEST 1(GEN-009 재시도 첫 문구 미포함 — 기록 이관, 05_review.md)"
+      "note": "루프 2회 — 1차 CHANGES_REQUESTED(B-1 redirect·C-1 refresh morph 전용·C-2 _top 11건) → 재리뷰 APPROVED(05_review.md)"
+    },
+    {
+      "phase": "phase6_fix",
+      "status": "DONE",
+      "note": "1차 지적 3건 + Phase 8 실측 회귀 3건(FIX2 SW 가드·index bare / FIX3 referrer 가드 / FIX4 data-turbo=false) — parallel/FIX2~4"
     },
     {
       "phase": "phase7_test",
       "status": "DONE",
-      "note": "게이트 656 runs 2922 assertions 0 failures·RuboCop 0·Brakeman 0(07_test_report.md)·시드 재실행"
+      "note": "최종 게이트 657 runs 2928 assertions 0 failures·RuboCop 0·Brakeman 0(07_test_report.md)"
+    },
+    {
+      "phase": "phase8_run",
+      "status": "DONE",
+      "note": "브라우저 최종 실측 통과 — 사이드바 / 접근·프레임 부분 갱신(Drive off에서도)·60초 타이머(marker 생존)·/ 복원(08_run_report.md)"
     },
     {
       "phase": "phase9_report",
       "status": "DONE",
-      "note": "AGENTS 배치 행 추가·progress 리셋 — 미커밋(요청 시 main 직접 커밋·kamal 배포)"
+      "note": "AGENTS 배치 행·memory(turbo-stimulus-sw-pitfalls)·progress 리셋 — 미커밋(요청 시 main 직접 커밋·kamal 배포)"
     }
   ],
   "delegations": [
     {
       "phase": "phase3_implement",
-      "task": "재생성 회피 목록",
+      "task": "운영 피드백 3건",
       "profile": "insta-management-bot-developer-lite",
       "status": "DONE",
-      "verified": "diff 대조(스코프 2파일·masked 경유·상한 8·중복 제거 확인)·48 runs 0 failures"
+      "verified": "diff 대조(6파일·정정 root_path)·66 runs 292 assertions 0 failures"
     },
     {
       "phase": "phase5_review",
       "task": "R",
       "profile": "insta-management-bot-reviewer-lite",
       "status": "DONE",
-      "scope": "미커밋 diff + 1-hop(regenerate·reply 모델·tone_learnings·z_ai client)",
-      "result": "APPROVED — SEC-005 마스킹 경로 완전(유일 소비처 masked() 경유·노출 경로 0)·serialize 캐스팅 gem 소스 확인·SUGGEST 1 기록 이관",
-      "record": "_workspace/05_review.md"
+      "result": "CHANGES_REQUESTED(B-1·C-1·C-2) → 재리뷰 APPROVED — 전체 657 runs 확인"
+    },
+    {
+      "phase": "phase6_fix",
+      "task": "FIX·FIX2·FIX3·FIX4",
+      "profile": "insta-management-bot-developer-lite",
+      "status": "DONE",
+      "verified": "각 스코프 재검증 — 브라우저 최종 실측 통과"
     }
   ],
   "testSummary": {
-    "runs": 656,
-    "assertions": 2922,
+    "runs": 657,
+    "assertions": 2928,
     "failures": 0,
     "rubocop": "165 files, no offenses",
-    "brakeman": "0 warnings",
+    "brakeman": "No warnings found",
     "report": "_workspace/07_test_report.md"
   },
   "operatorTodo": [
-    "커밋·푸시·배포는 요청 시(main에 직접 — kamal 배포 시 z_ai 키 불필요, 운영 DB 유지)",
-    "운영 관찰: 재생성 시 마무리 이모지 반복 감소 여부·GEN-008 가드·SUGGEST(GEN-009 재시도 첫 문구 회피 확장 여지)",
+    "커밋·푸시·배포는 요청 시(main에 직접) — 배포 후 홈 화면 앱 새로고침 1~2회로 새 SW 반영",
+    "운영 관찰: 이모지 맥락 정합·댓글함 복원(백그라운드→복귀)·대시보드 화면 튐 제거",
+    "stimulus:manifest:update·apply 재실행 금지(index.js 덮어쓰기 결함 재발 — AGENTS·memory 기록)",
     "잔여 실측: 14장 #3(개인 계정 필요)·#7(개발 모드 장기 운영)"
   ],
-  "lastUpdated": "2026-12-13T13:25:00+09:00"
+  "lastUpdated": "2026-12-13T15:20:00+09:00"
 }
