@@ -68,6 +68,17 @@ module Dashboards
       assert_equal 1, result.hold_now
     end
 
+    test "승인 대기는 운영자가 직접 대댓글을 단 댓글의 답글을 제외한다(9.2 — 승인 대기 함과 동일 기준)" do
+      owner_replied = create_comment!(post: @post)
+      create_owner_reply!(parent: owner_replied) # 운영자가 직접 답한 대댓글
+      create_reply!(owner_replied, status: "pending") # 제외 대상
+
+      normal = create_comment!(post: @post)
+      create_reply!(normal, status: "pending") # 카운트 대상
+
+      assert_equal 1, query.pending_now
+    end
+
     test "실패는 오늘 실패 처리(updated_at)된 답글만 센다" do
       # 실패 마감 시각 열이 없어 updated_at으로 대체한다(쿼리 주석 — 11.3)
       comment = create_comment!(post: @post)

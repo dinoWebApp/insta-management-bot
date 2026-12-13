@@ -2,6 +2,11 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 
+# Z.ai 클라이언트 초기화용 더미 키 — 잡 등 실제 ZAi::Client.new를 만드는 테스트가
+# CI(키 없는 환경)에서 ConfigurationError로 깨지지 않게 한다(HTTP는 WebMock이 가로챈다).
+Rails.application.credentials.config[:z_ai] ||= { api_key: "test-dummy-key" }
+Rails.application.credentials.instance_variable_set(:@options, nil) # Rails 8.1 credentials 캐시 재구성
+
 # WebMock 4는 require만으로 Net::HTTP를 가로채지 않는다 — webmock/minitest가 WebMock.enable!까지 호출한다.
 require "webmock/minitest"
 

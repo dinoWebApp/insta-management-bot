@@ -349,6 +349,18 @@ module ReplyGenerations
       assert_includes system, "내용과 무관한 이모지를 장식으로 붙이지 않는다"
     end
 
+    test "시스템 프롬프트에 짧고 담백한 답글 지시가 들어간다(10.2)" do
+      # 2026-12-13 운영 실측 — 생성 답글이 길고 아부성으로 변하는 것을 막는다
+      fresh_comment
+      client.enqueue_content(reply_json("답변"))
+
+      service.call
+
+      system = client.requests[0][:system]
+      assert_includes system, "짧고 담백하게 쓴다"
+      assert_includes system, "과장된 칭찬·아부 표현"
+    end
+
     test "요청에 temperature 0.9가 전달된다(10.2)" do
       fresh_comment
       client.enqueue_content(reply_json("답변"))
@@ -716,8 +728,8 @@ module ReplyGenerations
       assert_equal 20, reply.completion_tokens
     end
 
-    test "요청은 설정의 모델과 max_tokens 3000을 쓴다(10.2)" do
-      # 10.2 — MAX_TOKENS 3000(reasoning high 사고 토큰 수용 — 2026-12-13 운영 실측)
+    test "요청은 설정의 모델과 max_tokens 5000을 쓴다(10.2)" do
+      # 10.2 — MAX_TOKENS 5000(reasoning high 사고 토큰이 3000도 초과하는 케이스 실측 — 2026-12-13 운영 실측)
       @setting.update!(ai_model: "glm-5.3")
       fresh_comment
       client.enqueue_content(reply_json("답변"))
@@ -726,7 +738,7 @@ module ReplyGenerations
 
       request = client.requests[0]
       assert_equal "glm-5.3", request[:model]
-      assert_equal 3000, request[:max_tokens]
+      assert_equal 5000, request[:max_tokens]
     end
 
     test "여러 댓글을 처리해도 유형별 건수를 돌려준다" do

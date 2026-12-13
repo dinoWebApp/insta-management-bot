@@ -45,9 +45,14 @@ module Dashboards
       InstagramReply.where(status: "posted", posted_at: @today).count
     end
 
-    # 승인 대기 — 현재 pending 상태인 답글 수(현재 건수).
+    # 승인 대기 — 현재 pending 상태이면서 운영자가 직접 대댓글을 단 댓글의 답글은 제외한다
+    # (승인 대기 함 bot_pending_replies와 동일 기준 — 카드와 함의 수치 정합, 9.2·RPL-001).
     def pending_now
-      InstagramReply.where(status: "pending").count
+      InstagramReply.where(status: "pending")
+                    .joins(:instagram_comment)
+                    .where.not(instagram_comments: { id: InstagramComment.by_kind("owner")
+                                                                        .where.not(parent_id: nil).select(:parent_id) })
+                    .count
     end
 
     # 보류 — 현재 hold 상태이면서 같은 댓글에 이후 새 답글이 없는 행(조치 대기 기준, 9.2).

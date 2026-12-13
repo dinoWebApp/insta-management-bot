@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "securerandom"
+
 # 수집·학습 도메인 테스트용 데이터 헬퍼와 가짜 클라이언트(외부 API 호출 없음 — PRD 12.6).
 # 모듈 함수라 테스트에서 CollectionTestData.create_post! 형태로 쓴다.
 # 연결 행은 ConnectionTestData.create_connection!로 만든다(계정 ID·아이디가 서로 맞아야 한다).
@@ -20,7 +22,7 @@ module CollectionTestData
   def create_post!(**overrides)
     InstagramPost.create!({
       instagram_account_id: account_id,
-      instagram_media_id: "media-#{next_number}",
+      instagram_media_id: "media-#{next_number}-#{SecureRandom.hex(4)}",
       media_type: "IMAGE",
       media_product_type: "FEED",
       posted_at: 1.day.ago
@@ -32,7 +34,7 @@ module CollectionTestData
     InstagramComment.create!({
       instagram_post: post || parent&.instagram_post,
       parent: parent,
-      instagram_comment_id: "comment-#{next_number}",
+      instagram_comment_id: "comment-#{next_number}-#{SecureRandom.hex(4)}",
       username: "visitor1",
       text: "방문자 댓글",
       commented_at: 1.hour.ago,
