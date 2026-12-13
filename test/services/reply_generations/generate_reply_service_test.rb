@@ -25,9 +25,9 @@ module ReplyGenerations
         self
       end
 
-      def chat_json(model:, system:, user:, max_tokens:, temperature: nil, **_options)
+      def chat_json(model:, system:, user:, max_tokens:, temperature: nil, reasoning_effort: nil, **_options)
         @requests << { model: model, system: system, user: user, max_tokens: max_tokens,
-                       temperature: temperature }
+                       temperature: temperature, reasoning_effort: reasoning_effort }
         next_response = @queue.shift or raise ZAi::ResponseError, "스크립트에 응답이 없습니다"
         raise next_response[:error] if next_response[:error]
 
@@ -488,6 +488,20 @@ module ReplyGenerations
       assert_not_includes client.requests[0][:user], "@foodie123" # 요청에는 실제 아이디가 없다(SEC-005)
     end
 
+    test "오타 교정은 멘션 복원 전에 적용되어 복원된 멘션을 오염하지 않는다(SEC-005·10.2 ⑤)" do
+      # 회귀 — ASCII 오타 교정(pasta→파스타)이 멘션 복원 뒤에 돌면 방문자 아이디(pasta 포함)를
+      # '@파스타_lover'로 바꿔 공개 발송한다. 교정은 AI 응답 문구(멘션 복원 전)에만 적용해야 한다.
+      comment = fresh_comment(username: "pasta_lover")
+      client.enqueue_content(reply_json("pasta 맛집이네요 @아이디 다음에 또 갈게요❤️"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_includes reply.text, "@pasta_lover" # 멘션은 '@파스타_lover'로 오염되지 않는다
+      assert_not_includes reply.text, "@파스타"
+      assert_includes reply.text, "파스타 맛집이네요" # 교정 키워드는 본문에 적용된다
+    end
+
     test "'@아이디'가 여러 번 나와도 모두 복원하고, 자리표시가 없으면 그대로 저장한다(SEC-005)" do
       comment = fresh_comment(username: "foodie123")
       client.enqueue_content(reply_json("@아이디님 최고예요! 다음에도 @아이디 놀러 오세요"))
@@ -748,6 +762,53 @@ module ReplyGenerations
     end
 
     # --- 오타 교정 사전(PRD 10.2 ⑤ 3차 — 결정적 후처리) ---
+
+    test "문구의 'pasta' 영어 표기를 '파스타'로 교정해 저장한다(10.2 ⑤ 3차)" do
+      # 2026-12-13 운영 실측 — 한글 답글에 "pasta로 소통해요"가 생성된 사례
+      comment = fresh_comment
+      client.enqueue_content(reply_json("pasta로 소통해요"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      # 교정 뒤 음식 이모지 규칙(10.2 ⑤ 2차)이 체인으로 적용돼 🍝가 붙는다
+      assert_equal "파스타로 소통해요 🍝", reply.text
+    end
+
+    test "영어 표기 교정은 대소문자를 무시한다 — 'Pasta'·'PASTA'도 '파스타'로(10.2 ⑤ 3차)" do
+      comment = fresh_comment
+      client.enqueue_content(reply_json("Pasta 맛있겠다"))
+      comment2 = fresh_comment
+      client.enqueue_content(reply_json("PASTA 최고"))
+
+      service.call
+
+      # 교정 뒤 음식 이모지 규칙(10.2 ⑤ 2차)이 체인으로 적용돼 🍝가 붙는다
+      assert_equal "파스타 맛있겠다 🍝", InstagramReply.find_by(instagram_comment: comment).text
+      assert_equal "파스타 최고 🍝", InstagramReply.find_by(instagram_comment: comment2).text
+    end
+
+    test "요청에 reasoning_effort high가 전달된다(10.2)" do
+      # 2026-12-13 운영 피드백 — 답글 생성은 low→high 상향(학습의 프로필 생성은 low 유지)
+      fresh_comment
+      client.enqueue_content(reply_json("답변"))
+
+      service.call
+
+      assert_equal "high", client.requests[0][:reasoning_effort]
+    end
+
+    test "시스템 프롬프트에 한글 표기·자연스러운 표현·문법 점검 지시가 들어간다(10.2 ⑤ 4차)" do
+      fresh_comment
+      client.enqueue_content(reply_json("답변"))
+
+      service.call
+
+      system = client.requests[0][:system]
+      assert_includes system, "한글 표기(예: 파스타)로 쓴다"
+      assert_includes system, "그대로 되풀이해 감사하는 어색한 답변을 하지 않고"
+      assert_includes system, "문법이 자연스러운지 점검"
+    end
 
     test "문구의 '니더' 오타를 '네요'로 교정해 저장한다(10.2 ⑤ 3차)" do
       comment = fresh_comment
