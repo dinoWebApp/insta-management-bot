@@ -808,6 +808,28 @@ module ReplyGenerations
       assert_includes system, "한글 표기(예: 파스타)로 쓴다"
       assert_includes system, "그대로 되풀이해 감사하는 어색한 답변을 하지 않고"
       assert_includes system, "문법이 자연스러운지 점검"
+      assert_includes system, "그대로 복사해 답하지 않는다"
+      assert_includes system, "다음에도 또 만들어 볼게요"
+    end
+
+    test "문구의 '답니에요' 비문을 '답니다'로 교정해 저장한다(10.2 ⑤ 3차)" do
+      comment = fresh_comment
+      client.enqueue_content(reply_json("두 종류라 금방 다 비워버렸답니에요"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "두 종류라 금방 다 비워버렸답니다", reply.text
+    end
+
+    test "문구의 '답니더' 오타를 '답니다'로 교정해 저장한다 — 니더보다 먼저 매칭(10.2 ⑤ 3차)" do
+      comment = fresh_comment
+      client.enqueue_content(reply_json("다 비워버렸답니더 맛있었어요"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "다 비워버렸답니다 맛있었어요", reply.text
     end
 
     test "문구의 '니더' 오타를 '네요'로 교정해 저장한다(10.2 ⑤ 3차)" do
