@@ -1,18 +1,5 @@
 <% comment = row.comment %>
 <% status = row.display_status %>
-<%# 상태 배지 톤(12.5 — 색+텍스트 병기) — 주의(amber)·오류(red)는 조치 필요 상태에만 쓴다 %>
-<% badge_tone = {
-  pending: :warn,
-  hold: :warn,
-  posting: :neutral,
-  posted: :success,
-  failed: :danger,
-  rejected: :neutral,
-  deleted: :neutral,
-  owner_answered: :neutral,
-  skipped: :neutral,
-  unprocessed: :neutral
-}[status] %>
 <tr class="align-top transition-colors hover:bg-gray-50">
   <td class="max-w-xs px-4 py-4">
     <p class="font-medium text-gray-900"><%= comment.username %></p>
@@ -32,7 +19,7 @@
   <td class="whitespace-nowrap px-4 py-4 text-gray-600"><%= l(comment.commented_at, format: :short) if comment.commented_at %></td>
   <td class="px-4 py-4 tabular-nums text-gray-600"><%= comment.like_count %></td>
   <td class="whitespace-nowrap px-4 py-4">
-    <%= status_badge(display_status_label(status), tone: badge_tone, dot: true) %>
+    <%= status_badge(display_status_label(status), tone: inbox_badge_tone(status), dot: true) %>
     <% if status == :skipped && comment.skip_reason.present? %>
       <p class="mt-1 max-w-[12rem] text-xs text-wrap text-gray-500">사유: <%= comment.skip_reason %></p>
     <% end %>

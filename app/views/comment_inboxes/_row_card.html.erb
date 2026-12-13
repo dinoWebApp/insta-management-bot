@@ -1,0 +1,33 @@
+<%# 모바일용 행 카드(9.3 반응형) — md 이상에서는 테이블(_row)이 렌더되고 이 카드는 숨겨진다 %>
+<% comment = row.comment %>
+<% status = row.display_status %>
+<article class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm" data-inbox-card>
+  <div class="flex items-start justify-between gap-2 p-4 pb-0">
+    <p class="font-medium text-gray-900"><%= comment.username %></p>
+    <%= status_badge(display_status_label(status), tone: inbox_badge_tone(status), dot: true) %>
+  </div>
+  <div class="p-4 pt-2">
+    <p class="whitespace-pre-line break-words text-gray-700"><%= comment.text %></p>
+    <% if comment.commented_at %>
+      <p class="mt-1 text-xs text-gray-500"><%= l(comment.commented_at, format: :short) %></p>
+    <% end %>
+    <% if row.post %>
+      <div class="mt-2 rounded-lg bg-gray-50 p-2">
+        <p class="truncate text-xs text-gray-500"><%= row.post.caption %></p>
+        <% if row.post.permalink.present? %>
+          <%= link_to "인스타그램에서 열기", row.post.permalink, target: "_blank", rel: "noopener",
+                class: "mt-1 inline-block text-xs font-medium text-indigo-600 underline-offset-2 hover:underline" %>
+        <% end %>
+      </div>
+    <% end %>
+    <% if status == :skipped && comment.skip_reason.present? %>
+      <p class="mt-2 text-xs text-gray-500">사유: <%= comment.skip_reason %></p>
+    <% end %>
+    <div class="mt-3">
+      <%= render "comment_inboxes/reply_area", row: row %>
+    </div>
+    <div class="mt-3 border-t border-gray-100 pt-3">
+      <%= render "comment_inboxes/row_actions", row: row, status: status %>
+    </div>
+  </div>
+</article>

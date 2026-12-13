@@ -103,6 +103,19 @@ class CommentInboxesControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "인스타그램에서 열기"     # 행 공통 열기 링크
   end
 
+  test "모바일 카드와 데스크톱 테이블이 함께 렌더되고 카드에 pending 행 작업 폼이 있다(9.3 반응형)" do
+    log_in_as
+    comment = make_comment(username: "visitor2", text: "질문 있습니다")
+    make_reply(comment, status: "pending", mode: "approval")
+    get comment_inbox_path
+
+    assert_response :ok
+    assert_select "[data-inbox-card]", count: 1  # 모바일 카드 — 행당 1개
+    assert_select "table"                        # 데스크톱 테이블(DOM에는 항상 존재 — md:는 CSS)
+    assert_select "[data-inbox-card] form.button_to button[type=submit]", text: "승인하고 발송"
+    assert_select "[data-inbox-card] form[action='#{revise_comment_inbox_path(comment)}']"
+  end
+
   test "조건에 맞는 댓글이 없으면 안내 문구를 보여준다" do
     log_in_as
     get comment_inbox_path(status: "posted")

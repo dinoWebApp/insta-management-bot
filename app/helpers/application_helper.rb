@@ -7,6 +7,25 @@ module ApplicationHelper
     neutral: "border-gray-200 bg-gray-100 text-gray-600"
   }.freeze
 
+  # 댓글함 처리 상태의 배지 톤 매핑(12.5 — 색+텍스트 병기) — 주의(amber)·오류(red)는
+  # 조치 필요 상태에만 쓴다. 테이블 행(_row)과 모바일 카드(_row_card)가 공유한다.
+  INBOX_BADGE_TONES = {
+    pending: :warn,
+    hold: :warn,
+    posting: :neutral,
+    posted: :success,
+    failed: :danger,
+    rejected: :neutral,
+    deleted: :neutral,
+    owner_answered: :neutral,
+    skipped: :neutral,
+    unprocessed: :neutral
+  }.freeze
+
+  def inbox_badge_tone(status)
+    INBOX_BADGE_TONES.fetch(status.to_sym, :neutral)
+  end
+
   # 화면 제목 슬롯 — 컨트롤러에서 page_title("...")로 저장하면 레이아웃 헤더에 표시된다.
   def page_title(title)
     content_for :page_title, title
