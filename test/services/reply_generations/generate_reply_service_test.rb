@@ -825,6 +825,8 @@ module ReplyGenerations
       assert_includes system, "역할이 뒤집혀 어색해진다"
       assert_includes system, "방문자 댓글의 오타·맞춤법 오류"
       assert_includes system, "바른 표현으로 답한다"
+      assert_includes system, "아직 음식을 먹지 않았다"
+      assert_includes system, "맛있게 드셔주셔서 감사합니다"
     end
 
     test "문구의 '답니에요' 비문을 '답니다'로 교정해 저장한다(10.2 ⑤ 3차)" do
