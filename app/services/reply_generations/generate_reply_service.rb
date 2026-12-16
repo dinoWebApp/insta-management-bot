@@ -44,6 +44,8 @@ module ReplyGenerations
       "죵" => "죠",
       "기대하서도" => "기대하셔도",
       "하서" => "하셔",
+      "드세요용" => "드세요",
+      "안되용" => "안돼요",
       "답니에요" => "답니다",
       "답니더" => "답니다",
       "니더" => "니다",
@@ -76,23 +78,31 @@ module ReplyGenerations
       skip_counts = Hash.new(0)
 
       PendingTargetsQuery.new(setting: @setting).call.find_each do |comment|
-        # 자동 경로는 답글 행 이력(보류·실패·거절·삭제)이 있는 댓글을 재처리하지 않는다 —
-        # 재생성 무한 루프 방지(GEN-010)·기록 덮지 않음. 다시 생성은 운영자의
-        # RegenerateReplyService가 generate_for_comment를 직접 불러 새 pending 행을 만든다(RPL-011).
-        if InstagramReply.exists?(instagram_comment_id: comment.id)
+        begin
+          # 자동 경로는 답글 행 이력(보류·실패·거절·삭제)이 있는 댓글을 재처리하지 않는다 —
+          # 재생성 무한 루프 방지(GEN-010)·기록 덮지 않음. 다시 생성은 운영자의
+          # RegenerateReplyService가 generate_for_comment를 직접 불러 새 pending 행을 만든다(RPL-011).
+          if InstagramReply.exists?(instagram_comment_id: comment.id)
+            skipped += 1
+            next
+          end
+
+          result = generate_for_comment(comment)
+          case result
+          when :generated then generated += 1
+          when :held then held += 1
+          when String then skipped += 1 # 건너뜁 사유 라벨(SKIP_REASONS 값)을 반환값으로 받는다
+          when :skipped then skipped += 1 # 답글 행 이력 존재 — 기록 없이 조용히 건너뜀
+          when :failed then failed += 1
+          end
+          skip_counts[result] += 1 if result.is_a?(String)
+        rescue ActiveRecord::RecordNotUnique
+          # GEN-011 경합 — 운영자 "다시 생성"과 자동 생성이 같은 댓글에 충돌하면 유니크 제약
+          # 예외가 루프를 타고 올라와 잡 전체가 중단된다(2026-12-16 운영 실측).
+          # 그 댓글만 건너뛰고 나머지는 계속한다(안전 방향 — 새 행 없이 생략).
           skipped += 1
           next
         end
-
-        result = generate_for_comment(comment)
-        case result
-        when :generated then generated += 1
-        when :held then held += 1
-        when String then skipped += 1 # 건너뜁 사유 라벨(SKIP_REASONS 값)을 반환값으로 받는다
-        when :skipped then skipped += 1 # 답글 행 이력 존재 — 기록 없이 조용히 건너뜀
-        when :failed then failed += 1
-        end
-        skip_counts[result] += 1 if result.is_a?(String)
       end
 
       ReplyGenerations::Result.new(generated: generated, held: held, skipped: skipped,
@@ -406,6 +416,8 @@ module ReplyGenerations
           답글은 모두 한글로 쓴다. 음식 이름 등 어떤 단어도 영어 표기로 쓰지 않고 한글 표기(예: 파스타)로 쓴다.
           방문자의 표현("맛있게 생겼다" 등)을 그대로 되풀이해 감사하는 어색한 답변을 하지 않고, 댓글 내용에 맞는 자연스러운 표현으로 답한다.
           방문자 댓글의 문장을 그대로 복사해 답하지 않는다 — 반드시 운영자 입장의 새 문장으로 답한다. 예: 방문자가 "고생 얘기해주시니 힘이 나네요, 다 비워버렸답니다"라고 하면 "고생 얘기해주시니 힘이 나네요, 감사해요"처럼 복사하지 말고 "다음에도 또 만들어 볼게요, 맛있게 드셔주세요"처럼 답한다.
+          방문자 댓글을 인용해 답을 구성하지 않는다 — 방문자 표현의 단어·어미("먹고싶어지네용", "~죵" 같은 표현)를 재사용하지 말고, 대화하듯 자연스럽게 답한다.
+          이 계정의 운영자는 한 명이다 — "저희" 같은 복수 표현을 쓰지 않고, 일상에서 쓰지 않는 문어체 표현("그 맛이 진짜 백미랍니다" 등)도 쓰지 않는다.
           너는 이 계정의 운영자 — 음식을 만들어 올린 사람이고, 방문자는 먹는 사람이다. 방문자가 방문자 입장에서 한 말("기대하셔도 좋습니다", "눈으로도 먼저 맛 보게 차려 봤어요" 등)을 그대로 운영자 답글로 옮겨 쓰면 역할이 뒤집혀 어색해진다 — 운영자 입장에서 방문자의 댓글에 답하는 새 문장으로 쓴다.
           방문자 댓글의 오타·맞춤법 오류("기대하서도" 등)도 따라 쓰지 않고 바른 표현으로 답한다.
           방문자는 아직 음식을 먹지 않았다 — 사진을 보고 반응한 것이다. "맛있게 드셔주셔서 감사합니다"처럼 이미 먹은 것으로 가정한 표현을 쓰지 말고, "만들어 볼게요", "즐겁게 보세요"처럼 사진 상황에 맞게 답한다.

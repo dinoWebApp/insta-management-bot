@@ -827,6 +827,9 @@ module ReplyGenerations
       assert_includes system, "바른 표현으로 답한다"
       assert_includes system, "아직 음식을 먹지 않았다"
       assert_includes system, "맛있게 드셔주셔서 감사합니다"
+      assert_includes system, "인용해 답을 구성하지 않는다"
+      assert_includes system, "복수 표현을 쓰지 않고"
+      assert_includes system, "문어체 표현"
     end
 
     test "문구의 '답니에요' 비문을 '답니다'로 교정해 저장한다(10.2 ⑤ 3차)" do
@@ -867,6 +870,65 @@ module ReplyGenerations
 
       reply = InstagramReply.find_by(instagram_comment: comment)
       assert_equal "맛의 균형이 좋아요", reply.text
+    end
+
+    test "문구의 '드세요용' 중복 어미를 '드세요'로 교정해 저장한다(10.2 ⑤ 3차 — 2026-12-16 운영 실측)" do
+      comment = fresh_comment
+      client.enqueue_content(reply_json("맛있게 드세요용"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "맛있게 드세요", reply.text
+    end
+
+    test "문구의 '안되용' 비표준 어미를 '안돼요'로 교정해 저장한다(10.2 ⑤ 3차 — 2026-12-16 운영 실측)" do
+      comment = fresh_comment
+      client.enqueue_content(reply_json("안되용 그럼 다음에 또"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "안돼요 그럼 다음에 또", reply.text
+    end
+
+    test "댓글에 답글이 이미 생긴 경합(RecordNotUnique)에서 예외 없이 그 뭉치의 나머지를 계속 생성한다(GEN-011 — 2026-12-16 운영 실측)" do
+      # 운영자 "다시 생성"과 자동 생성 경합 — exists? 확인 뒤 create! 사이에 답글이 끼어드는 창을
+      # 흉내 낸다. exists?는 false를 돌려주되 create!는 유니크 제약(활성 1행 부분 유니크)으로
+      # RecordNotUnique가 올라가게 하고, call이 그 댓글만 건너뛰는지 검증한다.
+      first = fresh_comment
+      second = fresh_comment
+      client.enqueue_content(reply_json("감사합니다 😊"))
+      client.enqueue_content(reply_json("다음에 또 만들어 볼게요 😊"))
+
+      # 경합 — exists? 확인(=false) 뒤 다른 실행(운영자 "다시 생성")이 첫 댓글에 답글 행을 만든다.
+      # 그래서 create! 시점에 유니크 제약(활성 1행 부분 유니크)으로 RecordNotUnique가 올라간다.
+      raced = false
+      InstagramReply.singleton_class.alias_method :original_exists_for_race_test, :exists?
+      InstagramReply.define_singleton_method(:exists?) do |*args, **kwargs|
+        unless raced
+          raced = true
+          create!(instagram_comment_id: first.id, text: "미리 생긴 답글", status: "pending",
+                  mode: "approval", model: BotSetting.current.ai_model)
+        end
+        false
+      end
+      result = nil
+      begin
+        assert_nothing_raised do
+          result = service.call
+        end
+      ensure
+        InstagramReply.singleton_class.alias_method :exists?, :original_exists_for_race_test
+        InstagramReply.singleton_class.remove_method :original_exists_for_race_test
+      end
+
+      # 첫 댓글은 건너뜀(새 행 없이 — 경합 승자의 행 유지)·두 번째 댓글은 정상 생성
+      assert_equal 1, InstagramReply.where(instagram_comment: first).count
+      assert_equal "미리 생긴 답글", InstagramReply.find_by(instagram_comment: first).text
+      assert_equal 1, InstagramReply.where(instagram_comment: second).count
+      assert_equal 1, result.generated
+      assert_equal 1, result.skipped
     end
 
     test "오타가 없는 문구는 무변경으로 저장한다(10.2 ⑤ 3차)" do

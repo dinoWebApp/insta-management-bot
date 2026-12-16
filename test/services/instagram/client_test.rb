@@ -259,6 +259,28 @@ module Instagram
       assert_not_includes error.message, TOKEN
     end
 
+    test "오류 응답 시 경로·http_status·오류 코드를 warn 로그에 남기고 토큰은 남기지 않는다 (SEC-004 — 2026-12-16 운영 실측)" do
+      stub_instagram(:get, "v27.0/me/assigned_instagram_accounts", status: 400,
+                     json: { "error" => { "message" => "Invalid OAuth token", "type" => "OAuthException",
+                                          "code" => 190, "fbtrace_id" => "abc" } })
+
+      logs = capture_logs { assert_raises(InvalidTokenError) { client.assigned_accounts } }
+
+      assert_includes logs, "http_status=400"
+      assert_includes logs, "code=190"
+      assert_includes logs, "me/assigned_instagram_accounts"
+      assert_not_includes logs, TOKEN
+    end
+
+    test "타임아웃 시 예외 클래스를 warn 로그에 남긴다 (2026-12-16 운영 실측)" do
+      WebMock.stub_request(:get, ME_URL).to_timeout
+
+      logs = capture_logs { assert_raises(TransientError) { client.assigned_accounts } }
+
+      assert_includes logs, "Net::OpenTimeout"
+      assert_not_includes logs, TOKEN
+    end
+
     # === 발송 실패 분류 — create_reply 오류의 failure_kind 매핑 (10.1.1 표) ===
     # 실제 요청을 보내 오류 클래스를 만들어 분류를 단언한다(외부 호출은 스텁으로 차단).
 

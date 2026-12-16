@@ -132,6 +132,7 @@ module Instagram
       response = perform(http, req)
       handle_response(response, method, uri.path)
     rescue *TRANSIENT_EXCEPTIONS => e
+      log_failure(method, uri.path, "no-http-status", e.class.name)
       raise TransientError, transient_message(e)
     end
 
@@ -166,6 +167,7 @@ module Instagram
 
       unless response.code.to_i.between?(200, 299)
         error = Error.from_response(http_status: response.code.to_i, body: body)
+        log_failure(method, path, response.code, "#{error.class.name.split('::').last} code=#{error.code}")
         attach_regain_access(error)
         raise error
       end
@@ -173,7 +175,7 @@ module Instagram
       JSON.parse(body)
     rescue JSON::ParserError
       # 2xx인데 JSON이 아니면 비정상 응답 — 일시 오류로 분류한다.
-      log_request(method, path, response.code, "non-json-body")
+      log_failure(method, path, response.code, "non-json-body")
       raise TransientError, "Instagram API가 JSON이 아닌 응답을 반환했습니다 (HTTP #{response.code})"
     end
 
@@ -206,14 +208,14 @@ module Instagram
       error.regain_access_in = @last_usage[:estimated_time_to_regain_access]
     end
 
-    # SEC-004: 메서드·경로(쿼리 제외)·상태 코드만 기록한다. URL 전문·본문·토큰은 남기지 않는다.
-    def log_request(method, path, status, detail = nil)
+    # 실패 상세 기록 — 연결 확인 실패의 원인(토큰·HTTP·타임아웃) 파악용(2026-12-16 운영 실측).
+    # 오류 코드·예외 클래스명만 남기고 응답 body·토큰·accessToken·방문자 아이디는 남기지 않는다(SEC-004).
+    def log_failure(method, path, status, detail)
       logger = defined?(Rails) ? Rails.logger : nil
       return unless logger
 
-      text = "[Instagram::Client] #{method.to_s.upcase} /#{API_VERSION}/#{path} -> #{status}"
-      text += " (#{detail})" if detail
-      logger.info(text)
+      text = "[Instagram::Client] #{method.to_s.upcase} /#{API_VERSION}/#{path} -> http_status=#{status} error=#{detail}"
+      logger.warn(text)
     end
 
     def transient_message(error)
