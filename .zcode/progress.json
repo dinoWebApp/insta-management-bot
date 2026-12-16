@@ -6,92 +6,92 @@
     {
       "phase": "phase0_context",
       "status": "DONE",
-      "note": "운영·CI 실측(a83a611 푸시 후 CI 실패 2건·대시보드 승인 대기 카드 3 vs 함 2) — 원인 확인: 잡 테스트가 실제 ZAi::Client.new(CI 키 없음→ConfigurationError)·create_comment! 시퀀스 유니크 충돌(간헐)·pending_now 전체 카운트(함은 운영자 제외). 추가 실측 2건 합류(길고 아부성 답글·MAX_TOKENS 3000도 초과 실패)"
+      "note": "운영 재실측 4건 — GenerateRepliesJob RecordNotUnique 전체 중단(운영 로그)·연결 확인 실패 2회(로깅 부재 — last_check_code=\"\")·드세요용/안되용 오타·방문자 문장 복사·저희 복수·문어체"
     },
     {
       "phase": "phase1_plan",
       "status": "DONE",
-      "note": "_workspace/01_plan.md(3건)+브리핑(추가 2건) — test_helper 더미 api_key·식별자 고유 접미사·pending_now 운영자 제외·담백 지시·MAX_TOKENS 5000. 완료 조건: GitHub CI 재실행 녹색"
+      "note": "브리핑 4건 — 경합 rescue(잡 중단 방지)·Instagram log_failure(SEC-004 준수)·TYPO_CORRECTIONS 2쌍·프롬프트 2문장"
     },
     {
       "phase": "awaiting_approval",
       "status": "APPROVED",
-      "at": "2026-12-13",
-      "note": "AskUserQuestion '승인 — 진행'(3건)·'승인 — 진행'(추가 2건 운영자 제기)"
+      "at": "2026-12-16",
+      "note": "AskUserQuestion '승인 — 진행'"
     },
     {
       "phase": "phase2_docs",
       "status": "DONE",
-      "note": "PRD 9.2 조치 대기 기준(승인 대기 운영자 제외 포함)·10.2 reasoning high·max_tokens 5000·⑤ 4차(02_prd_update.md+직접 갱신)"
+      "note": "PRD 9.2 조치 대기 기준(승인 대기 운영자 제외 포함)·10.2 ⑤ 3차 사전 확장 — 이전 배치에 반영"
     },
     {
       "phase": "phase3_implement",
       "status": "DONE",
-      "note": "Developer-lite — 4파일(더미 키·식별자 접미사·pending_now 운영자 제외·테스트)·94 runs 320 assertions 0 failures(03_implementation.md)"
-    },
-    {
-      "phase": "phase3_implement_added",
-      "status": "DONE",
-      "note": "추가 위임(운영 실측 2건 합류) — 담백·간결 지시(1~2문장·아부 금지)+MAX_TOKENS 3000→5000(3000도 초과 실측)·테스트 갱신 — 68 runs 247 assertions 0 failures(03_implementation.md 추가 위임 절)"
+      "note": "Developer-lite — 4파일·128 runs 390 assertions 0 failures(03_implementation.md)"
     },
     {
       "phase": "phase5_review",
       "status": "APPROVED",
-      "note": "Reviewer-lite APPROVED — WARNING 0·전역 더미 키 `||=`+명시 세팅 테스트 무충돌·SQL 동치(bot_pending_replies)·5,000은 PROFILE_MAX_TOKENS와 상수 분리·SecureRandom 접미사 무관. 비고: regenerate_reply_service_test 단독 로드 NameError(기존 구조·후속 정리 권장)(05_review.md)"
+      "note": "Reviewer-lite APPROVED — WARNING 2(후속 반영 권장)·경합 테스트는 exists? 싱글턴 임시 스텁으로 실제 경합 창 재현(05_review.md)"
+    },
+    {
+      "phase": "phase6_fix",
+      "status": "DONE",
+      "note": "WARNING 2 반영 — log_request 미사용 코드화 제거·PRD 10.2 ⑤ 3차 사전 목록 갱신(오케스트레이터 직접)"
     },
     {
       "phase": "phase7_test",
       "status": "DONE",
-      "note": "최종 게이트 688 runs 3008 assertions 0 failures·RuboCop 0·Brakeman 0(07_test_report.md)"
+      "note": "최종 게이트 693 runs 3046 assertions 0 failures·RuboCop 0·Brakeman 0(07_test_report.md)"
     },
     {
       "phase": "phase8_run",
       "status": "DONE",
-      "note": "브라우저 실측 생략(쿼리·서비스 로직+단위 테스트 충분 — 화면·JS 무변경, 근거 명시)·완료 조건: 푸시 후 GitHub CI 재실행 녹색(오케스트레이터)"
+      "note": "브라우저 실측 생략(쿼리·서비스 로직+단위 테스트 충분 — 화면·JS 무변경, 근거 명시)"
     },
     {
       "phase": "phase9_report",
       "status": "DONE",
-      "note": "AGENTS 배치 행·progress 리셋 — 미커밋(요청 시 main 직접 커밋·푸시·CI 확인)"
+      "note": "AGENTS 배치 행·progress 리셋 — 미커밋(요청 시 main 직접 커밋·푸시·배포·CI 확인)"
     }
   ],
   "delegations": [
     {
       "phase": "phase3_implement",
-      "task": "CI 안정성+카드 정합",
+      "task": "운영 실측 4건",
       "profile": "insta-management-bot-developer-lite",
       "status": "DONE",
-      "verified": "diff 대조(4파일)·94 runs 320 assertions 0 failures"
-    },
-    {
-      "phase": "phase3_implement_added",
-      "task": "담백 지시+토큰 상향",
-      "profile": "insta-management-bot-developer-lite",
-      "status": "DONE",
-      "verified": "68 runs 247 assertions 0 failures"
+      "verified": "diff 대조(4파일)·128 runs 390 assertions 0 failures"
     },
     {
       "phase": "phase5_review",
       "task": "R",
       "profile": "insta-management-bot-reviewer-lite",
       "status": "DONE",
-      "result": "APPROVED — WARNING 0"
+      "result": "APPROVED — WARNING 2(후속 반영 권장)·경합 테스트는 exists? 싱글턴 임시 스텁으로 실제 경합 창 재현"
+    },
+    {
+      "phase": "phase6_fix",
+      "task": "WARNING 2 반영",
+      "profile": "오케스트레이터 직접(Fast — log_request 1줄 제거·PRD 문서 갱신)",
+      "status": "DONE",
+      "verified": "RuboCop 0"
     }
   ],
   "testSummary": {
-    "runs": 688,
-    "assertions": 3008,
+    "runs": 693,
+    "assertions": 3046,
     "failures": 0,
     "rubocop": "167 files, no offenses",
     "brakeman": "Security Warnings 0",
     "report": "_workspace/07_test_report.md"
   },
   "operatorTodo": [
-    "커밋·푸시(main 직접) — 푸시 후 GitHub CI 재실행 녹색 확인이 이 배치의 완료 조건(오케스트레이터)",
-    "운영 확인: 답글이 짧고 담백한지(high 유지+담백 지시)·CI 녹색 유지",
-    "운영 관찰: max_tokens 5000에서도 ResponseError가 반복되면 답글 생성 모델·추론 재판단",
-    "이관: regenerate_reply_service_test 단독 로드 NameError(후속 정리)·Solid Queue 실패 잡 모니터링(DSH-003)·stale pending UI 해소",
+    "커밋·푸시·배포는 요청 시(main에 직접) — 푸시 후 GitHub CI 재실행 녹색 확인",
+    "운영 확인: 다시 생성 504 없음·실패·보류 카드 감소·답글 담백화·'드세요용/안되용/죵' 교정",
+    "운영 관찰(WARNING 이관): 건너뜁 사유 무행 종료 시 재클릭 유도 문구·Solid Queue 실패 잡 모니터링(DSH-003)·SSL 등 TRANSIENT 밖 예외 로그 커버리지",
+    "W2 이관(이전 배치): 운영자 답변으로 제외된 stale pending의 UI 해소 경로",
     "잔여 실측: 14장 #3(개인 계정 필요)·#7(개발 모드 장기 운영)"
   ],
-  "lastUpdated": "2026-12-13T22:20:00+09:00"
+  "lastUpdated": "2026-12-16T12:40:00+09:00"
 }

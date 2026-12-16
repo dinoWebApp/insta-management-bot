@@ -1,7 +1,9 @@
 # Phase 5 — 리뷰 기록 (Reviewer-lite)
 
-- 판정: **APPROVED** — BLOCKER 0 · CRITICAL 0 · WARNING 0
-- Rule ID: pending_now가 bot_pending_replies와 **SQL 동치**(동일 joins+NULL 가드 NOT IN — 카드↔함 수치 정합, 9.2·RPL-001·DSH-002)·프롬프트 신규 문장은 GEN-005·SEC-005·GEN-006 지시와 충돌 없음(Regenerate 재위임 호출에도 동일 적용)·PRD 9.2·10.2 갱신 일치
-- 엣지: 전역 더미 키 `||=`(실제 키 보존·명백한 테스트 전용 플레이스홀더 — SEC-004 위반 없음)·"키 없음"을 요구하는 테스트(client_test 197·warnings_query 91·learn_tone_job 232)는 `api_key: ""` 명시+ensure 복원 구조라 무충돌(해당 파일 실행 통과)·NOT IN NULL 함정 가드 유지·MAX_TOKENS 5000은 PROFILE_MAX_TOKENS=4000과 상수 분리(혼동 없음)·SecureRandom 접미사는 식별자 단언 테스트 0건·시드와 무관
-- 영향: 대상 3파일 101 runs·자격관련 6파일 137 runs — 전부 0 failures·Brakeman 0
-- 비고(재발 방지 기록): regenerate_reply_service_test.rb:9가 형제 테스트 클래스 상수(GenerateReplyServiceTest::ScriptedZAiClient)를 정의 시점 참조 — 단독 로드 시 NameError(기존 구조·본 diff 미관여·전체 실행 정상). 단독 실행 빈도가 높아지면 CLIENT 상수를 파일 내 정의로 옮기는 후속 정리 권장
+- 판정: **APPROVED** — BLOCKER 0 · CRITICAL 0 · WARNING 2(운영·문서 후속 — 모두 이번 턴에서 반영)
+- Rule ID: GEN-011(경합 rescue가 find_each 루프 내부 개별 처리 감싸고 rescue 후 next — 나머지 댓글 계속, 안전 방향)·GenerateRepliesJob은 service.call 정상 반환 뒤 무조건 enqueue_send_replies(일부 생략돼도 발송 트리거 유지)·RegenerateReplyService는 미러 방어 기존(rescue RecordNotUnique)·SEC-004(log_failure는 uri.path 쿼리 제외·http_status·클래스명/code만 — body·토큰·아이디 미출력을 테스트 단언)·RPL-001·ACC-005 무변경
+- 엣지: 경합 테스트가 exists? 싱글턴 임시 스텁으로 exists?~create! 사이 실제 경합 창 재현(ensure 원복·remove_method 누출 차단)·신규 교정 2쌍은 순수 한글 키(멘션 복원 전 배치라 오염 위험 없음)·연쇄 치환 없음·멱등·"저희 금지"는 LRN-003 가이드 최우선 구조로 충돌 여지 관찰 항목
+- 영향: 1-hop(generate_replies_job enqueue 보존·regenerate 미러 방어·dashboards bot_pending_replies와 TodayMetricsQuery pending_now 동일 SQL·client 오류 계층 시그니처 불변)·128 runs 0 failures 회귀 없음
+- **WARNING 1(이번 턴 반영)**: log_request 미사용 코드화(non-json-body가 log_failure 승격으로 호출부 0개) → **제거 완료**(오케스트레이터 직접 — 1줄 미사용 코드 제거)
+- **WARNING 2(이번 턴 반영)**: PRD 10.2 ⑤ 3차 사전 목록에 신규 2쌍·4차 프롬프트 문장 미반영 → **갱신 완료**(오케스트레이터 — 문서 몫)
+- 비고: regenerate_reply_service_test 단독 로드 NameError(기존 구조·후속 정리 권장) — 이관
