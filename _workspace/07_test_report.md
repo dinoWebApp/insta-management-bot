@@ -1,15 +1,26 @@
-# Phase 7 — 게이트 기록 (운영 실측 4건+보강)
+# 테스트 기록 — ㅎㅎ 자제 + 댓글함 일괄 승인(2026-12-16)
 
-- 전체 테스트(직렬화 래퍼, RAILS_ENV=test): **693 runs, 3,046 assertions, 0 failures, 0 errors** — 직전 배치 686에서 +7(운영 실측 4건 6건·역할 혼동 등)
-- RuboCop: 167 files inspected, no offenses
-- Brakeman: Security Warnings 0
-- 스코프: generate_reply_service_test 68 runs 253 assertions 0 failures(경합·교정·프롬프트 단언)·client_test(실패 로그 2건)·dashboards 쿼리(운영자 제외·조치 대기) — Developer·Reviewer 직접 실행 포함
-- GitHub CI: 5건 묶음 푸시(16e2156) 후 **success 확인(49113571643)** — CI 실패 2건 수정 검증 완료. 본 배치(보강 포함)는 푸시 후 재확인 예정
-- 화면·JS 무변경 — 브라우저 실측 생략(근거: 서비스·쿼리·테스트 인프라 수정 + 단위 테스트 충분)
+## 스코프(개발 단계)
 
-## 추가 배치(2건 — 발송 재트리거+발송 대기 배지) 게이트
+- 구현 후: 111 runs, 423 assertions, 0 failures(ㅎ 축소 3·approve_all 서비스 7·컨트롤러 3)
+- 리뷰 수정 후: **113 runs, 429 assertions, 0 failures**(+필터 전달 통합 1·auto 모드 미승인 1)
+- `RAILS_ENV=test tmp/rt.sh` 단일 프로세스 · zeitwerk:check 통과 · RuboCop 0
 
-- 전체 테스트: **695 runs, 3,050 assertions, 0 failures, 0 errors** — +7(send_waiting? 3건·운영자 제외 1건·nida 정정 등)
-- RuboCop: 167 files, no offenses · Brakeman: Security Warnings 0
-- 변경: config/recurring.yml(send_replies 15분마다)·instagram_reply.rb(send_waiting?)·_reply_area.html.erb(배지)·dashboards_controller_test(갱신)·instagram_reply_test(send_waiting? 3건)
-- 시드 재실행 완료(게이트 후)
+## 게이트(오케스트레이터 · 리뷰 수정 반영 코드 기준)
+
+| 항목 | 결과 |
+|:---|:---|
+| 전체 테스트(`RAILS_ENV=test tmp/rt.sh bin/rails test`) | **710 runs, 3,089 assertions, 0 failures, 0 errors, 0 skips** |
+| `bin/rubocop` | 170 files inspected, no offenses |
+| `bin/brakeman` | No warnings found |
+
+## 커버리지 요약(신규)
+
+- ㅎ 축소: 3개 이상→ㅎㅎ·ㅎㅎ 유지·멱등(2회 적용 동일)·체인 순서(교정 후 문구에 적용)
+- ApproveAllService: 필터 조건(다른 게시글 미승인)·운영자 직접 답변 제외·재승인 방지(approved_at 유지)·상태 강제(posted 필터 혼입 무영향)·auto 모드 미승인(RPL-003)·0건 Result
+- 컨트롤러: SendRepliesJob 큐잉(assert_enqueued_with)·notice/alert·세션 필터 보존·**필터 전달 통합**(게시글 A만 승인·B nil 유지)
+
+## 운영 확인 항목(배포 뒤)
+
+- ㅎㅎ 남발 감소(생성·다시 생성 모두 — 후처리가 생성 체인 공용)
+- 댓글함 승인 대기 탭의 "승인하고 발송(N건)" — 필터(게시글·기간·검색) 바꿔가며 범위 확인

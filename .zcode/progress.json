@@ -1,97 +1,15 @@
 {
-  "domain": null,
-  "currentPhase": null,
-  "pipelineType": "standard",
-  "phaseHistory": [
-    {
-      "phase": "phase0_context",
-      "status": "DONE",
-      "note": "운영 재실측 4건 — GenerateRepliesJob RecordNotUnique 전체 중단(운영 로그)·연결 확인 실패 2회(로깅 부재 — last_check_code=\"\")·드세요용/안되용 오타·방문자 문장 복사·저희 복수·문어체"
-    },
-    {
-      "phase": "phase1_plan",
-      "status": "DONE",
-      "note": "브리핑 4건 — 경합 rescue(잡 중단 방지)·Instagram log_failure(SEC-004 준수)·TYPO_CORRECTIONS 2쌍·프롬프트 2문장"
-    },
-    {
-      "phase": "awaiting_approval",
-      "status": "APPROVED",
-      "at": "2026-12-16",
-      "note": "AskUserQuestion '승인 — 진행'"
-    },
-    {
-      "phase": "phase2_docs",
-      "status": "DONE",
-      "note": "PRD 9.2 조치 대기 기준(승인 대기 운영자 제외 포함)·10.2 ⑤ 3차 사전 확장 — 이전 배치에 반영"
-    },
-    {
-      "phase": "phase3_implement",
-      "status": "DONE",
-      "note": "Developer-lite — 4파일·128 runs 390 assertions 0 failures(03_implementation.md)"
-    },
-    {
-      "phase": "phase5_review",
-      "status": "APPROVED",
-      "note": "Reviewer-lite APPROVED — WARNING 2(후속 반영 권장)·경합 테스트는 exists? 싱글턴 임시 스텁으로 실제 경합 창 재현(05_review.md)"
-    },
-    {
-      "phase": "phase6_fix",
-      "status": "DONE",
-      "note": "WARNING 2 반영 — log_request 미사용 코드화 제거·PRD 10.2 ⑤ 3차 사전 목록 갱신(오케스트레이터 직접)"
-    },
-    {
-      "phase": "phase7_test",
-      "status": "DONE",
-      "note": "최종 게이트 693 runs 3046 assertions 0 failures·RuboCop 0·Brakeman 0(07_test_report.md)"
-    },
-    {
-      "phase": "phase8_run",
-      "status": "DONE",
-      "note": "브라우저 실측 생략(쿼리·서비스 로직+단위 테스트 충분 — 화면·JS 무변경, 근거 명시)"
-    },
-    {
-      "phase": "phase9_report",
-      "status": "DONE",
-      "note": "AGENTS 배치 행·progress 리셋 — 미커밋(요청 시 main 직접 커밋·푸시·배포·CI 확인)"
-    }
-  ],
-  "delegations": [
-    {
-      "phase": "phase3_implement",
-      "task": "운영 실측 4건",
-      "profile": "insta-management-bot-developer-lite",
-      "status": "DONE",
-      "verified": "diff 대조(4파일)·128 runs 390 assertions 0 failures"
-    },
-    {
-      "phase": "phase5_review",
-      "task": "R",
-      "profile": "insta-management-bot-reviewer-lite",
-      "status": "DONE",
-      "result": "APPROVED — WARNING 2(후속 반영 권장)·경합 테스트는 exists? 싱글턴 임시 스텁으로 실제 경합 창 재현"
-    },
-    {
-      "phase": "phase6_fix",
-      "task": "WARNING 2 반영",
-      "profile": "오케스트레이터 직접(Fast — log_request 1줄 제거·PRD 문서 갱신)",
-      "status": "DONE",
-      "verified": "RuboCop 0"
-    }
-  ],
-  "testSummary": {
-    "runs": 693,
-    "assertions": 3046,
-    "failures": 0,
-    "rubocop": "167 files, no offenses",
-    "brakeman": "Security Warnings 0",
-    "report": "_workspace/07_test_report.md"
+  "request": "ㅎㅎ 자제+댓글함 일괄 승인(필터 조건 기반) — 운영 실측 2건",
+  "mode": "lite",
+  "scale": "Standard",
+  "currentPhase": "awaiting_deploy",
+  "awaitingApproval": false,
+  "plan": "_workspace/01_plan.md",
+  "updatedAt": "2026-12-16",
+  "result": {
+    "gate": "710 runs 3089 assertions 0 failures · RuboCop 0 · Brakeman 0",
+    "review": "1차 CHANGES_REQUESTED(CRITICAL: 버튼 필터 미전달→전체 승인) → 수정 → 2차 APPROVED",
+    "files": ["generate_reply_service.rb", "inbox_query.rb", "comment_inboxes.rb(신규)", "approve_all_service.rb(신규)", "routes.rb", "comment_inboxes_controller.rb", "comment_inboxes/index.html.erb", "테스트 3파일", "PRD.md", "AGENTS.md"]
   },
-  "operatorTodo": [
-    "커밋·푸시·배포는 요청 시(main에 직접) — 푸시 후 GitHub CI 재실행 녹색 확인",
-    "운영 확인: 다시 생성 504 없음·실패·보류 카드 감소·답글 담백화·'드세요용/안되용/죵' 교정",
-    "운영 관찰(WARNING 이관): 건너뜁 사유 무행 종료 시 재클릭 유도 문구·Solid Queue 실패 잡 모니터링(DSH-003)·SSL 등 TRANSIENT 밖 예외 로그 커버리지",
-    "W2 이관(이전 배치): 운영자 답변으로 제외된 stale pending의 UI 해소 경로",
-    "잔여 실측: 14장 #3(개인 계정 필요)·#7(개발 모드 장기 운영)"
-  ],
-  "lastUpdated": "2026-12-16T12:40:00+09:00"
+  "notes": ["배포는 사용자 요청 시(instamenta-git-deploy 스킬·main 직접 커밋)"]
 }

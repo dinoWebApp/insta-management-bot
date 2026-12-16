@@ -1,9 +1,22 @@
-# Phase 5 — 리뷰 기록 (Reviewer-lite)
+# 리뷰 기록 — ㅎㅎ 자제 + 댓글함 일괄 승인(2026-12-16)
 
-- 판정: **APPROVED** — BLOCKER 0 · CRITICAL 0 · WARNING 2(운영·문서 후속 — 모두 이번 턴에서 반영)
-- Rule ID: GEN-011(경합 rescue가 find_each 루프 내부 개별 처리 감싸고 rescue 후 next — 나머지 댓글 계속, 안전 방향)·GenerateRepliesJob은 service.call 정상 반환 뒤 무조건 enqueue_send_replies(일부 생략돼도 발송 트리거 유지)·RegenerateReplyService는 미러 방어 기존(rescue RecordNotUnique)·SEC-004(log_failure는 uri.path 쿼리 제외·http_status·클래스명/code만 — body·토큰·아이디 미출력을 테스트 단언)·RPL-001·ACC-005 무변경
-- 엣지: 경합 테스트가 exists? 싱글턴 임시 스텁으로 exists?~create! 사이 실제 경합 창 재현(ensure 원복·remove_method 누출 차단)·신규 교정 2쌍은 순수 한글 키(멘션 복원 전 배치라 오염 위험 없음)·연쇄 치환 없음·멱등·"저희 금지"는 LRN-003 가이드 최우선 구조로 충돌 여지 관찰 항목
-- 영향: 1-hop(generate_replies_job enqueue 보존·regenerate 미러 방어·dashboards bot_pending_replies와 TodayMetricsQuery pending_now 동일 SQL·client 오류 계층 시그니처 불변)·128 runs 0 failures 회귀 없음
-- **WARNING 1(이번 턴 반영)**: log_request 미사용 코드화(non-json-body가 log_failure 승격으로 호출부 0개) → **제거 완료**(오케스트레이터 직접 — 1줄 미사용 코드 제거)
-- **WARNING 2(이번 턴 반영)**: PRD 10.2 ⑤ 3차 사전 목록에 신규 2쌍·4차 프롬프트 문장 미반영 → **갱신 완료**(오케스트레이터 — 문서 몫)
-- 비고: regenerate_reply_service_test 단독 로드 NameError(기존 구조·후속 정리 권장) — 이관
+## 1차 — CHANGES_REQUESTED
+
+| 등급 | 내용 | 위치 |
+|:---|:---|:---|
+| CRITICAL 1 | 일괄 승인 버튼이 현재 필터를 POST에 전달하지 않음(button_to는 페이지 query 비상속) → 클릭 시 계정 전체 승인·자동 발송. 서비스·테스트는 필터 지원했으나 뷰→컨트롤러 전달 경로만 끊김(컨트롤러 테스트도 필터 없이 호출해 미탐지) | index.html.erb:19·comment_inboxes_controller.rb:42 |
+| WARNING 1 | 보정 체인 들여쓰기 2칸 불일치(10칸 vs 8칸 — omakase 미검출) | generate_reply_service.rb:136-138 |
+| WARNING 2 | pending_approval 탭이 mode를 구분하지 않아 auto 모드 pending이 탭 건수에 포함 가능(RPL-003) — 안전 방향(ApproveReplyService가 거절)이나 테스트 케이스 부재 | inbox_query.rb:117·approve_all_service.rb:23 |
+
+통과: RPL-001 이중 방어(상태 강제·approved_at nil·건당 재검증)·SEC-004/005·Zeitwerk 공존·ㅎ 축소 멱등·체인 순서·중복 큐잉 허용(SendRepliesJob CAS 멱등)·아키텍처(액션 9줄·Service 파라미터 해시)·N+1 없음.
+
+## 2차 — APPROVED (BLOCKER 0 · CRITICAL 0)
+
+- CRITICAL 해소: 버튼 경로 `@filter_params.to_unsafe_h.except("page")` — to_unsafe_h는 문자열 키라 except("page") 정확(actionpack 8.1.4.1 strong_parameters.rb:394 확인)·POST query도 params에 합쳐 permit 커버·기존 탭 링크와 동일 패턴
+- 전달 경로 통합 테스트(params → filter_params → ApproveAllService → InboxQuery 실검증) 확인
+- WARNING 1·2 반영 확인(8칸 정렬·auto 모드 미승인 케이스 RPL-003 주석)
+
+## 이관(백로그)
+
+- SendRepliesJob 건당+마감 중복 큐잉 정리(기존 dashboards#approve_all 포함 — 동작 문제 없음)
+- pending_approval 탭 건수에 auto 모드 pending 포함 가능(안전 방향 — 운영 관찰 항목)
