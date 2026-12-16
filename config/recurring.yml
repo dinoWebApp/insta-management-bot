@@ -25,6 +25,11 @@ production:
   learn_tone:
     class: LearnToneJob
     schedule: "0 4 * * 1 Asia/Seoul"
+  # 발송 재트리거 — 시간당 상한(RPL-006) 대기로 밀린 승인 답글을 이어서 발송한다(15분마다).
+  # 발송 대기(approved_at 세팅·pending)가 없으면 즉시 종료하므로 상시 호출에도 무해하다(9.3)
+  send_replies:
+    class: SendRepliesJob
+    schedule: "*/15 * * * *"
   # 끊겨서 '검사 중'으로 남은 연결 검사를 실패로 마감한다(검사용 토큰 삭제, 10.3)
   fail_stale_connection_checks:
     command: "InstagramConnectionCheck.fail_stale_running!"

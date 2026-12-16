@@ -11,6 +11,10 @@
           <%# 출처 — model 미기록이면 운영자 직접 작성(CreateManualReplyService), 있으면 AI 생성 %>
           출처: <%= reply.model.present? ? (reply.mode == "auto" ? "AI" : "AI(승인 모드)") : "운영자" %> ·
           상태: <%= display_status_label(reply.status) %>
+          <% if reply.send_waiting? %>
+            <%# 발송 대기(9.3·2026-12-13 운영 실측) — 시간당 상한(RPL-006) 대기 중임을 표시해 씹힘과 구분 %>
+            <span class="ml-1 inline-flex items-center rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700">발송 대기</span>
+          <% end %>
         </p>
         <% if reply.hold_reason.present? %>
           <p class="text-xs text-amber-700">보류 사유: <%= reply.hold_reason %></p>

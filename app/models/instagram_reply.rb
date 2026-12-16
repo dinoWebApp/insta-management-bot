@@ -57,6 +57,12 @@ class InstagramReply < ApplicationRecord
     update!(approved_at: at, updated_at: at)
   end
 
+  # 발송 대기 — 승인했지만 시간당 상한(RPL-006) 대기로 아직 발송되지 않은 상태(9.3).
+  # "씹힘"과 "대기 중"을 화면에서 구분하게 한다(2026-12-13 운영 실측).
+  def send_waiting?
+    status == "pending" && approved_at.present?
+  end
+
   # 문구 수정 — 직전 문구를 text_history에 push한 뒤 갱신한다(RPL-011).
   def revise_text!(text, at: Time.current)
     history = Array(text_history) + [ { "text" => self.text, "at" => at } ]

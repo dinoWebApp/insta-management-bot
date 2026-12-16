@@ -161,6 +161,27 @@ class InstagramReplyTest < ActiveSupport::TestCase
     assert_equal at, reply.approved_at
   end
 
+  test "send_waiting?은 승인된 pending에서 true, 미승인과 posted에서 false (9.3)" do
+    reply = create_reply
+
+    refute reply.send_waiting? # 미승인
+
+    reply.approve!
+    assert reply.send_waiting? # 승인됨·발송 대기
+
+    reply.mark_posted!(instagram_reply_id: reply.id, posted_at: Time.current)
+    refute reply.send_waiting? # 발송 완료
+  end
+
+  test "send_waiting?은 posting에서 false (9.3)" do
+    reply = create_reply
+    reply.approve!
+
+    reply.update!(status: "posting")
+
+    refute reply.send_waiting? # 발송 진행 중은 대기가 아니다
+  end
+
   test "revise_text!은 직전 문구를 text_history에 push하고 text를 갱신한다 (RPL-011)" do
     reply = create_reply(text: "첫 문구")
     at = Time.zone.local(2026, 12, 12, 12, 0, 0)
