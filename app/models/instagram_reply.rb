@@ -63,6 +63,8 @@ class InstagramReply < ApplicationRecord
     status == "pending" && approved_at.present?
   end
 
+  scope :send_waiting, -> { where(status: "pending").where.not(approved_at: nil) }
+
   # 문구 수정 — 직전 문구를 text_history에 push한 뒤 갱신한다(RPL-011).
   def revise_text!(text, at: Time.current)
     history = Array(text_history) + [ { "text" => self.text, "at" => at } ]

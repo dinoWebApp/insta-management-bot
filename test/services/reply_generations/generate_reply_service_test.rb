@@ -952,6 +952,43 @@ module ReplyGenerations
       assert_equal "맛있니다 파스타🍝", reply.text
     end
 
+    # --- ㅎ 축소 규칙(PRD 10.2 ⑤ 4차 — 결정적 후처리, 2026-12-16 운영 실측) ---
+
+    test "문구의 ㅎ 3개 이상 연속을 ㅎㅎ(2개)로 축소해 저장한다(10.2 ⑤ 4차)" do
+      # 운영 실측 — AI가 "ㅎㅎㅎ"·"ㅎㅎㅎㅎㅎ"처럼 늘여 쓰는 것을 후처리로 축소한다
+      comment = fresh_comment
+      client.enqueue_content(reply_json("맛있겠ㅎㅎㅎ 다음에 또 갈게요ㅎㅎㅎㅎㅎ"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "맛있겠ㅎㅎ 다음에 또 갈게요ㅎㅎ", reply.text
+    end
+
+    test "이미 ㅎㅎ(2개)인 문구는 무변경으로 저장한다 — 규칙은 멱등이다(10.2 ⑤ 4차)" do
+      # 멱등 — 축소 뒤 문구에 규칙을 다시 적용해도 동일 결과(2회 적용 검증)
+      comment = fresh_comment
+      client.enqueue_content(reply_json("좋아요ㅎㅎ 감사합니다"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "좋아요ㅎㅎ 감사합니다", reply.text
+      # 2회 적용 멱등 — 축소된 결과에 규칙을 한 번 더 돌려도 같다
+      assert_equal reply.text, reply.text.gsub(/ㅎ{3,}/, "ㅎㅎ")
+    end
+
+    test "ㅎ 축소는 오타 교정 뒤 체인 순서로 적용된다 — 교정된 문구에 축소된다(10.2 ⑤ 4차·3차)" do
+      # 체인: 오타 교정 → ㅎ 축소 → 멘션 복원 → 음식 이모지 — 최종 문구가 가드·저장 대상
+      comment = fresh_comment
+      client.enqueue_content(reply_json("맛있니더ㅎㅎㅎ"))
+
+      service.call
+
+      reply = InstagramReply.find_by(instagram_comment: comment)
+      assert_equal "맛있니다ㅎㅎ", reply.text
+    end
+
     # --- 음식 이모지 규칙(PRD 10.2 ⑤ 2차 — 결정적 후처리) ---
 
     test "음식 단어가 있고 이모지가 없으면 끝에 음식 이모지를 추가한다(10.2 ⑤ 2차)" do

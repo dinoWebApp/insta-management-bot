@@ -25,6 +25,7 @@ class CommentInboxesController < ApplicationController
     @filter_params = filter_params
     @posts = InstagramPost.order(posted_at: :desc).limit(100)
     @result = CommentInboxes::InboxQuery.new(filters: filter_params, now: Time.current).call
+    @send_waiting_count = InstagramReply.send_waiting.count # 발송 대기(9.3) — 시간당 상한 대기 안내용
   end
 
   # 승인하고 발송(RPL-001) — pending + approval 행만 승인되고 발송 잡이 이어받는다.
@@ -32,6 +33,19 @@ class CommentInboxesController < ApplicationController
     with_pending_reply do |reply|
       result = ReplyDeliveries::ApproveReplyService.new(reply: reply).call
       flash_after(result, success_message: "승인했습니다 — 발송이 곧 진행됩니다")
+    end
+  end
+
+  # 일괄 승인 발송(RPL-001) — 현재 필터 조건의 승인 대기 목록만 승인하고 발송 잡을 한 번 부른다.
+  # 상태는 서비스가 pending_approval로 강제한다(이중 검증). 대시보드 전체 승인은 dashboards#approve_all.
+  def approve_all
+    result = CommentInboxes::ApproveAllService.new(filters: filter_params).call
+    SendRepliesJob.perform_later if result.approved_count.positive?
+
+    if result.approved_count.positive?
+      redirect_with_notice("승인 대기 #{result.approved_count}건을 승인했습니다 — 발송이 곧 진행됩니다")
+    else
+      redirect_with_alert("승인할 답글이 없습니다")
     end
   end
 

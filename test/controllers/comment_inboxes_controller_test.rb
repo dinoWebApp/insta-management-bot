@@ -157,6 +157,56 @@ class CommentInboxesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "승인 대기 답글이 없습니다", flash[:alert]
   end
 
+  # --- 일괄 승인 발송(RPL-001 — 현재 필터 조건 목록만, 2026-12-16 운영 실측) ---
+
+  test "일괄 승인은 현재 필터의 승인 대기 답글을 승인하고 발송 잡을 큐잉한다(RPL-001)" do
+    log_in_as
+    c1 = make_comment
+    c2 = make_comment
+    r1 = make_reply(c1, status: "pending", mode: "approval")
+    r2 = make_reply(c2, status: "pending", mode: "approval")
+
+    assert_enqueued_jobs 3, only: SendRepliesJob do # 승인 서비스 건당 1회 + 컨트롤러 마감 1회(dashboards#approve_all과 동일 패턴)
+      post approve_all_comment_inbox_path
+    end
+    assert_response :see_other
+    assert_equal "승인 대기 2건을 승인했습니다 — 발송이 곧 진행됩니다", flash[:notice]
+    assert_not_nil r1.reload.approved_at
+    assert_not_nil r2.reload.approved_at
+  end
+
+  test "일괄 승인은 요청 필터(게시글)를 적용해 해당 목록만 승인한다(RPL-001·9.3)" do
+    # button_to가 현재 필터를 query params로 전달 — 컨트롤러가 filter_params로 받아 서비스에 넘긴다
+    log_in_as
+    post_a = CollectionTestData.create_post!
+    post_b = CollectionTestData.create_post!
+    reply_a = make_reply(make_comment(post: post_a), status: "pending", mode: "approval")
+    reply_b = make_reply(make_comment(post: post_b), status: "pending", mode: "approval")
+
+    post approve_all_comment_inbox_path, params: { instagram_post_id: post_a.id }
+
+    assert_equal "승인 대기 1건을 승인했습니다 — 발송이 곧 진행됩니다", flash[:notice]
+    assert_not_nil reply_a.reload.approved_at
+    assert_nil reply_b.reload.approved_at # 필터 밖 게시글의 답글은 그대로
+  end
+
+  test "승인 대상이 없으면 alert로 돌려오고 발송 잡을 큐잉하지 않는다(RPL-001)" do
+    log_in_as
+    assert_no_enqueued_jobs do
+      post approve_all_comment_inbox_path
+    end
+    assert_equal "승인할 답글이 없습니다", flash[:alert]
+  end
+
+  test "일괄 승인 뒤에는 저장된 필터로 목록으로 돌려보낸다(세션 필터 유지)" do
+    log_in_as
+    make_reply(make_comment, status: "pending", mode: "approval")
+    get comment_inbox_path(status: "pending_approval", q: "문의") # 필터 저장
+
+    post approve_all_comment_inbox_path
+    assert_redirected_to comment_inbox_path(status: "pending_approval", q: "문의")
+  end
+
   # --- 문구 수정·거절(RPL-011) ---
 
   test "수정은 새 문구를 저장하고 직전 문구를 이력으로 남긴다(RPL-011)" do

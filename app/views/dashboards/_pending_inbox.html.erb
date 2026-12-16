@@ -12,6 +12,13 @@
     <% end %>
   </div>
 
+  <%# 발송 대기 안내(9.2·2026-12-13 운영 실측) — 시간당 상한(RPL-006) 대기 중임을 표시해 씹힘과 구분 %>
+  <% if @pending_replies.any?(&:send_waiting?) %>
+    <p class="mt-3 rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-700">
+      승인된 답글 중 시간당 발송 상한(20건/시간) 대기가 있습니다 — 15분마다 자동으로 이어서 발송됩니다.
+    </p>
+  <% end %>
+
   <% if @pending_replies.empty? %>
     <p class="mt-4 text-sm text-gray-400">승인 대기 중인 답글이 없습니다.</p>
   <% else %>

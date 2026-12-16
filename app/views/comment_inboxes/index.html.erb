@@ -1,10 +1,27 @@
 <% page_title("댓글함") %>
 
 <div class="space-y-4">
-  <p class="text-sm text-gray-500">총 <%= number_with_delimiter(@result.total_count) %>건 · <%= @result.rows.size %>건씩 표시</p>
+  <p class="text-sm text-gray-500">
+    총 <%= number_with_delimiter(@result.total_count) %>건 · <%= @result.rows.size %>건씩 표시
+    <% if @send_waiting_count.to_i.positive? %>
+      <%# 발송 대기(9.3·2026-12-13 운영 실측) — 시간당 상한(RPL-006) 대기 중임을 표시해 씹힘과 구분 %>
+      · <span class="font-medium text-indigo-600">발송 대기 <%= number_with_delimiter(@send_waiting_count) %>건</span>
+      <span class="text-gray-400">(15분마다 자동 발송)</span>
+    <% end %>
+  </p>
 
   <%= render "comment_inboxes/tabs" %>
   <%= render "comment_inboxes/filters" %>
+
+  <%# 일괄 승인 발송(RPL-001) — 승인 대기 탭에서만 노출한다(다른 탭에서의 의도치 않은 일괄 발송 방지) %>
+  <% if @filter_params[:status] == "pending_approval" && @result.total_count.positive? %>
+    <div class="flex justify-end">
+      <%# 현재 필터를 query params로 전달 — button_to는 현재 페이지 query를 상속하지 않는다 %>
+      <%= button_to "승인하고 발송(#{@result.total_count}건)", approve_all_comment_inbox_path(@filter_params.to_unsafe_h.except("page")), method: :post,
+            data: { turbo_confirm: "현재 필터 조건의 승인 대기 답글 #{@result.total_count}건을 모두 승인해 발송하시겠습니까?", turbo_frame: "_top" },
+            class: "whitespace-nowrap rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
+    </div>
+  <% end %>
 
   <% if @result.rows.empty? %>
     <div class="rounded-xl border border-gray-200 bg-white p-12 text-center">

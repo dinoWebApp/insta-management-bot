@@ -33,6 +33,12 @@ module CommentInboxes
       )
     end
 
+    # 필터가 적용된 상태 범위의 공개 진입점 — 일괄 승인(ApproveAllService)이 댓글 id 범위를 얻을 때 쓴다.
+    # 필터 로직의 단일 정의 유지 — 서비스에서 조건을 재구현하지 않는다.
+    def comments_for_status(status)
+      filtered_scope(status: status)
+    end
+
     private
 
     attr_reader :filters, :now

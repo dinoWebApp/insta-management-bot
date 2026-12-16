@@ -23,6 +23,8 @@ Rails.application.routes.draw do
   # 댓글함(F8) — 목록 + 행 작업(상태 전이 POST, RPL-001~003·011~013).
   # 단수 resource에는 index가 없어 목록만 get으로 두고, 행 작업은 댓글 id(:id)를 받는 POST로 둔다.
   get "comment_inbox", to: "comment_inboxes#index", as: :comment_inbox
+  # 일괄 승인 발송(RPL-001) — 현재 필터 조건의 승인 대기 목록만 대상(대시보드 전체 승인과 별개)
+  post "comment_inbox/approve_all", to: "comment_inboxes#approve_all", as: :approve_all_comment_inbox
   %w[approve revise reject manual regenerate delete_posted retry_send].each do |action|
     post "comment_inbox/:id/#{action}", to: "comment_inboxes##{action}", as: "#{action}_comment_inbox"
   end
