@@ -35,7 +35,7 @@ gem "bootsnap", require: false
 
 # Deploy this application anywhere as a Docker container [https://kamal-deploy.org]
 # 공용 kamal-proxy는 v0.9.2 — Kamal 버전을 고정해 프록시 버전 요구 상승을 막는다(운영 서버 배포 규약 §2·§9)
-gem "kamal", "~> 2.12.0", require: false
+gem "kamal", "~> 2.13.0", require: false
 
 # Add HTTP asset caching/compression and X-Sendfile acceleration to Puma [https://github.com/basecamp/thruster/]
 gem "thruster", require: false
