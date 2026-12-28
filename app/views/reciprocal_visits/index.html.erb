@@ -1,0 +1,88 @@
+<%# 답방 도우미(9.6) — 목록만(자동 답방은 공식 API상 불가). 외부 API 호출 없음 %>
+<% page_title("답방") %>
+<% content_for :container_width, "max-w-3xl" %>
+
+<div class="space-y-6">
+  <p class="text-sm text-gray-500">
+    최근 30일에 댓글을 단 계정을 모아 보여줍니다. 계정을 방문해 최근 게시물에 댓글을 달아 주고 나서 완료로 표시하세요.
+    완료 표시 후 그 계정이 새 댓글을 달면 다시 대기 목록으로 돌아옵니다.
+  </p>
+
+  <% if @result.pending_count.zero? && @result.rows.none? { |row| row.status == :done } %>
+    <%# 빈 화면 — 문구로 전달(12.5 색만 금지) %>
+    <%= render "shared/card" do %>
+      <p class="py-8 text-center text-sm text-gray-500">최근 30일에 댓글을 단 계정이 없습니다.</p>
+    <% end %>
+  <% else %>
+    <%# 대기 목록 %>
+    <%= render "shared/card", title: "답방 대기 #{@result.pending_count}명" do %>
+      <% if @result.pending_count.zero? %>
+        <p class="py-4 text-center text-sm text-gray-500">모두 답방 완료 상태입니다.</p>
+      <% else %>
+        <ul class="divide-y divide-gray-100">
+          <% @result.rows.select { |row| row.status == :pending }.each do |row| %>
+            <li class="flex items-start justify-between gap-3 py-4">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-baseline gap-x-2">
+                  <%= link_to "https://www.instagram.com/#{u(row.username)}/", target: "_blank", rel: "noopener",
+                        class: "break-all text-sm font-semibold text-gray-900 underline-offset-2 hover:underline" do %>
+                    <%= "@#{row.username}" %>
+                  <% end %>
+                  <% if row.comments_count >= 2 %>
+                    <span class="text-xs text-gray-500">총 <%= row.comments_count %>회</span>
+                  <% end %>
+                </div>
+                <% if row.last_comment_text.present? %>
+                  <p class="mt-1 break-words text-sm text-gray-700"><%= truncate(row.last_comment_text, length: 60) %></p>
+                <% end %>
+                <% if row.post_caption.present? %>
+                  <p class="mt-0.5 truncate text-xs text-gray-400">게시글: <%= row.post_caption %></p>
+                <% end %>
+                <p class="mt-1 text-xs text-gray-500">
+                  마지막 댓글 <%= distance_of_time_in_words(row.last_commented_at, Time.current) %> 전
+                  <% if row.post_permalink.present? %>
+                    · <%= link_to "게시글 보기", row.post_permalink, target: "_blank", rel: "noopener",
+                          class: "text-indigo-600 hover:underline" %>
+                  <% end %>
+                </p>
+              </div>
+              <%= button_to "답방 완료", reciprocal_visits_path,
+                    params: { username: row.username },
+                    data: { turbo_frame: "_top" },
+                    class: "shrink-0 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500" %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    <% end %>
+
+    <%# 완료 섹션 — 접힘 기본(9.6) %>
+    <% done_rows = @result.rows.reject { |row| row.status == :pending } %>
+    <% if done_rows.any? %>
+      <details class="rounded-xl border border-gray-200 bg-white shadow-sm">
+        <summary class="cursor-pointer px-5 py-3.5 text-sm font-semibold text-gray-900">
+          답방 완료 <%= done_rows.size %>명
+        </summary>
+        <ul class="divide-y divide-gray-100 border-t border-gray-100 px-5">
+          <% done_rows.each do |row| %>
+            <li class="flex items-center justify-between gap-3 py-3">
+              <div class="min-w-0">
+                <%= link_to "https://www.instagram.com/#{u(row.username)}/", target: "_blank", rel: "noopener",
+                      class: "break-all text-sm font-medium text-gray-700 underline-offset-2 hover:underline" do %>
+                  <%= "@#{row.username}" %>
+                <% end %>
+                <p class="text-xs text-gray-400">
+                  완료 <%= distance_of_time_in_words(row.reciprocated_at, Time.current) %> 전
+                </p>
+              </div>
+              <%= button_to "완료 해제", undo_reciprocal_visits_path,
+                    params: { username: row.username },
+                    data: { turbo_frame: "_top" },
+                    class: "shrink-0 rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50" %>
+            </li>
+          <% end %>
+        </ul>
+      </details>
+    <% end %>
+  <% end %>
+</div>

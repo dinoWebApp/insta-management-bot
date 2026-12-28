@@ -85,6 +85,7 @@
           <%# 내비 4항목(PRD 9.0 IA) — 현재 컨트롤러와 일치하면 주색 배경 %>
           <%= nav_item "대시보드", root_path, active: controller_name == "dashboards" %>
           <%= nav_item "댓글함", comment_inbox_path, active: controller_name == "comment_inboxes" %>
+          <%= nav_item "답방", reciprocal_visits_path, active: controller_name == "reciprocal_visits" %>
           <%= nav_item "봇 설정", bot_settings_path, active: controller_name == "bot_settings" %>
           <%= nav_item "인스타그램 연결", instagram_connection_path, active: controller_name == "instagram_connections" %>
         </nav>
@@ -104,6 +105,7 @@
         <nav class="flex gap-1 overflow-x-auto px-2 pb-2" aria-label="주 메뉴">
           <%= nav_item "대시보드", root_path, active: controller_name == "dashboards" %>
           <%= nav_item "댓글함", comment_inbox_path, active: controller_name == "comment_inboxes" %>
+          <%= nav_item "답방", reciprocal_visits_path, active: controller_name == "reciprocal_visits" %>
           <%= nav_item "봇 설정", bot_settings_path, active: controller_name == "bot_settings" %>
           <%= nav_item "인스타그램 연결", instagram_connection_path, active: controller_name == "instagram_connections" %>
         </nav>

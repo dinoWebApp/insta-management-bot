@@ -29,6 +29,11 @@ Rails.application.routes.draw do
     post "comment_inbox/:id/#{action}", to: "comment_inboxes##{action}", as: "#{action}_comment_inbox"
   end
 
+  # 답방 도우미(9.6) — 목록 + 완료 표시·해제(POST 본문으로 username — 아이디 닷(.) 세그먼트 문제 회피)
+  get "reciprocal_visits", to: "reciprocal_visits#index", as: :reciprocal_visits
+  post "reciprocal_visits", to: "reciprocal_visits#create"
+  post "reciprocal_visits/undo", to: "reciprocal_visits#undo", as: :undo_reciprocal_visits
+
   # 봇 설정(F9) — 표시·수정 + 봇 켜기·끄기(RPL-014·LRN-005)
   resource :bot_settings, only: %i[show update] do
     member do

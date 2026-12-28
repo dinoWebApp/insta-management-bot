@@ -18,6 +18,9 @@ class DashboardsController < ApplicationController
     @pending_replies = bot_pending_replies
                        .includes(instagram_comment: :instagram_post)
                        .order(created_at: :desc, id: :desc).limit(5).to_a
+
+    # 답방 대기 수(9.6) — 0명이면 카드를 표시하지 않는다(DSH-003 조치 필요 항목만).
+    @reciprocal_pending_count = ReciprocalVisits::AccountsQuery.new.call.pending_count
   end
 
   # 승인하고 발송(9.2 승인 대기 함) — pending 답글 전부를 승인하고 발송 잡을 한 번만 부른다(RPL-001).

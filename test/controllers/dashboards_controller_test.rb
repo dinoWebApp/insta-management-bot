@@ -213,6 +213,26 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "오늘 달린 댓글이 아직 없습니다"
   end
 
+  # --- 답방 대기 카드(9.6 — DSH-002·003) ---
+
+  test "답방 대기가 있으면 카드를 보여주고 클릭 시 답방 화면 경로다(DSH-002)" do
+    log_in_as
+    create_comment!(post: create_post!, username: "foodie1", created_at: NOW - 1.hour)
+
+    get root_path
+
+    assert_includes response.body, "답방 대기"
+    assert_includes response.body, reciprocal_visits_path
+  end
+
+  test "답방 대기가 0명이면 카드를 표시하지 않는다(DSH-003 조치 필요 항목만)" do
+    log_in_as
+
+    get root_path
+
+    assert_not_includes response.body, "답방 대기"
+  end
+
   # --- 승인 대기 함(N1·9.2·RPL-001 — Phase 6-4) ---
 
   test "approve_all은 pending 답글을 모두 승인해 posted로 만들고 SendRepliesJob을 큐에 넣는다(9.2·RPL-001)" do

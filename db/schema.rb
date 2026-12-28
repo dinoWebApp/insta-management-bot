@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_141517) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_043432) do
   create_table "bot_settings", force: :cascade do |t|
     t.integer "singleton_key", default: 0, null: false
     t.boolean "enabled", default: false, null: false
@@ -172,6 +172,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_141517) do
     t.datetime "updated_at", null: false
     t.index ["login_id"], name: "index_operators_on_login_id", unique: true
     t.index ["singleton_key"], name: "index_operators_on_singleton_key", unique: true
+  end
+
+  create_table "reciprocal_visits", force: :cascade do |t|
+    t.string "username", null: false
+    t.datetime "reciprocated_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["username"], name: "index_reciprocal_visits_on_username", unique: true
   end
 
   create_table "tone_examples", force: :cascade do |t|
