@@ -1,5 +1,10 @@
 # Audit all gems listed in the Gemfile for known security problems by running bin/bundler-audit.
-# CVEs that are not relevant to the application can be enumerated on the ignore list below.
+# CVEs/GHSAs that are not relevant to the application can be enumerated on the ignore list below —
+# 사유를 반드시 남긴다(SEC-004·CI 녹색 유지).
 
 ignore:
-  - CVE-THAT-DOES-NOT-APPLY
+  # GHSA-4php-9m4f-pxp7: kamal 2.12가 "기본값"으로 부트하는 kamal-proxy의 취약점 경고.
+  # 이 서버의 공용 kamal-proxy는 이미 v0.10.5(수정 버전)로 운영 중(2026-12-28 docker ps 확인)이라 실위험 없음.
+  # kamal 젬은 Gemfile에서 "~> 2.12.0" 고정 유지 — 프록시 버전 요구 상승을 막아 서버의 다른 솔루션을 보호한다(운영 서버 배포 규약 §2·§9).
+  # 프록시가 다시 구버전으로 내려가거나 kamal 고정을 풀 때 이 예외를 재평가한다.
+  - GHSA-4php-9m4f-pxp7
