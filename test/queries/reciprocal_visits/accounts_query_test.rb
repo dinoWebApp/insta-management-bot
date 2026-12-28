@@ -142,5 +142,27 @@ module ReciprocalVisits
       assert_equal "https://www.instagram.com/p/xyz/", row.post_permalink
       assert_equal NOW - 1.hour, row.last_commented_at
     end
+
+    test "recent_comments는 최신순이고 게시글 캡션을 함께 담는다" do
+      post = create_post!(caption: "파스타 🍝")
+      comment(username: "foodie1", at: NOW - 3.hours)
+      comment(username: "foodie1", at: NOW - 2.hours, post: post)
+      create_comment!(post: @post, username: "foodie1", text: "맛있어요!", created_at: NOW - 1.hour)
+
+      row = query.rows.sole
+      assert_equal 3, row.recent_comments.size
+      assert_equal NOW - 1.hour, row.recent_comments.first.at
+      assert_equal "맛있어요!", row.recent_comments.first.text
+      assert_equal "파스타 🍝", row.recent_comments.second.post_caption
+      assert_nil row.recent_comments.third.post_caption
+    end
+
+    test "댓글 1건 계정도 recent_comments Struct를 정상 채운다" do
+      comment(username: "foodie1", at: NOW - 1.hour)
+
+      recent = query.rows.sole.recent_comments
+      assert_equal 1, recent.size
+      assert_equal NOW - 1.hour, recent.first.at
+    end
   end
 end

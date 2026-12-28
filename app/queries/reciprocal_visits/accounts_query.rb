@@ -6,8 +6,10 @@ module ReciprocalVisits
   # 대기 = 기록 없음 또는 완료 시각 < 마지막 댓글 시각(완료 후 새 댓글이면 자동 재대기).
   # 외부 API 호출이 전혀 없다(PRD 12.6).
   class AccountsQuery
+    RecentComment = Struct.new(:at, :text, :post_caption, keyword_init: true)
     Row = Struct.new(:username, :last_commented_at, :comments_count, :last_comment_text,
-                     :post_caption, :post_permalink, :status, :reciprocated_at, keyword_init: true)
+                     :post_caption, :post_permalink, :status, :reciprocated_at, :recent_comments,
+                     keyword_init: true)
     Result = Struct.new(:rows, :pending_count, keyword_init: true)
 
     WINDOW = 30.days
@@ -51,7 +53,11 @@ module ReciprocalVisits
         post_caption: post&.caption,
         post_permalink: post&.permalink,
         status: done ? :done : :pending,
-        reciprocated_at: visit&.reciprocated_at
+        reciprocated_at: visit&.reciprocated_at,
+        recent_comments: comments.reverse.map { |comment|
+          RecentComment.new(at: comment.created_at, text: comment.text,
+                            post_caption: comment.instagram_post&.caption)
+        }
       )
     end
   end

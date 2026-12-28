@@ -45,6 +45,26 @@
                           class: "text-indigo-600 hover:underline" %>
                   <% end %>
                 </p>
+                <% if row.recent_comments.size >= 2 %>
+                  <details class="mt-2">
+                    <summary class="cursor-pointer select-none text-xs text-gray-500 hover:text-gray-700">
+                      이전 댓글들 보기(총 <%= row.recent_comments.size %>건)
+                    </summary>
+                    <ul class="divide-y divide-gray-100">
+                      <% row.recent_comments.each do |comment| %>
+                        <li class="py-2">
+                          <div class="flex items-center gap-2">
+                            <span class="text-xs text-gray-400"><%= comment.at.strftime("%m-%d %H:%M") %></span>
+                            <% if comment.post_caption.present? %>
+                              <span class="truncate text-xs text-gray-400">게시글: <%= comment.post_caption %></span>
+                            <% end %>
+                          </div>
+                          <p class="mt-0.5 break-words whitespace-pre-line text-sm text-gray-700"><%= comment.text %></p>
+                        </li>
+                      <% end %>
+                    </ul>
+                  </details>
+                <% end %>
               </div>
               <%= button_to "답방 완료", reciprocal_visits_path,
                     form_class: "shrink-0",

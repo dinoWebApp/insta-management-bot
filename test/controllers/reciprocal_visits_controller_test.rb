@@ -45,6 +45,25 @@ class ReciprocalVisitsControllerTest < ActionDispatch::IntegrationTest
     assert_match "whitespace-nowrap", response.body
   end
 
+  test "댓글 2건 이상 계정은 이전 댓글들 보기 드롭다운을 렌더링한다" do
+    log_in_as
+    create_comment!(post: @post, username: "foodie1", created_at: 2.hours.ago)
+    create_comment!(post: @post, username: "foodie1", created_at: 1.hour.ago)
+
+    get reciprocal_visits_path
+    assert_response :success
+    assert_match "이전 댓글들 보기(총 2건)", response.body
+  end
+
+  test "댓글 1건 계정만 있으면 이전 댓글들 보기는 렌더링하지 않는다" do
+    log_in_as
+    create_comment!(post: @post, username: "foodie1", created_at: 1.hour.ago)
+
+    get reciprocal_visits_path
+    assert_response :success
+    assert_no_match "이전 댓글들 보기", response.body
+  end
+
   test "30일 내 댓글이 없으면 빈 화면 문구를 보여준다" do
     log_in_as
     get reciprocal_visits_path

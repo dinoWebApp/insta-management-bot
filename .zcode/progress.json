@@ -1,15 +1,14 @@
 {
-  "request": "답방 도우미(목록만) — 수동 답방 지원 목록(공식 API 제약으로 자동 답방 불가 확인)",
+  "request": "답방 대기 행 \"이전 댓글들 보기\" 드롭다운 — Fast",
   "mode": "lite",
-  "scale": "Standard",
+  "scale": "Fast",
   "currentPhase": "awaiting_deploy",
   "awaitingApproval": false,
   "plan": "_workspace/01_plan.md",
   "updatedAt": "2026-12-28",
   "result": {
-    "gate": "741 runs 3178 assertions 0 failures · RuboCop 0 · Brakeman 0",
-    "review": "APPROVED — WARNING 1·2 즉시 반영(빈 username 유령 행·삭제분 마지막 댓글), WARNING 3 이관",
-    "files": ["db/migrate/..._create_reciprocal_visits.rb(신규)", "reciprocal_visit.rb(신규)", "reciprocal_visits/accounts_query.rb(신규)", "reciprocal_visits_controller.rb(신규)", "reciprocal_visits/index.html.erb(신규)", "routes.rb 3줄", "레이아웃 내비", "dashboards 카드", "테스트 4파일", "PRD.md", "AGENTS.md"]
+    "gate": "745 runs 3195 assertions 0 failures · RuboCop 0 · Brakeman 0",
+    "files": ["accounts_query.rb(Row+RecentComment)", "index.html.erb(details 드롭다운)", "테스트 2파일", "PRD.md 9.6"]
   },
-  "notes": ["배포는 사용자 요청 시(git-deploy 스킬·main 직접 커밋)·배포 시 새 표 자동 생성(db:prepare)", "개발 DB는 미마이그레이션 — 운영자가 bin/rails db:migrate(추가 전용, 안전)"]
+  "notes": ["배포는 사용자 요청 시"]
 }
