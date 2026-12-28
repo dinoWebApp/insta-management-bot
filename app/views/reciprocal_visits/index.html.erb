@@ -54,9 +54,9 @@
                       <% row.recent_comments.each do |comment| %>
                         <li class="py-2">
                           <div class="flex items-center gap-2">
-                            <span class="text-xs text-gray-400"><%= comment.at.strftime("%m-%d %H:%M") %></span>
+                            <span class="shrink-0 whitespace-nowrap text-xs text-gray-400"><%= comment.at.strftime("%m-%d %H:%M") %></span>
                             <% if comment.post_caption.present? %>
-                              <span class="truncate text-xs text-gray-400">게시글: <%= comment.post_caption %></span>
+                              <span class="min-w-0 truncate text-xs text-gray-400">게시글: <%= comment.post_caption %></span>
                             <% end %>
                           </div>
                           <p class="mt-0.5 break-words whitespace-pre-line text-sm text-gray-700"><%= comment.text %></p>

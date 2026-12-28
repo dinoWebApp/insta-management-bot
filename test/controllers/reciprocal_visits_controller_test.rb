@@ -47,12 +47,17 @@ class ReciprocalVisitsControllerTest < ActionDispatch::IntegrationTest
 
   test "댓글 2건 이상 계정은 이전 댓글들 보기 드롭다운을 렌더링한다" do
     log_in_as
-    create_comment!(post: @post, username: "foodie1", created_at: 2.hours.ago)
-    create_comment!(post: @post, username: "foodie1", created_at: 1.hour.ago)
+    post = create_post!(caption: "고기파티 🥩")
+    create_comment!(post: post, username: "foodie1", created_at: 2.hours.ago)
+    create_comment!(post: post, username: "foodie1", created_at: 1.hour.ago)
 
     get reciprocal_visits_path
     assert_response :success
     assert_match "이전 댓글들 보기(총 2건)", response.body
+    # 날짜 span 수축 방어(whitespace-nowrap shrink-0)와 캡션 truncate 활성(min-w-0) —
+    # 미적용 시 수축분이 날짜에 몰려 세로 줄바꿈(운영 스크린샷 실측 결함)
+    assert_match "shrink-0 whitespace-nowrap", response.body
+    assert_match "min-w-0 truncate", response.body
   end
 
   test "댓글 1건 계정만 있으면 이전 댓글들 보기는 렌더링하지 않는다" do
