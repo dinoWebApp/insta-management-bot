@@ -47,9 +47,10 @@
                 </p>
               </div>
               <%= button_to "답방 완료", reciprocal_visits_path,
+                    form_class: "shrink-0",
                     params: { username: row.username },
                     data: { turbo_frame: "_top" },
-                    class: "shrink-0 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500" %>
+                    class: "whitespace-nowrap rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500" %>
             </li>
           <% end %>
         </ul>
@@ -76,9 +77,10 @@
                 </p>
               </div>
               <%= button_to "완료 해제", undo_reciprocal_visits_path,
+                    form_class: "shrink-0",
                     params: { username: row.username },
                     data: { turbo_frame: "_top" },
-                    class: "shrink-0 rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50" %>
+                    class: "whitespace-nowrap rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50" %>
             </li>
           <% end %>
         </ul>

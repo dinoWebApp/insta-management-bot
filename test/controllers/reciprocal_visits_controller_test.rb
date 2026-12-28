@@ -39,6 +39,10 @@ class ReciprocalVisitsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "foodie1", response.body
     assert_match "답방", response.body
+    # flex 항목인 button_to form의 수축 금지(form_class shrink-0)와 버튼 한 줄 유지(whitespace-nowrap) —
+    # 미적용 시 버튼이 글자 폭까지 수축해 세로 줄바꿈(운영 실측 결함)
+    assert_match "shrink-0", response.body
+    assert_match "whitespace-nowrap", response.body
   end
 
   test "30일 내 댓글이 없으면 빈 화면 문구를 보여준다" do
