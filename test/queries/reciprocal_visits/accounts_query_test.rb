@@ -123,13 +123,13 @@ module ReciprocalVisits
       assert_equal 0, query.pending_count
     end
 
-    test "정렬은 대기 먼저, 그 안에서 마지막 댓글 최신순이다" do
+    test "정렬은 대기 먼저, 대기 안에서는 마지막 댓글 오름차순(오래된 댓글부터 — 가장 밀린 계정부터)이다" do
       comment(username: "old_pending", at: NOW - 3.hours)
       comment(username: "new_pending", at: NOW - 1.hour)
       comment(username: "done_one", at: NOW - 2.hours)
       ReciprocalVisit.mark_done!("done_one", at: NOW - 2.hours)
 
-      assert_equal %w[new_pending old_pending done_one], query.rows.map(&:username)
+      assert_equal %w[old_pending new_pending done_one], query.rows.map(&:username)
     end
 
     test "마지막 댓글의 게시글 캡션·permalink를 함께 담는다" do

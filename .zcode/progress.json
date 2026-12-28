@@ -1,14 +1,11 @@
 {
-  "request": "답방 대기 행 \"이전 댓글들 보기\" 드롭다운 — Fast",
+  "request": "답방 대기 목록 정렬 변경 — 오래된 댓글부터(Fast)",
   "mode": "lite",
   "scale": "Fast",
   "currentPhase": "awaiting_deploy",
   "awaitingApproval": false,
   "plan": "_workspace/01_plan.md",
   "updatedAt": "2026-12-28",
-  "result": {
-    "gate": "745 runs 3195 assertions 0 failures · RuboCop 0 · Brakeman 0",
-    "files": ["accounts_query.rb(Row+RecentComment)", "index.html.erb(details 드롭다운)", "테스트 2파일", "PRD.md 9.6"]
-  },
+  "result": { "gate": "745 runs 3199 assertions 0 failures · RuboCop 0 · Brakeman 0", "files": ["accounts_query.rb 정렬", "테스트 갱신", "PRD.md 9.6"] },
   "notes": ["배포는 사용자 요청 시"]
 }

@@ -21,7 +21,12 @@ module ReciprocalVisits
     def call
       visits = ReciprocalVisit.all.index_by(&:username)
       rows = grouped_comments.filter_map { |username, comments| build_row(username, comments, visits[username]) }
-      rows.sort_by! { |row| [ row.status == :pending ? 0 : 1, -row.last_commented_at.to_i ] }
+      # 9.6 + 사용자 요청: 대기 먼저, 대기 중은 마지막 댓글 오름차순(오래된 댓글부터 — 가장 밀린 계정부터 처리),
+      # 완료는 내림차순 유지.
+      pending, done = rows.partition { |row| row.status == :pending }
+      pending.sort_by! { |row| row.last_commented_at }
+      done.sort_by! { |row| -row.last_commented_at.to_i }
+      rows.replace(pending + done)
 
       Result.new(rows: rows, pending_count: rows.count { |row| row.status == :pending })
     end
