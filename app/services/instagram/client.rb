@@ -106,6 +106,40 @@ module Instagram
       delete(path: comment_id)
     end
 
+    # === 게시글 발행(F10) — 캐러셀 3단계: 자식 컨테이너 → 캐러셀 컨테이너 → media_publish ===
+    # 권한·한도 오류는 발행 전용 오류(PublishPermissionError·PublishRateLimitError)로 재분류해
+    # 호출자(PublishService)가 재시도 가능 여부(PUB-004)를 판정하게 한다.
+    # 일시 오류(타임아웃·5xx·JSON 깨짐)는 기존 TransientError 그대로 올라간다.
+
+    # POST /{버전}/{계정ID}/media — 사진 1장의 자식 컨테이너 생성 → 컨테이너 id.
+    # caption은 단일 사진 발행 때만 넣는다(캐러셀은 자식 컨테이너에 caption을 보내지 않는다 —
+    # Graph API 규약상 캡션은 캐러셀 컨테이너에 한 번 실린다).
+    def media_container(account_id:, image_url:, is_carousel_item: false, caption: nil)
+      params = { "image_url" => image_url, "is_carousel_item" => is_carousel_item }
+      params["caption"] = caption if caption.present?
+      publish_post(path: "#{account_id}/media", params: params)["id"].to_s
+    end
+
+    # POST /{버전}/{계정ID}/media — media_type=CAROUSEL 컨테이너 생성 → 컨테이너 id.
+    # children은 자식 컨테이너 id 목록(쉼표 결합은 여기서 한다). 캡션은 이 컨테이너에 실린다.
+    def carousel_container(account_id:, children:, caption: nil)
+      params = { "media_type" => "CAROUSEL", "children" => Array(children).join(",") }
+      params["caption"] = caption if caption.present?
+      publish_post(path: "#{account_id}/media", params: params)["id"].to_s
+    end
+
+    # GET /{버전}/{컨테이너ID}?fields=status_code → status_code 문자열
+    # (FINISHED가 되어야 media_publish 가능 — 플랜 10.1.1 발행 사양).
+    def media_status(creation_id:)
+      get(path: creation_id.to_s, params: { "fields" => "status_code" })["status_code"].to_s
+    end
+
+    # POST /{버전}/{계정ID}/media_publish — 컨테이너를 실제 게시물로 발행 → 게시된 미디어 id.
+    # 이 id가 반환된 직후에만 발행 완료로 표시한다(PUB-002 — RPL-007 준용).
+    def media_publish(account_id:, creation_id:)
+      publish_post(path: "#{account_id}/media_publish", params: { "creation_id" => creation_id })["id"].to_s
+    end
+
     private
 
     def get(path:, params: {})
@@ -118,6 +152,21 @@ module Instagram
 
     def delete(path:)
       request(method: :delete, path: path)
+    end
+
+    # 발행 메서드 공용 — 오류 중 권한(code 10 계열)·한도(code 4·32 계열)를 발행 전용
+    # 오류로 바꿔 올린다. 속성(code·subcode·http_status 등)을 그대로 옮긴다(PUB-004).
+    def publish_post(path:, params:)
+      request(method: :post, path: path, params: params)
+    rescue PermissionDeniedError => e
+      raise PublishPermissionError.new(e.message, code: e.code, subcode: e.subcode,
+                                       http_status: e.http_status, is_transient: e.is_transient,
+                                       user_msg: e.user_msg, fbtrace_id: e.fbtrace_id)
+    rescue RateLimitError => e
+      raise PublishRateLimitError.new(e.message, regain_access_in: e.regain_access_in,
+                                      code: e.code, subcode: e.subcode,
+                                      http_status: e.http_status, is_transient: e.is_transient,
+                                      user_msg: e.user_msg, fbtrace_id: e.fbtrace_id)
     end
 
     def request(method:, path:, params: {}, body: nil)

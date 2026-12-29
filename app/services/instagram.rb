@@ -113,6 +113,13 @@ module Instagram
   # 계정 제한·스팸 판정 (code 368) — 재시도 금지, 봇 자동 정지·경고 (RPL-010)
   class AccountRestrictedError < Error; end
 
+  # 게시글 발행 권한 부족 (code 10 계열 — content_publish 권한·계정 유형) —
+  # 재시도 불가. Meta 앱 권한 안내를 보여준다 (PUB-004)
+  class PublishPermissionError < PermissionDeniedError; end
+
+  # 게시글 발행 한도 초과 (50건/24h — code 4·32 계열) — 재시도 불가, 복구 시각 안내 (PUB-006)
+  class PublishRateLimitError < RateLimitError; end
+
   # 일시 오류 (code 1, 2, is_transient: true, 시간 초과·네트워크 오류, HTTP 5xx) — 상한 있는 재시도 대상
   class TransientError < Error; end
 

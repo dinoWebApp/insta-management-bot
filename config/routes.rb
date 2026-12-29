@@ -41,4 +41,18 @@ Rails.application.routes.draw do
       post :disable
     end
   end
+
+  # 게시글 생성(F10) — 초안 목록·작성·수정 + 행 작업(사진 추가·초안 생성·발행 — PUB-001)
+  # 컨트롤러는 병렬 웨이브 C가 구현한다(라우트만 등록된 상태).
+  resources :post_drafts, only: %i[index new create edit update destroy] do
+    member do
+      post :add_image
+      post :generate_caption
+      post :publish
+    end
+  end
+
+  # 초안 사진 공개 서빙(F10) — Instagram 컨테이너 생성이 이 URL을 직접 읽는다.
+  # SEC-001 유일 예외 경로(로그인 불필요) — 방어선은 image_token(32hex 비추측성).
+  get "uploads/:image_token/:n", to: "uploads#show", as: :draft_image
 end

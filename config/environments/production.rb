@@ -1,3 +1,4 @@
+
 require "active_support/core_ext/integer/time"
 
 Rails.application.configure do
@@ -88,4 +89,7 @@ Rails.application.configure do
   #
   # Skip DNS rebinding protection for the default health check endpoint.
   # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+
+  # 초안 사진의 공개 URL 기반(F10) — Instagram 컨테이너 생성이 이 URL로 사진을 직접 읽는다.
+  config.x.public_base_url = "https://insta-bot-poc.veloloop.kr"
 end

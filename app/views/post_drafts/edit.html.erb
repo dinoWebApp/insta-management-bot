@@ -1,0 +1,154 @@
+<% page_title("초안 편집") %>
+<% content_for :container_width, "max-w-3xl" %>
+
+<div class="space-y-4">
+  <div class="flex flex-wrap items-center gap-2">
+    <%= status_badge(post_draft_status_label(@post_draft.status), tone: post_draft_badge_tone(@post_draft.status), dot: true) %>
+    <%= link_to "목록으로", post_drafts_path, class: "text-sm text-gray-500 hover:text-gray-700" %>
+  </div>
+
+  <% if @post_draft.status == "generating" %>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-600">
+      초안 생성을 진행 중입니다. 1분 내외 걸리며, <strong class="font-medium text-gray-900">새로고침하면 결과가 표시됩니다.</strong>
+    </div>
+  <% end %>
+
+  <% if @post_draft.status == "publishing" %>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-600">
+      발행을 진행 중입니다 — 새로고침하면 결과가 표시됩니다.
+    </div>
+  <% end %>
+
+  <% if @post_draft.status == "failed" || @post_draft.failure_message.present? %>
+    <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <p class="font-medium">발행에 실패했습니다</p>
+      <p class="mt-1 break-words"><%= @post_draft.failure_message %></p>
+      <% if @post_draft.retryable_failure? %>
+        <%= button_to "다시 발행", publish_post_draft_path(@post_draft), method: :post,
+              data: { turbo_confirm: "발행을 다시 진행할까요?", turbo_frame: "_top" },
+              class: "mt-3 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
+      <% else %>
+        <p class="mt-1">일시 오류가 아니라 자동 재시도가 불가능합니다. 초안을 다시 만들어 주세요.</p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @post_draft.status == "published" %>
+    <div class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+      인스타그램에 캐러셀로 발행 완료했습니다.
+    </div>
+  <% end %>
+
+  <%# === 사진 업로드(9.7 — 선택 즉시 한 장씩 순차 업로드) === %>
+  <% if @post_draft.status == "draft" %>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm" data-controller="post-draft-upload"
+         data-post-draft-upload-add-url-value="<%= add_image_post_draft_path(@post_draft) %>"
+         data-post-draft-upload-max-value="<%= PostDraft::MAX_IMAGES %>">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-gray-900">사진 (JPEG 1~<%= PostDraft::MAX_IMAGES %>장)</h2>
+        <span class="text-xs text-gray-500"><%= @post_draft.images_count %>/<%= PostDraft::MAX_IMAGES %>장</span>
+      </div>
+      <p id="upload-note" data-post-draft-upload-target="note" class="mt-2 hidden text-sm text-amber-700"></p>
+      <% if @post_draft.images_count.zero? %>
+        <p class="mt-2 text-sm text-amber-700">사진을 업로드해 주세요 — 사진이 있어야 발행할 수 있습니다.</p>
+      <% end %>
+      <%# capture 미지정 — 앨범에서 여러 장 고르는 흐름(iOS 사진 업로드) %>
+      <%= file_field_tag :file,
+            multiple: true, accept: "image/jpeg",
+            data: { post_draft_upload_target: "input", action: "post-draft-upload#upload" },
+            class: "mt-2 block w-full text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-indigo-700" %>
+      <ul data-post-draft-upload-target="statusList" class="mt-3 space-y-1"></ul>
+      <div data-post-draft-upload-target="thumbnails" class="mt-3 flex flex-wrap gap-2">
+        <% (1..@post_draft.images_count).each do |n| %>
+          <%= image_tag draft_image_path(@post_draft.image_token, n), class: "size-20 rounded-lg border border-gray-200 object-cover", alt: "초안 사진 #{n}장" %>
+        <% end %>
+      </div>
+    </div>
+  <% elsif @post_draft.images_count.positive? %>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <h2 class="text-sm font-semibold text-gray-900">사진 <%= @post_draft.images_count %>장</h2>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <% (1..@post_draft.images_count).each do |n| %>
+          <%= image_tag draft_image_path(@post_draft.image_token, n), class: "size-20 rounded-lg border border-gray-200 object-cover", alt: "초안 사진 #{n}장" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <%# === 사진 설명·메모·캡션 편집 === %>
+  <%# 폼 중첩 금지(HTML 규격 — button_to가 form_with 안에 있으면 브라우저가 안쪽 form을 버려
+      [초안 생성]·[승인·업로드]가 수정 폼 제출로 빨려들어 동작하지 않는다 — 3100 실측).
+      button_to는 form 바깥(같은 카드 div 안)에 둔다. %>
+  <% if @post_draft.status == "draft" %>
+    <div class="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <%= form_with model: @post_draft, class: "space-y-4" do |form| %>
+        <div>
+          <%= form.label :description, "사진 설명", class: "block text-sm font-medium text-gray-700" %>
+          <%= form.text_area :description, rows: 3, required: true,
+                class: "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+          <% @post_draft.errors[:description].each do |message| %>
+            <p class="mt-1 text-sm text-red-600">설명 <%= message %></p>
+          <% end %>
+        </div>
+        <div>
+          <%= form.label :memo, "참고 메모 (선택)", class: "block text-sm font-medium text-gray-700" %>
+          <%= form.text_area :memo, rows: 2,
+                class: "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+        </div>
+        <div>
+          <%= form.label :caption, "캡션 초안", class: "block text-sm font-medium text-gray-700" %>
+          <%= form.text_area :caption, rows: 6,
+                placeholder: "[초안 생성]을 누르면 AI가 캡션 초안을 채워 줍니다. 직접 수정해도 됩니다.",
+                class: "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+        </div>
+        <% if @post_draft.caption_history.present? %>
+          <details class="rounded-lg border border-gray-200 bg-gray-50 p-3">
+            <summary class="cursor-pointer text-sm font-medium text-gray-600">이전에 만든 캡션 <%= @post_draft.caption_history.size %>건</summary>
+            <ul class="mt-2 space-y-2">
+              <% @post_draft.caption_history.each do |history| %>
+                <li class="break-words border-l-2 border-gray-300 pl-2 text-sm text-gray-600"><%= history["text"] %></li>
+              <% end %>
+            </ul>
+          </details>
+        <% end %>
+        <div class="flex flex-wrap items-center gap-2">
+          <%= form.submit "수정 저장", class: "rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
+        </div>
+      <% end %>
+      <%# 폼 밖 행 작업 — 초안 생성(백그라운드 잡)·승인·업로드(확인 단계 포함, PRD 9.7).
+          사진이 없으면 승인·업로드 대신 업로드 안내(0장이면 컨트롤러도 거절한다) %>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= button_to "초안 생성", generate_caption_post_draft_path(@post_draft), method: :post,
+              data: { turbo_frame: "_top" },
+              class: "rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100" %>
+        <% if @post_draft.images_count.positive? %>
+          <%= button_to "승인·업로드", publish_post_draft_path(@post_draft), method: :post,
+                data: { turbo_confirm: "이 초안을 인스타그램에 캐러셀로 발행할까요?", turbo_frame: "_top" },
+                class: "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
+        <% else %>
+          <span class="text-xs text-gray-500">사진을 업로드해 주세요 — 사진이 있어야 발행할 수 있습니다.</span>
+        <% end %>
+      </div>
+    </div>
+  <% elsif @post_draft.caption.present? %>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <h2 class="text-sm font-semibold text-gray-900">캡션</h2>
+      <p class="mt-2 whitespace-pre-line break-words text-sm text-gray-700"><%= @post_draft.caption %></p>
+    </div>
+    <% if @post_draft.description.present? || @post_draft.memo.present? %>
+      <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <h2 class="text-sm font-semibold text-gray-900">사진 설명</h2>
+        <p class="mt-1 whitespace-pre-line break-words text-sm text-gray-600"><%= @post_draft.description %></p>
+        <% if @post_draft.memo.present? %>
+          <h2 class="mt-3 text-sm font-semibold text-gray-900">참고 메모</h2>
+          <p class="mt-1 whitespace-pre-line break-words text-sm text-gray-600"><%= @post_draft.memo %></p>
+        <% end %>
+      </div>
+    <% end %>
+    <% if @post_draft.status == "approved" %>
+      <%= button_to "발행 진행", publish_post_draft_path(@post_draft), method: :post,
+            data: { turbo_confirm: "이 초안을 인스타그램에 캐러셀로 발행할까요?", turbo_frame: "_top" },
+            class: "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
+    <% end %>
+  <% end %>
+</div>

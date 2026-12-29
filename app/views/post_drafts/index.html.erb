@@ -1,0 +1,77 @@
+<% page_title("게시글 작성") %>
+<% content_for :container_width, "max-w-3xl" %>
+
+<div class="space-y-4">
+  <div class="flex items-center justify-between">
+    <p class="text-sm text-gray-500">사진과 설명으로 캡션 초안을 만들고, 승인하면 인스타그램에 캐러셀로 올라갑니다.</p>
+    <%= link_to "새 초안", new_post_draft_path, class: "shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
+  </div>
+
+  <% if @post_drafts.empty? %>
+    <div class="rounded-xl border border-gray-200 bg-white p-12 text-center">
+      <p class="text-sm text-gray-500">아직 만든 초안이 없습니다. [새 초안]을 눌러 첫 게시글을 준비해 보세요.</p>
+    </div>
+  <% else %>
+    <div class="space-y-3">
+      <% @post_drafts.each do |draft| %>
+        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-start">
+            <%# 썸네일 — 첫 장을 대표로 표시(캐러셀 순서는 편집 화면에서 확인) %>
+            <% if draft.images_count.positive? %>
+              <div class="relative shrink-0">
+                <%= image_tag draft_image_path(draft.image_token, 1), class: "size-20 rounded-lg border border-gray-200 object-cover", alt: "초안 사진 1장" %>
+                <% if draft.images_count > 1 %>
+                  <span class="absolute -right-1 -top-1 rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-semibold text-white"><%= draft.images_count %>장</span>
+                <% end %>
+              </div>
+            <% else %>
+              <div class="flex size-20 shrink-0 items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 text-xs text-gray-400">사진 없음</div>
+            <% end %>
+
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <%= status_badge(post_draft_status_label(draft.status), tone: post_draft_badge_tone(draft.status), dot: true) %>
+                <span class="text-xs text-gray-400">최종 수정 <%= l(draft.updated_at, format: :short) %></span>
+              </div>
+              <% if draft.failure_message.present? %>
+                <p class="break-words text-sm text-red-600"><%= draft.failure_message %></p>
+              <% end %>
+              <% if draft.caption.present? %>
+                <%# 사용자 입력은 기본 이스케이프 — truncate로 미리보기만 %>
+                <p class="break-words text-sm text-gray-700"><%= truncate(draft.caption, length: 80) %></p>
+              <% else %>
+                <p class="break-words text-sm text-gray-500"><%= draft.description %></p>
+              <% end %>
+            </div>
+
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
+              <% case draft.status %>
+              <% when "draft" %>
+                <%= link_to "이어서 편집", edit_post_draft_path(draft), class: "whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
+              <% when "generating" %>
+                <%= link_to "상태 보기", edit_post_draft_path(draft), class: "whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
+              <% when "approved", "publishing" %>
+                <%# 일시 오류 복귀분(temporary)은 approved 상태라 [다시 발행]으로 보여 재발행임을 알린다(W1).
+                    publishing+temporary는 stale 발행 잔존 행 — 발행이 아직 진행 중이므로 [상세 보기]로만 보여준다 %>
+                <%= link_to draft.failure_kind == "temporary" && draft.status == "approved" ? "다시 발행" : "상세 보기",
+                      edit_post_draft_path(draft),
+                      class: "whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
+              <% when "published" %>
+                <span class="whitespace-nowrap text-sm font-medium text-green-700">인스타에 올라갔습니다</span>
+              <% when "failed" %>
+                <%# permission·rate_limit만 남는다 — temporary는 approved로 복귀해 위 행의 [다시 발행]이 담당한다 %>
+                <%= link_to "상세 보기", edit_post_draft_path(draft), class: "whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
+              <% end %>
+              <%# 발행 완료는 이력 보존(11.5) — 삭제 버튼을 노출하지 않는다 %>
+              <% unless draft.status == "published" %>
+                <%= button_to "삭제", post_draft_path(draft), method: :delete,
+                      data: { turbo_confirm: "이 초안과 올린 사진을 모두 삭제할까요?", turbo_frame: "_top" },
+                      class: "whitespace-nowrap rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50" %>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

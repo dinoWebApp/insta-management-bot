@@ -26,6 +26,34 @@ module ApplicationHelper
     INBOX_BADGE_TONES.fetch(status.to_sym, :neutral)
   end
 
+  # 게시글 초안 상태 문구(9.7) — 컨트롤러의 상태 거절 안내 문구에서도 쓴다.
+  POST_DRAFT_STATUS_LABELS = {
+    "draft" => "작성 중",
+    "generating" => "초안 생성 중",
+    "approved" => "승인 대기",
+    "publishing" => "발행 중",
+    "published" => "발행 완료",
+    "failed" => "실패"
+  }.freeze
+
+  # 초안 상태 배지 톤(12.5 — 색+텍스트 병기) — 주의(amber)·오류(red)는 조치 필요 상태에만.
+  POST_DRAFT_BADGE_TONES = {
+    "draft" => :warn,
+    "generating" => :neutral,
+    "approved" => :warn,
+    "publishing" => :neutral,
+    "published" => :success,
+    "failed" => :danger
+  }.freeze
+
+  def post_draft_status_label(status)
+    POST_DRAFT_STATUS_LABELS.fetch(status.to_s, status.to_s)
+  end
+
+  def post_draft_badge_tone(status)
+    POST_DRAFT_BADGE_TONES.fetch(status.to_s, :neutral)
+  end
+
   # 화면 제목 슬롯 — 컨트롤러에서 page_title("...")로 저장하면 레이아웃 헤더에 표시된다.
   def page_title(title)
     content_for :page_title, title

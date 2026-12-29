@@ -344,6 +344,103 @@ module Instagram
       assert_equal "temporary", Instagram.reply_failure_kind(StandardError.new("boom"))
     end
 
+    # === 게시글 발행(F10) — 캐러셀 3단계 메서드·발행 전용 오류 재분류 (PUB-004) ===
+
+    def stub_publish_failure(code:, error_message: "oops")
+      stub_instagram(:post, "v27.0/#{ACCOUNT_ID}/media", status: 400,
+                     json: { "error" => { "message" => error_message, "type" => "OAuthException", "code" => code } })
+      client.media_container(account_id: ACCOUNT_ID, image_url: "https://ex.test/1.jpg")
+    rescue Instagram::Error => e
+      e
+    end
+
+    test "media_container는 POST /v27.0/{계정ID}/media에 image_url·is_carousel_item을 보내고 id를 반환한다" do
+      stub_instagram(:post, "v27.0/#{ACCOUNT_ID}/media", json: { "id" => "child-1" })
+
+      result = client.media_container(account_id: ACCOUNT_ID, image_url: "https://ex.test/1.jpg")
+
+      assert_equal "child-1", result
+      assert_requested(:post, %r{\Ahttps://graph\.facebook\.com/v27\.0/#{ACCOUNT_ID}/media(\?.*)?\z}) do |req|
+        req.uri.to_s.include?("image_url=") && req.uri.to_s.include?("is_carousel_item=false")
+      end
+    end
+
+    test "media_container의 is_carousel_item=true는 캐러셀 자식용이다" do
+      stub_instagram(:post, "v27.0/#{ACCOUNT_ID}/media", json: { "id" => "child-2" })
+
+      client.media_container(account_id: ACCOUNT_ID, image_url: "https://ex.test/2.jpg", is_carousel_item: true)
+
+      assert_requested(:post, %r{\Ahttps://graph\.facebook\.com/v27\.0/#{ACCOUNT_ID}/media(\?.*)?\z}) do |req|
+        req.uri.to_s.include?("is_carousel_item=true")
+      end
+    end
+
+    test "carousel_container는 media_type=CAROUSEL과 children(쉼표 결합)을 보낸다" do
+      stub_instagram(:post, "v27.0/#{ACCOUNT_ID}/media", json: { "id" => "carousel-1" })
+
+      result = client.carousel_container(account_id: ACCOUNT_ID, children: %w[child-1 child-2])
+
+      assert_equal "carousel-1", result
+      assert_requested(:post, %r{\Ahttps://graph\.facebook\.com/v27\.0/#{ACCOUNT_ID}/media(\?.*)?\z}) do |req|
+        req.uri.to_s.include?("media_type=CAROUSEL") && req.uri.to_s.include?("children=child-1,child-2")
+      end
+    end
+
+    test "media_status는 GET /v27.0/{컨테이너ID}?fields=status_code로 status_code를 반환한다" do
+      stub_instagram(:get, "v27.0/container-1", json: { "status_code" => "FINISHED" })
+
+      result = client.media_status(creation_id: "container-1")
+
+      assert_equal "FINISHED", result
+      assert_requested(:get, %r{\Ahttps://graph\.facebook\.com/v27\.0/container-1(\?.*)?\z}) do |req|
+        req.uri.to_s.include?("fields=status_code")
+      end
+    end
+
+    test "media_publish는 POST /v27.0/{계정ID}/media_publish에 creation_id를 보내고 게시된 미디어 id를 반환한다 (PUB-002)" do
+      stub_instagram(:post, "v27.0/#{ACCOUNT_ID}/media_publish", json: { "id" => "post-9" })
+
+      result = client.media_publish(account_id: ACCOUNT_ID, creation_id: "carousel-1")
+
+      assert_equal "post-9", result
+      assert_requested(:post, %r{\Ahttps://graph\.facebook\.com/v27\.0/#{ACCOUNT_ID}/media_publish(\?.*)?\z}) do |req|
+        req.uri.to_s.include?("creation_id=carousel-1")
+      end
+    end
+
+    test "발행에서 권한 오류(code 10)는 PublishPermissionError로 재분류된다 (PUB-004)" do
+      error = stub_publish_failure(code: 10, error_message: "no permission")
+
+      assert_kind_of PublishPermissionError, error
+      assert_kind_of PermissionDeniedError, error
+      assert_equal 10, error.code
+    end
+
+    test "발행에서 한도 오류(code 4·32)는 PublishRateLimitError로 재분류된다 (PUB-006)" do
+      [ 4, 32 ].each do |code|
+        error = stub_publish_failure(code: code)
+
+        assert_kind_of PublishRateLimitError, error
+        assert_kind_of RateLimitError, error
+        assert_equal code, error.code
+      end
+    end
+
+    test "발행에서 일시 오류(5xx·타임아웃)는 TransientError 그대로 올라온다 — 재시도 가능 (PUB-004)" do
+      stub_instagram(:post, "v27.0/#{ACCOUNT_ID}/media", status: 503, json: {})
+
+      assert_raises(TransientError) do
+        client.media_container(account_id: ACCOUNT_ID, image_url: "https://ex.test/1.jpg")
+      end
+
+      WebMock.reset!
+      WebMock.stub_request(:post, %r{\Ahttps://graph\.facebook\.com/v27\.0/#{ACCOUNT_ID}/media(\?.*)?\z}).to_timeout
+
+      assert_raises(TransientError) do
+        Client.new(access_token: TOKEN).media_container(account_id: ACCOUNT_ID, image_url: "https://ex.test/1.jpg")
+      end
+    end
+
     private
 
     def capture_logs

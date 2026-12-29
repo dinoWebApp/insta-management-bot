@@ -1,3 +1,4 @@
+
 # The test environment is used exclusively to run your application's
 # test suite. You never need to work with it otherwise. Remember that
 # your test database is "scratch space" for the test suite and is wiped
@@ -57,4 +58,7 @@ Rails.application.configure do
   # 로그인 시도 제한(rate_limit)은 캐시 저장소를 쓰므로 테스트에서는 메모리 캐시를 켠다(null_store면 횟수가 세어지지 않음).
   config.cache_store = :memory_store
   config.action_controller.perform_caching = true
+
+  # 초안 사진의 공개 URL 기반(F10) — 테스트에서는 로컬 서버.
+  config.x.public_base_url = "http://localhost:3000"
 end
