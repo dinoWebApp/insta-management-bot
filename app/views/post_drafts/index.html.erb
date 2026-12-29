@@ -2,7 +2,7 @@
 <% content_for :container_width, "max-w-3xl" %>
 
 <div class="space-y-4">
-  <div class="flex items-center justify-between">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <p class="text-sm text-gray-500">사진과 설명으로 캡션 초안을 만들고, 승인하면 인스타그램에 캐러셀로 올라갑니다.</p>
     <%= link_to "새 초안", new_post_draft_path, class: "shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
   </div>
