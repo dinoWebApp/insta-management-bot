@@ -4,7 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // 모바일 대용량 동시 업로드 타임아웃을 피한다. 장별 상태(대기/업로드 중/완료/실패+재시도)를 표시하고
 // 서버 응답의 url로 썸네일을 바로 붙인다. Turbo Drive는 꺼져 있어 CSRF 토큰을 직접 실어 보낸다.
 export default class extends Controller {
-  static targets = ["input", "statusList", "thumbnails", "note"]
+  static targets = ["input", "statusList", "thumbnails", "note", "counter"]
   static values = { addUrl: String, max: Number }
 
   connect() {
@@ -54,6 +54,7 @@ export default class extends Controller {
         badge.textContent = "완료"
         badge.className = "text-xs font-medium text-green-700"
         this.addThumbnail(data.url)
+        this.refreshCounter()
         this.refreshNote()
       } else {
         this.markFailed(row, badge, file, data.message || "업로드에 실패했습니다.")
@@ -102,6 +103,14 @@ export default class extends Controller {
     if (this.hasNoteTarget) {
       this.noteTarget.textContent = message
       this.noteTarget.classList.remove("hidden")
+    }
+  }
+
+  // "N/10장" 카운터 실시간 갱신 — 서버 렌더 고정 텍스트라 업로드 중 화면에서 0장으로 보이던 실측 결함.
+  // 실패 시 doneCount가 변하지 않으므로 호출하지 않는다.
+  refreshCounter() {
+    if (this.hasCounterTarget) {
+      this.counterTarget.textContent = `${this.doneCount}/${this.maxValue}장`
     }
   }
 

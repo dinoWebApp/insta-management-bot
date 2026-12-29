@@ -3,14 +3,36 @@
 
 <div class="max-w-xl space-y-4">
   <h1 class="text-lg font-semibold text-gray-900">새 초안 만들기</h1>
-  <p class="text-sm text-gray-500">먼저 초안을 만들면 사진을 한 장씩 안전하게 올릴 수 있습니다.</p>
+  <p class="text-sm text-gray-500">사진과 설명을 넣고 [초안 만들고 생성]을 누르면 사진 업로드와 캡션 초안 생성까지 한 번에 진행됩니다.</p>
 
-  <%= form_with model: @post_draft, class: "space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm" do |form| %>
+  <%# 단일 화면 통합 플로우(9.7) — form은 비-JS 폴백으로 create(HTML)에 보내고,
+      JS(post-draft-create)가 submit을 가로채 create(JSON)→사진 순차 업로드→캡션 생성 요청을 이어서 진행한다. %>
+  <%= form_with model: @post_draft, class: "space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm",
+        data: { controller: "post-draft-create",
+                post_draft_create_max_value: PostDraft::MAX_IMAGES,
+                action: "submit->post-draft-create#submit" } do |form| %>
+    <div>
+      <label class="block text-sm font-medium text-gray-700" for="post_draft_files">사진 (JPEG 1~<%= PostDraft::MAX_IMAGES %>장)</label>
+      <noscript>
+        <p class="mt-1 text-sm text-amber-700">JavaScript를 켜 주세요 — 사진 업로드에 필요합니다.</p>
+      </noscript>
+      <input type="file" id="post_draft_files" multiple accept="image/jpeg"
+             data-post-draft-create-target="input" data-action="change->post-draft-create#select"
+             class="mt-1 block w-full text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-indigo-700" />
+      <div class="mt-2 flex items-center justify-between">
+        <p class="text-sm text-amber-700 hidden" data-post-draft-create-target="fileNote"></p>
+        <span class="text-xs text-gray-500" data-post-draft-create-target="counter">0/<%= PostDraft::MAX_IMAGES %>장</span>
+      </div>
+      <ul class="mt-3 space-y-1" data-post-draft-create-target="statusList"></ul>
+      <div class="mt-3 flex flex-wrap gap-2" data-post-draft-create-target="thumbnails"></div>
+    </div>
     <div>
       <%= form.label :description, "사진 설명 (필수)", class: "block text-sm font-medium text-gray-700" %>
       <%= form.text_area :description, rows: 3, required: true,
             placeholder: "실제 단어로 — 무엇이 찍혔는지 (예: 소고기 미역국과 나박김치)",
+            data: { post_draft_create_target: "description", controller: "auto-grow", action: "input->auto-grow#resize" },
             class: "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+      <p class="mt-1 text-sm text-red-600 hidden" data-post-draft-create-target="descriptionError"></p>
       <% @post_draft.errors[:description].each do |message| %>
         <p class="mt-1 text-sm text-red-600">설명 <%= message %></p>
       <% end %>
@@ -19,10 +41,16 @@
       <%= form.label :memo, "참고 메모 (선택)", class: "block text-sm font-medium text-gray-700" %>
       <%= form.text_area :memo, rows: 2,
             placeholder: "강조하고 싶은 점, 문구에 넣고 싶은 말 등",
+            data: { controller: "auto-grow", action: "input->auto-grow#resize" },
             class: "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500" %>
     </div>
+    <%# 진행 상태 표시 — 초안 생성 → 사진 업로드(N/M장) → 캡션 생성 요청 → 이동 안내 %>
+    <p class="hidden rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-700"
+       data-post-draft-create-target="progress"></p>
     <div class="flex items-center gap-2">
-      <%= form.submit "초안 만들기", class: "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
+      <%= form.submit "초안 만들고 생성",
+            data: { post_draft_create_target: "button" },
+            class: "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50" %>
       <%= link_to "취소", post_drafts_path, class: "rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
     </div>
   <% end %>

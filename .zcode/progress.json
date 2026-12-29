@@ -1,15 +1,14 @@
 {
-  "request": "게시글 생성(초안 작성·승인·캐러셀 발행 — F10·병렬 배치 Full)",
+  "request": "게시글 작성 플로우 한 화면 통합 — Fast + 실사용 피드백 3건",
   "mode": "lite",
-  "scale": "Full",
+  "scale": "Fast",
   "currentPhase": "awaiting_deploy",
   "awaitingApproval": false,
   "plan": "_workspace/01_plan.md",
   "updatedAt": "2026-12-29",
   "result": {
-    "gate": "843 runs 3556 assertions 0 failures · RuboCop 0 · Brakeman 0 · bundler-audit 0 · importmap 0",
-    "review": "1차 CHANGES_REQUESTED(BLOCKER: 캡션 미전송·CRITICAL: 이중 발행 경합·MAJOR: stale publishing·W4) → 수정 → 재검토 APPROVED",
-    "browser": "3100 체인 실측 — 업로드·공개 URL·썸네일·초안 생성→캡션→승인→발행 완료 배지 확인, edit 중첩 폼 CRITICAL 발견·해소"
+    "gate": "844→846 runs 0 failures · RuboCop 0 · Brakeman 0",
+    "browser": "전 경로 실측 통과(change 이벤트 파일 수집→버튼 한 번→create→3장 업로드→generate→edit→캡션 반영)"
   },
-  "notes": ["배포는 사용자 요청 시", "첫 실제 발행 시 publish 권한 실측(미부여 시 Meta 앱 안내 표시)", "개발 DB db:migrate(post_drafts)·운영은 배포 절차가 자동 생성"]
+  "notes": ["배포는 사용자 요청 시 — UX 수정 3건+플로우 통합 함께 반영"]
 }

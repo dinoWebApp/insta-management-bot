@@ -96,6 +96,34 @@ class PostDraftsControllerTest < ActionDispatch::IntegrationTest
     @drafts << record
   end
 
+  # 단일 화면 통합 플로우(9.7) — JS가 create(JSON) 응답으로 다음 단계 URL을 받아 이어서 진행한다.
+  test "create는 JSON 요청에 다음 단계 URL 4개를 돌려준다" do
+    log_in_as
+    assert_difference "PostDraft.count", 1 do
+      post post_drafts_path, params: { post_draft: { description: "소고기 미역국", memo: "국물 강조" } },
+           headers: { "Accept": "application/json" }
+    end
+    assert_response :success
+    record = PostDraft.order(:created_at).last
+    @drafts << record
+    body = JSON.parse(response.body)
+    assert_equal record.id, body["id"]
+    assert_equal add_image_post_draft_path(record), body["add_image_url"]
+    assert_equal generate_caption_post_draft_path(record), body["generate_caption_url"]
+    assert_equal edit_post_draft_path(record), body["edit_url"]
+  end
+
+  test "create는 JSON 요청에서 description 누락을 422로 거절한다" do
+    log_in_as
+    assert_no_difference "PostDraft.count" do
+      post post_drafts_path, params: { post_draft: { description: "" } },
+           headers: { "Accept": "application/json" }
+    end
+    assert_response :unprocessable_entity
+    body = JSON.parse(response.body)
+    assert body["errors"].present?
+  end
+
   # --- 수정 ---
 
   test "update는 description·memo·caption을 저장한다(작성 중)" do
@@ -115,6 +143,16 @@ class PostDraftsControllerTest < ActionDispatch::IntegrationTest
     patch post_draft_path(record), params: { post_draft: { caption: "잠겨 캡션" } }
     assert_redirected_to edit_post_draft_path(record)
     assert_equal "생성 중 캡션", record.reload.caption
+  end
+
+  test "update는 캡션이 없는 초안(생성 전)의 caption 파라미터를 무시한다" do
+    log_in_as
+    record = draft # caption nil — 화면에 캡션 편집칸이 없는 상태
+    patch post_draft_path(record), params: { post_draft: { description: "설명만 바꿈", caption: "따옥 캡션" } }
+    assert_redirected_to edit_post_draft_path(record)
+    record.reload
+    assert_equal "설명만 바꿈", record.description
+    assert_nil record.caption
   end
 
   # --- 사진 추가(JS fetch JSON 전용) ---

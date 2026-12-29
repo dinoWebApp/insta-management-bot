@@ -46,7 +46,7 @@
          data-post-draft-upload-max-value="<%= PostDraft::MAX_IMAGES %>">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-semibold text-gray-900">사진 (JPEG 1~<%= PostDraft::MAX_IMAGES %>장)</h2>
-        <span class="text-xs text-gray-500"><%= @post_draft.images_count %>/<%= PostDraft::MAX_IMAGES %>장</span>
+        <span class="text-xs text-gray-500" data-post-draft-upload-target="counter"><%= @post_draft.images_count %>/<%= PostDraft::MAX_IMAGES %>장</span>
       </div>
       <p id="upload-note" data-post-draft-upload-target="note" class="mt-2 hidden text-sm text-amber-700"></p>
       <% if @post_draft.images_count.zero? %>
@@ -85,6 +85,7 @@
         <div>
           <%= form.label :description, "사진 설명", class: "block text-sm font-medium text-gray-700" %>
           <%= form.text_area :description, rows: 3, required: true,
+                data: { controller: "auto-grow", action: "input->auto-grow#resize" },
                 class: "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500" %>
           <% @post_draft.errors[:description].each do |message| %>
             <p class="mt-1 text-sm text-red-600">설명 <%= message %></p>
@@ -93,13 +94,21 @@
         <div>
           <%= form.label :memo, "참고 메모 (선택)", class: "block text-sm font-medium text-gray-700" %>
           <%= form.text_area :memo, rows: 2,
+                data: { controller: "auto-grow", action: "input->auto-grow#resize" },
                 class: "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500" %>
         </div>
         <div>
           <%= form.label :caption, "캡션 초안", class: "block text-sm font-medium text-gray-700" %>
-          <%= form.text_area :caption, rows: 6,
-                placeholder: "[초안 생성]을 누르면 AI가 캡션 초안을 채워 줍니다. 직접 수정해도 됩니다.",
-                class: "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+          <%# 캡션이 있을 때만 편집칸을 보여준다 — 초안 생성 전 빈 편집칸이 "생성 안 된 건가?" 혼란 유발(실측) %>
+          <% if @post_draft.caption.present? %>
+            <%= form.text_area :caption, rows: 6,
+                  data: { controller: "auto-grow", action: "input->auto-grow#resize" },
+                  class: "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+          <% else %>
+            <p class="mt-1 rounded-lg border border-dashed border-gray-300 bg-gray-50 px-3 py-4 text-sm text-gray-400">
+              아직 초안이 없습니다 — 사진을 올리고 [초안 생성]을 누르면 이곳에 캡션이 채워집니다.
+            </p>
+          <% end %>
         </div>
         <% if @post_draft.caption_history.present? %>
           <details class="rounded-lg border border-gray-200 bg-gray-50 p-3">
@@ -112,7 +121,9 @@
           </details>
         <% end %>
         <div class="flex flex-wrap items-center gap-2">
-          <%= form.submit "수정 저장", class: "rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
+          <%# 캡션이 없으면 저장 대상은 설명·메모뿐 — 버튼 문구로 저장 범위를 명확히 한다(실측 혼란 방지) %>
+          <%= form.submit @post_draft.caption.present? ? "수정 저장" : "설명 저장",
+                class: "rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
         </div>
       <% end %>
       <%# 폼 밖 행 작업 — 초안 생성(백그라운드 잡)·승인·업로드(확인 단계 포함, PRD 9.7).

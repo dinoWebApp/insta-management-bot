@@ -17,12 +17,20 @@ class PostDraftsController < ApplicationController
 
   def create
     @post_draft = PostDraft.new(draft_params)
-    if @post_draft.save
-      # 사진은 초안 생성 뒤 edit 화면에서 한 장씩 올린다(모바일 대용량 업로드 타임아웃 방지).
-      redirect_to edit_post_draft_path(@post_draft), notice: "초안을 만들었습니다. 사진을 올려 주세요.",
-                                                    status: :see_other
-    else
-      render :new, status: :unprocessable_entity
+    respond_to do |format|
+      format.html { create_html }
+      # 단일 화면 통합 플로우(9.7) — JS가 create→사진 순차 업로드→캡션 생성을 이어서 진행한다.
+      # 응답에는 다음 단계 URL을 담아 JS가 서버 라우트를 몰라도 되게 한다.
+      format.json do
+        if @post_draft.save
+          render json: { id: @post_draft.id,
+                         add_image_url: add_image_post_draft_path(@post_draft),
+                         generate_caption_url: generate_caption_post_draft_path(@post_draft),
+                         edit_url: edit_post_draft_path(@post_draft) }
+        else
+          render json: { errors: @post_draft.errors.full_messages }, status: :unprocessable_entity
+        end
+      end
     end
   end
 
@@ -116,6 +124,16 @@ class PostDraftsController < ApplicationController
     @post_draft = PostDraft.find(params[:id])
   end
 
+  # 비-JS 폴백(HTML) — 사진은 초안 생성 뒤 edit 화면에서 한 장씩 올린다(모바일 대용량 업로드 타임아웃 방지).
+  def create_html
+    if @post_draft.save
+      redirect_to edit_post_draft_path(@post_draft), notice: "초안을 만들었습니다. 사진을 올려 주세요.",
+                                                    status: :see_other
+    else
+      render :new, status: :unprocessable_entity
+    end
+  end
+
   # draft → approved 전환을 CAS로 처리한다(더블클릭 경합 방어 — PublishService와 동일 패턴).
   # 설명은 생성 시 필수 검증을 통과했으므로 상태 조건만으로 안전하다.
   def approve_draft_cas!
@@ -142,6 +160,8 @@ class PostDraftsController < ApplicationController
       raise PostDraft::InvalidTransition, "초안 생성 중에는 캡션을 수정할 수 없습니다"
     end
     permitted.delete(:caption) unless @post_draft.status == "draft"
+    # 아직 캡션이 없는 초안(생성 전)에는 화면에 캡션 편집칸이 없다 — caption 파라미터가 와도 무시한다.
+    permitted.delete(:caption) if permitted[:caption].present? && @post_draft.caption.blank?
     permitted
   end
 
