@@ -1,11 +1,15 @@
 {
-  "request": "답방 대기 목록 정렬 변경 — 오래된 댓글부터(Fast)",
+  "request": "게시글 생성(초안 작성·승인·캐러셀 발행 — F10·병렬 배치 Full)",
   "mode": "lite",
-  "scale": "Fast",
+  "scale": "Full",
   "currentPhase": "awaiting_deploy",
   "awaitingApproval": false,
   "plan": "_workspace/01_plan.md",
-  "updatedAt": "2026-12-28",
-  "result": { "gate": "745 runs 3199 assertions 0 failures · RuboCop 0 · Brakeman 0", "files": ["accounts_query.rb 정렬", "테스트 갱신", "PRD.md 9.6"] },
-  "notes": ["배포는 사용자 요청 시"]
+  "updatedAt": "2026-12-29",
+  "result": {
+    "gate": "843 runs 3556 assertions 0 failures · RuboCop 0 · Brakeman 0 · bundler-audit 0 · importmap 0",
+    "review": "1차 CHANGES_REQUESTED(BLOCKER: 캡션 미전송·CRITICAL: 이중 발행 경합·MAJOR: stale publishing·W4) → 수정 → 재검토 APPROVED",
+    "browser": "3100 체인 실측 — 업로드·공개 URL·썸네일·초안 생성→캡션→승인→발행 완료 배지 확인, edit 중첩 폼 CRITICAL 발견·해소"
+  },
+  "notes": ["배포는 사용자 요청 시", "첫 실제 발행 시 publish 권한 실측(미부여 시 Meta 앱 안내 표시)", "개발 DB db:migrate(post_drafts)·운영은 배포 절차가 자동 생성"]
 }
