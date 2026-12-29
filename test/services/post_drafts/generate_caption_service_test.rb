@@ -119,4 +119,68 @@ class PostDrafts::GenerateCaptionServiceTest < ActiveSupport::TestCase
     refute_includes result.message, "인증 실패" # 응답 본문을 메시지에 넣지 않는다(SEC-004)
     assert_equal 1, @captured_bodies.size # 재시도 없음(GEN-012 준용)
   end
+
+  # --- 음식 이모지 규칙 후처리(10.2 ⑤ — 2026-12-28 "나박김치" 실측) ---
+
+  test "음식 키워드 뒤 무관한 이모지를 해당 음식 이모지로 교체한다(나박김치🍳→🥬)" do
+    stub_z_ai_capturing(caption_content("나박김치🍳 소고기 육전 부친 날 🥩"))
+    result = service.call
+    assert result.ok?
+    assert_equal "나박김치🥬 소고기 육전 부친 날 🥩", result.caption
+  end
+
+  test "새우 뒤 이모지는 🍤를 유지하고 🍣였다면 🍤로 교체한다(2026-12-28 실측)" do
+    assert_equal "새우 버섯 볶음🍤", service.send(:apply_food_emoji_rules, "새우 버섯 볶음🍤")
+    assert_equal "새우 버섯 볶음🍤", service.send(:apply_food_emoji_rules, "새우 버섯 볶음🍣")
+  end
+
+  test "매핑 없는 키워드의 이모지와 키워드 밖 이모지는 유지한다(운영자 말투)" do
+    caption = "오이 무침🥒 시원하게 완성 🍽️"
+    assert_equal caption, service.send(:apply_food_emoji_rules, caption)
+  end
+
+  test "이모지 후처리는 멱등이다(2회 적용 동일)" do
+    once = service.send(:apply_food_emoji_rules, "나박김치🍳 소금빵🥐 오이 무침🥒")
+    twice = service.send(:apply_food_emoji_rules, once)
+    assert_equal once, twice
+    assert_includes once, "나박김치🥬"
+    assert_includes once, "소금빵🍞"
+    assert_includes once, "오이 무침🥒"
+  end
+
+  test "교정된 캡션이 길이 기준 안이면 그대로 반환한다(교정 후 문구가 가드·반환 대상)" do
+    caption = "나박김치🍳 " + "가" * 2180
+    stub_z_ai_capturing(caption_content(caption))
+    result = service.call
+    assert result.ok?
+    assert_equal "나박김치🥬 " + "가" * 2180, result.caption
+  end
+
+  test "캡션에는 음식 이모지를 추가하지 않는다(교체만 — v1 최소 변경)" do
+    caption = "나박김치는 오늘의 반찬이에요"
+    assert_equal caption, service.send(:apply_food_emoji_rules, caption)
+  end
+
+  test "끝 교체는 첫 매칭 규칙의 이모지로 1회다 — 공용 그룹(🍴)이 앞선 음식 교정을 덮지 않는다" do
+    # "메뉴"는 공용 그룹(🍴) 키워드 — RULES 순서상 나박김치의 🥬(김치)가 첫 매칭이므로 🥬로 교체
+    assert_equal "오늘의 메뉴는 나박김치🥬", service.send(:apply_food_emoji_rules, "오늘의 메뉴는 나박김치🍽️")
+    assert_equal "오늘 맛집 탐방 나박김치 최고🥬", service.send(:apply_food_emoji_rules, "오늘 맛집 탐방 나박김치 최고🍽️")
+    # 이미 올바른 🥬는 🍴로 되돌리지 않는다(교정 보존)
+    assert_equal "오늘의 간식은 나박김치🥬", service.send(:apply_food_emoji_rules, "오늘의 간식은 나박김치🥬")
+    # 특정 음식 규칙이 없는 순수 공용 케이스는 첫 매칭(🍴) 이모지로 교체된다(공용 그룹이 첫 매칭이면 🍴)
+    assert_equal "오늘 간식 준비 완료🍴", service.send(:apply_food_emoji_rules, "오늘 간식 준비 완료🍩")
+  end
+
+  test "캡션 예시의 @멘션을 마스킹해 프롬프트에 담는다(SEC-005)" do
+    InstagramPost.create!(instagram_account_id: account_id,
+                          instagram_media_id: "media-mention-#{SecureRandom.hex(4)}", media_type: "IMAGE",
+                          media_product_type: "FEED", caption: "맛집 투어 @foodlover 와 함께했어요",
+                          posted_at: Time.current - 1.day)
+    stub_z_ai_capturing(caption_content("캡션"))
+
+    service.call
+
+    assert_includes request_bodies_last, "@아이디"       # 마스킹 치환
+    refute_includes request_bodies_last, "@foodlover"   # 실제 아이디 미전송
+  end
 end

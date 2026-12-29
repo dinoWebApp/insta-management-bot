@@ -129,7 +129,8 @@
       <%# 폼 밖 행 작업 — 초안 생성(백그라운드 잡)·승인·업로드(확인 단계 포함, PRD 9.7).
           사진이 없으면 승인·업로드 대신 업로드 안내(0장이면 컨트롤러도 거절한다) %>
       <div class="flex flex-wrap items-center gap-2">
-        <%= button_to "초안 생성", generate_caption_post_draft_path(@post_draft), method: :post,
+        <%# 캡션이 있으면 "초안 재생성" — 이전 문구는 이력으로 남는다(RPL-011과 같은 이력 방식) %>
+        <%= button_to @post_draft.caption.present? ? "초안 재생성" : "초안 생성", generate_caption_post_draft_path(@post_draft), method: :post,
               data: { turbo_frame: "_top" },
               class: "rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100" %>
         <% if @post_draft.images_count.positive? %>

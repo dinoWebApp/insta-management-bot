@@ -32,7 +32,7 @@ module PostDrafts
         outcome = request_caption(prompt, shorter: shorter)
         return Result.new(ok?: false, caption: nil, message: outcome.message) if outcome.is_a?(Failure)
 
-        caption = outcome.strip
+        caption = apply_food_emoji_rules(outcome.strip) # 10.2 ⑤ — 음식 키워드 뒤 이모지를 해당 음식 이모지로 교체(교정 후 문구가 길이 가드·반환 대상)
         return Result.new(ok?: true, caption: caption, message: nil) if caption.present? && caption.length <= CAPTION_MAX_LENGTH
 
         shorter = caption.present? # blank는 그대로 다시, 길이 초과는 더 짧게 요청
@@ -75,6 +75,39 @@ module PostDrafts
     # 실패 — message만 사용(SEC-004: 코드·클래스명만, 본문·토큰 미포함)
     Failure = Struct.new(:message, keyword_init: true)
 
+    # 음식 이모지 규칙 후처리(10.2 ⑤ — 답글의 FOOD_EMOJI_RULES와 공용 규칙 FoodEmoji::RULES).
+    # 2026-12-28 운영 실측("나박김치" 캡션에 무관한 그릇 이모지) — 캡션에는 교체만 한다(추가는 하지 않는다).
+    # ① 음식 키워드 바로 뒤(공백 0~2자 허용)의 이모지(ZWJ 시퀀스 전체)를 매핑 이모지로 교체하고,
+    # ② 끝이 이모지면 그 끝 이모지만 첫 매칭 규칙의 이모지로 1회 교체한다
+    #   ("새우 버섯 볶음🍣" 실측 — 키워드와 끝 이모지가 떨어져 있는 형태).
+    # 매핑 없는 키워드의 이모지는 건드리지 않는다(운영자 말투 유지). 결정적·멱등(2회 적용 동일).
+    ZWJ_EMOJI_PATTERN = /(?:\p{Extended_Pictographic}(?:\uFE0F)?)(?:\u200D\p{Extended_Pictographic}(?:\uFE0F)?)*/u
+    TRAILING_ZWJ_EMOJI_PATTERN = /(?:\p{Extended_Pictographic}(?:\uFE0F)?)(?:\u200D\p{Extended_Pictographic}(?:\uFE0F)?)*\z/u
+
+    def apply_food_emoji_rules(caption)
+      matching = FoodEmoji::RULES.select { |keywords, _| keywords.any? { |keyword| caption.include?(keyword) } }
+
+      matching.each do |keywords, emoji|
+        keywords.each do |keyword|
+          caption = caption.gsub(/(#{Regexp.escape(keyword)}\s{0,2})#{ZWJ_EMOJI_PATTERN.source}/u) do
+            "#{Regexp.last_match(1)}#{emoji}"
+          end
+        end
+      end
+
+      # 끝 교체는 첫 매칭 규칙(RULES 순서 — 키워드가 먼저 나타나는 특정 음식 규칙) 이모지로 1회만.
+      # 공용 그룹(🍴 — 맛집·메뉴·요리 등 흔한 단어)이 첫 매칭이면 그대로 🍴를 유지해
+      # 앞선 특정 음식 교정을 덮지 않는다.
+      if (first = matching.first)
+        emoji = first.last
+        stripped = caption.rstrip
+        if !caption.include?(emoji) && stripped.match?(TRAILING_ZWJ_EMOJI_PATTERN)
+          caption = stripped.sub(TRAILING_ZWJ_EMOJI_PATTERN, emoji)
+        end
+      end
+      caption
+    end
+
     # 프롬프트 — 시스템: 역할·예시 말투 준수·한글·과장 금지(10.2 ⑤ 계열 지시의 게시글 맥락 이식)·
     # JSON 스키마 / 사용자: 사진 설명(필수·중심)·참고 메모(있으면)·캡션 예시(있으면).
     class Prompt
@@ -95,7 +128,8 @@ module PostDrafts
           이 계정의 운영자는 한 명이다 — "저희" 같은 복수 표현을 쓰지 않고, 일상에서 쓰지 않는 문어체 표현도 쓰지 않는다.
           과장된 칭찬·홍보 문구("완전 최고", "정말 감동" 등의 부풀림)를 쓰지 않고 담백하게 쓴다.
           캡션에 가격·일정·약속·보장 같은 사실을 단정하지 않고, URL이나 링크를 넣지 않는다.
-          이모지는 내용과 맞는 것만 쓰고 장식으로 늘어놓지 않는다.
+          이모지는 캡션 내용의 음식·상황과 맞는 것만 쓴다 — 내용과 무관한 그릇·기호·장식 이모지를 붙이지 않는다.
+          음식 이름이 나오면 그 음식에 맞는 이모지를 쓴다.
           2200자 이내로 쓴다.
           반드시 JSON 한 개로만 응답한다. {"caption": "캡션 본문"} 형식으로만 답한다.
         SYSTEM
@@ -109,7 +143,7 @@ module PostDrafts
           sections << "## 참고 메모(운영자가 남긴 참고 사항)\n#{@draft.memo.to_s.strip}"
         end
         if @caption_examples.present?
-          lines = @caption_examples.map { |caption| "- #{caption.to_s.strip[0, 1000]}" }
+          lines = @caption_examples.map { |caption| "- #{ToneLearnings.mask_mentions(caption.to_s.strip[0, 1000])}" } # SEC-005 — @멘션 마스킹
           sections << "## 이 계정이 최근에 올린 게시글 캡션 예시(말투·해시태그 패턴을 따른다)\n#{lines.join("\n")}"
         end
         sections.join("\n\n")

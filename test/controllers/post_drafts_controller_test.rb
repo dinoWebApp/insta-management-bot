@@ -324,15 +324,24 @@ class PostDraftsControllerTest < ActionDispatch::IntegrationTest
 
   # --- 화면 ---
 
-  test "edit은 작성 중 화면에 업로드·초안 생성·승인 버튼을 렌더링한다" do
+  test "edit은 작성 중 화면에 업로드·초안 재생성(캡션 있음)·승인 버튼을 렌더링한다" do
     log_in_as
     record = draft(images_count: 1, caption: "고기파티")
     get edit_post_draft_path(record)
     assert_response :success
     assert_match "post-draft-upload", response.body
-    assert_match "초안 생성", response.body
+    assert_match "초안 재생성", response.body # 캡션이 있으면 재생성 라벨(2026-12-29 실측)
     assert_match "승인·업로드", response.body
     assert_match draft_image_path(record.image_token, 1), response.body
+  end
+
+  test "edit은 캡션이 없는 초안에 초안 생성 버튼을 렌더링한다" do
+    log_in_as
+    record = draft(images_count: 1) # caption nil
+    get edit_post_draft_path(record)
+    assert_response :success
+    assert_match "초안 생성", response.body
+    assert_no_match "초안 재생성", response.body
   end
 
   test "edit은 사진 0장이면 승인 버튼 대신 업로드 안내를 보여준다" do

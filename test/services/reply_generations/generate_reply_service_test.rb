@@ -1068,5 +1068,15 @@ module ReplyGenerations
       assert_equal "가드: 길이 초과(50자)", reply.hold_reason
       assert_equal "라면" + "나" * 47 + " 🍜", reply.text # 재생성 문구도 이모지 규칙이 적용된 채 보류된다
     end
+
+    test "새우는 🍤·김치는 🥬로 매핑된다(2026-12-28 실측 — 캡션과 공용 규칙 FoodEmoji::RULES)" do
+      # 새우는 해물 그룹(🍣)보다 앞에서 매칭되고, 김치가 포함된 단어("나박김치")도 매칭된다
+      rules = ReplyGenerations::GenerateReplyService::FOOD_EMOJI_RULES
+      assert_equal "🍤", rules.find { |keywords, _| keywords.include?("새우") }.last
+      assert_equal "🥬", rules.find { |keywords, _| keywords.include?("김치") }.last
+      refute rules.find { |keywords, _| keywords.include?("초밥") }.last.include?("새우") # 해물 그룹에서 제외
+      assert_equal "나박김치 맛있어 보이네요 🥬", service.send(:apply_food_emoji_rule, "나박김치 맛있어 보이네요 ❤️")
+      assert_equal "새우 버섯 볶음 굿이네요 🍤", service.send(:apply_food_emoji_rule, "새우 버섯 볶음 굿이네요 🍣")
+    end
   end
 end
