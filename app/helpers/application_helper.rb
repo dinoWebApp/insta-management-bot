@@ -4,6 +4,7 @@ module ApplicationHelper
     success: "border-green-200 bg-green-50 text-green-700",
     warn: "border-amber-200 bg-amber-50 text-amber-800",
     danger: "border-red-200 bg-red-50 text-red-700",
+    info: "border-sky-200 bg-sky-50 text-sky-700",
     neutral: "border-gray-200 bg-gray-100 text-gray-600"
   }.freeze
 
@@ -31,6 +32,7 @@ module ApplicationHelper
     "draft" => "작성 중",
     "generating" => "초안 생성 중",
     "approved" => "승인 대기",
+    "scheduled" => "예약 발행",
     "publishing" => "발행 중",
     "published" => "발행 완료",
     "failed" => "실패"
@@ -41,6 +43,7 @@ module ApplicationHelper
     "draft" => :warn,
     "generating" => :neutral,
     "approved" => :warn,
+    "scheduled" => :info,
     "publishing" => :neutral,
     "published" => :success,
     "failed" => :danger
@@ -74,6 +77,7 @@ module ApplicationHelper
     success: "bg-green-600",
     warn: "bg-amber-500",
     danger: "bg-red-600",
+    info: "bg-sky-600",
     neutral: "bg-gray-400"
   }.freeze
 

@@ -351,4 +351,125 @@ class PostDraftsControllerTest < ActionDispatch::IntegrationTest
     assert_match "사진을 업로드해 주세요", response.body
     assert_no_match "승인·업로드", response.body # button_to 라벨(비활성 표시용 span과 구분)
   end
+
+  # --- 예약 발행(PUB-007) ---
+
+  test "schedule·cancel_schedule도 비로그인이면 로그인 화면으로 보낸다(SEC-001)" do
+    record = draft
+    post schedule_post_draft_path(record)
+    assert_redirected_to login_path
+    post cancel_schedule_post_draft_path(record)
+    assert_redirected_to login_path
+  end
+
+  test "schedule은 draft를 승인 후 scheduled로 바꾸고 scheduled_at을 저장한다" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0) do
+      log_in_as
+      record = draft(images_count: 1)
+
+      post schedule_post_draft_path(record), params: { scheduled_date: "2027-01-02", scheduled_time: "18:30" }
+
+      assert_redirected_to edit_post_draft_path(record)
+      record.reload
+      assert_equal "scheduled", record.status
+      assert_equal Time.zone.local(2027, 1, 2, 18, 30, 0), record.scheduled_at
+    end
+  end
+
+  test "schedule은 과거 시각을 거절하고 approved로 유지한다" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0) do
+      log_in_as
+      record = draft(images_count: 1)
+
+      post schedule_post_draft_path(record), params: { scheduled_date: "2027-01-01", scheduled_time: "08:00" }
+
+      assert_redirected_to edit_post_draft_path(record)
+      record.reload
+      assert_equal "approved", record.status # 승인은 유지 — [지금 발행]도 가능
+      assert_nil record.scheduled_at
+      assert_includes flash[:alert], "미래"
+    end
+  end
+
+  test "schedule은 날짜·시각 누락을 거절한다" do
+    log_in_as
+    record = draft(images_count: 1)
+
+    post schedule_post_draft_path(record), params: { scheduled_date: "", scheduled_time: "18:30" }
+
+    assert_redirected_to edit_post_draft_path(record)
+    record.reload
+    assert_equal "draft", record.status # 파라미터 검증이 승인 전 — 상태 불변
+    assert_includes flash[:alert], "날짜와 시각"
+  end
+
+  test "scheduled 상태의 schedule은 예약 시각을 갱신한다(예약 변경)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0) do
+      log_in_as
+      record = draft(images_count: 1)
+      record.update_columns(status: "scheduled", scheduled_at: 1.day.from_now)
+
+      post schedule_post_draft_path(record), params: { scheduled_date: "2027-01-03", scheduled_time: "12:00" }
+
+      assert_redirected_to edit_post_draft_path(record)
+      record.reload
+      assert_equal "scheduled", record.status
+      assert_equal Time.zone.local(2027, 1, 3, 12, 0, 0), record.scheduled_at
+    end
+  end
+
+  test "cancel_schedule은 scheduled를 approved로 복귀시키고 scheduled_at을 비운다" do
+    log_in_as
+    record = draft(images_count: 1)
+    record.update_columns(status: "scheduled", scheduled_at: 1.day.from_now)
+
+    post cancel_schedule_post_draft_path(record)
+
+    assert_redirected_to edit_post_draft_path(record)
+    record.reload
+    assert_equal "approved", record.status
+    assert_nil record.scheduled_at
+    assert_includes flash[:notice], "예약을 취소했습니다"
+  end
+
+  test "schedule은 사진 0장 초안을 거절한다(CRITICAL-1 — 가드 실패 재큐잉 루프 원천 차단)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0)
+    log_in_as
+    record = draft # images_count 0
+
+    post schedule_post_draft_path(record), params: { scheduled_date: "2027-01-02", scheduled_time: "18:30" }
+
+    assert_redirected_to edit_post_draft_path(record)
+    record.reload
+    assert_equal "draft", record.status
+    assert_nil record.scheduled_at
+    assert_includes flash[:alert], "사진을 업로드해 주세요"
+  ensure
+    travel_back
+  end
+
+  test "schedule은 비정형 date/time 파라미터를 500 아닌 alert 거절로 처리한다(WARNING-2)" do
+    log_in_as
+    record = draft(images_count: 1)
+
+    post schedule_post_draft_path(record), params: { scheduled_date: "2027-01-02", scheduled_time: "25:99" }
+
+    assert_redirected_to edit_post_draft_path(record)
+    assert_includes flash[:alert], "날짜와 시각을 확인"
+    record.reload
+    assert_equal "draft", record.status
+  end
+
+  test "edit 화면은 scheduled 상태에 예약 배지·취소·변경 폼을 렌더링한다" do
+    log_in_as
+    record = draft(images_count: 1)
+    record.update_columns(status: "scheduled", scheduled_at: Time.zone.local(2027, 1, 2, 18, 30, 0))
+
+    get edit_post_draft_path(record)
+
+    assert_response :success
+    assert_match "예약 취소", response.body
+    assert_match "예약 변경", response.body
+    assert_match "예약 발행", response.body
+  end
 end

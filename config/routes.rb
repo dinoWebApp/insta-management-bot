@@ -49,6 +49,8 @@ Rails.application.routes.draw do
       post :add_image
       post :generate_caption
       post :publish
+      post :schedule
+      post :cancel_schedule
     end
   end
 

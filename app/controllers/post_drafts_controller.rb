@@ -4,7 +4,7 @@
 # 시간이 걸리는 일(캡션 생성·인스타 발행)은 컨트롤러가 잡을 큐에 넣기만 하고(외부 API 호출은
 # 웨이브 A·B의 Service+Job 전담), 화면은 "진행 중 — 새로고침하면 결과 표시" 안내로 마무리한다.
 class PostDraftsController < ApplicationController
-  before_action :set_post_draft, only: %i[edit update add_image generate_caption publish destroy]
+  before_action :set_post_draft, only: %i[edit update add_image generate_caption publish schedule cancel_schedule destroy]
 
   def index
     PostDraft.fail_stale_publishing! # 중단된 발행(publishing 10분+)을 approved로 복귀 — M1
@@ -107,6 +107,46 @@ class PostDraftsController < ApplicationController
     end
   end
 
+  # 예약 발행 등록·변경(PUB-007) — draft는 승인 후 예약, scheduled는 예약 시각 갱신을 수용한다.
+  # 날짜·시각을 분리 입력받는다(iOS Safari datetime-local 대응).
+  def schedule
+    at = parse_schedule_time
+    if at.nil?
+      redirect_to edit_post_draft_path(@post_draft), alert: "예약할 날짜와 시각을 모두 선택해 주세요.", status: :see_other
+      return
+    end
+    # 사진 0장 예약은 발행 가드 실패로 이어져 스캔 잡의 재큐잉 루프 트리거가 된다 — 원천 차단(CRITICAL-1).
+    if @post_draft.images_count.zero?
+      redirect_to edit_post_draft_path(@post_draft), alert: "사진을 업로드해 주세요 — 사진이 있어야 발행할 수 있습니다.", status: :see_other
+      return
+    end
+    if @post_draft.status == "draft"
+      unless approve_draft_cas!
+        redirect_to edit_post_draft_path(@post_draft), alert: "이미 발행이 진행 중입니다. 잠시 뒤 새로고침해 주세요.", status: :see_other
+        return
+      end
+      @post_draft.reload
+    end
+    @post_draft.schedule!(at)
+    redirect_to edit_post_draft_path(@post_draft),
+                notice: "#{at.strftime("%-m월 %-d일 %H:%M")}에 발행될 예정입니다 — 예약 취소와 시각 변경이 언제든 가능합니다.",
+                status: :see_other
+  rescue PostDraft::InvalidTransition => e
+    redirect_to edit_post_draft_path(@post_draft), alert: e.message, status: :see_other
+  rescue ArgumentError
+    redirect_to edit_post_draft_path(@post_draft), alert: "날짜와 시각을 확인해 주세요.", status: :see_other
+  end
+
+  # 예약 취소 — scheduled → approved. [지금 발행]과 [다시 예약]이 모두 가능해진다.
+  def cancel_schedule
+    @post_draft.cancel_schedule!
+    redirect_to edit_post_draft_path(@post_draft),
+                notice: "예약을 취소했습니다 — 지금 발행하거나 다시 예약할 수 있습니다.",
+                status: :see_other
+  rescue PostDraft::InvalidTransition => e
+    redirect_to edit_post_draft_path(@post_draft), alert: e.message, status: :see_other
+  end
+
   def destroy
     if @post_draft.status == "published"
       redirect_to post_drafts_path, alert: "발행 완료된 초안은 이력으로 남기 때문에 삭제할 수 없습니다.", status: :see_other
@@ -146,6 +186,15 @@ class PostDraftsController < ApplicationController
     redirect_to edit_post_draft_path(@post_draft),
                 notice: "발행을 진행 중입니다 — 새로고침하면 결과가 표시됩니다.",
                 status: :see_other
+  end
+
+  # date·time 입력을 서울 시각으로 조립한다(Seoul 고정 — DSH-001). 파싱 불가면 nil.
+  def parse_schedule_time
+    date = params[:scheduled_date].to_s.strip
+    time = params[:scheduled_time].to_s.strip
+    return nil if date.blank? || time.blank?
+
+    Time.zone.parse("#{date} #{time}")
   end
 
   def draft_params

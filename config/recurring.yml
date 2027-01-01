@@ -34,3 +34,8 @@ production:
   fail_stale_connection_checks:
     command: "InstagramConnectionCheck.fail_stale_running!"
     schedule: every hour at minute 7
+  # 예약 발행 스캔 — 예약 시각이 지난 scheduled 초안을 발행 큐에 넣는다(PUB-007).
+  # due 행이 없으면 아무 것도 큐잉하지 않으므로 상시 호출에도 무해하다
+  publish_scheduled_post_drafts:
+    class: PublishScheduledPostDraftsJob
+    schedule: every minute

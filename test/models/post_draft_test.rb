@@ -244,4 +244,123 @@ class PostDraftTest < ActiveSupport::TestCase
     assert_equal "publishing", d.reload.status
     assert_nil d.failure_kind
   end
+
+  # === 예약 발행(PUB-007) ===
+
+  test "schedule!은 approved→scheduled로 전환하고 scheduled_at을 저장한다" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0) do
+      d = draft
+      d.approve!
+
+      at = Time.zone.local(2027, 1, 2, 18, 30, 0)
+      d.schedule!(at)
+
+      assert_equal "scheduled", d.reload.status
+      assert_equal at, d.scheduled_at
+      assert_not d.publish_due? # 미래 예약 — 아직 발행 대상 아님
+    end
+  end
+
+  test "schedule!은 과거·현재 시각을 거절하고 상태를 유지한다(PUB-007)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0) do
+      d = draft
+      d.approve!
+
+      error = assert_raises(PostDraft::InvalidTransition) { d.schedule!(1.minute.ago) }
+      assert_includes error.message, "미래"
+
+      assert_raises(PostDraft::InvalidTransition) { d.schedule!(Time.current) }
+      assert_equal "approved", d.reload.status
+      assert_nil d.scheduled_at
+    end
+  end
+
+  test "schedule!은 draft·publishing 등 다른 상태에서 거부한다" do
+    d = draft # draft 상태
+
+    error = assert_raises(PostDraft::InvalidTransition) { d.schedule!(1.hour.from_now) }
+
+    assert_includes error.message, "승인"
+    assert_equal "draft", d.reload.status
+  end
+
+  test "scheduled 상태에서 schedule!을 다시 부르면 예약 시각을 갱신한다(예약 변경)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0) do
+      d = draft
+      d.approve!
+      d.schedule!(Time.zone.local(2027, 1, 2, 18, 0, 0))
+
+      new_at = Time.zone.local(2027, 1, 3, 12, 0, 0)
+      d.schedule!(new_at)
+
+      assert_equal "scheduled", d.reload.status
+      assert_equal new_at, d.scheduled_at
+    end
+  end
+
+  test "publish_due?는 예약 시각이 지나면 true다(경계 — 1분 후 due)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0)
+    d = draft
+    d.approve!
+    d.schedule!(1.minute.from_now)
+
+    travel 1.minute
+    assert d.reload.publish_due?
+  ensure
+    travel_back
+  end
+
+  test "cancel_schedule!은 scheduled→approved로 복귀하고 scheduled_at을 비운다" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0) do
+      d = draft
+      d.approve!
+      d.schedule!(1.day.from_now)
+
+      d.cancel_schedule!
+
+      assert_equal "approved", d.reload.status
+      assert_nil d.scheduled_at
+    end
+  end
+
+  test "fail!(temporary)은 scheduled를 예약 해제해 approved+scheduled_at nil로 복귀시킨다(CRITICAL-1 — 재큐잉 루프 방지)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0)
+    d = draft(images_count: 0)
+    d.approve!
+    d.schedule!(1.minute.from_now)
+
+    d.fail!("temporary", "사진이 1장 이상 필요합니다")
+
+    assert_equal "approved", d.reload.status
+    assert_nil d.scheduled_at
+    assert_equal "temporary", d.failure_kind
+  ensure
+    travel_back
+  end
+
+  test "fail!(permission·rate_limit)은 scheduled를 failed로 고정한다(PUB-004)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0)
+    d = draft
+    d.approve!
+    d.schedule!(1.minute.from_now)
+
+    d.fail!("permission", "인스타 발행 권한이 없습니다")
+
+    assert_equal "failed", d.reload.status
+  ensure
+    travel_back
+  end
+
+  test "scheduled 상태도 mark_publishing!으로 발행을 시작할 수 있다(예약 발행 체인)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0)
+    d = draft
+    d.approve!
+    d.schedule!(1.minute.from_now)
+
+    travel 1.minute
+    d.reload.mark_publishing!
+    assert_equal "publishing", d.status
+  ensure
+    travel_back
+  end
 end

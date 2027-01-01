@@ -30,7 +30,7 @@
 
             <div class="min-w-0 flex-1 space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
-                <%= status_badge(post_draft_status_label(draft.status), tone: post_draft_badge_tone(draft.status), dot: true) %>
+                <%= status_badge(draft.status == "scheduled" ? "예약 발행 #{draft.scheduled_at.strftime("%m-%d %H:%M")}" : post_draft_status_label(draft.status), tone: post_draft_badge_tone(draft.status), dot: true) %>
                 <span class="text-xs text-gray-400">최종 수정 <%= l(draft.updated_at, format: :short) %></span>
               </div>
               <% if draft.failure_message.present? %>

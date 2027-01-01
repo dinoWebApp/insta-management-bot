@@ -87,11 +87,10 @@ class PostDrafts::PublishServiceTest < ActiveSupport::TestCase
   end
 
   test "PUB-006 — 24시간 발행 50건을 채우면 rate_limit 실패" do
-    travel_to(Time.zone.local(2026, 12, 29, 12, 0, 0)) do
-      50.times do
-        d = PostDraft.create!(description: "설명", images_count: 1, status: "published")
-        d.update!(published_at: 2.hours.ago)
-      end
+    travel_to(Time.zone.local(2026, 12, 29, 12, 0, 0))
+    50.times do
+      d = PostDraft.create!(description: "설명", images_count: 1, status: "published")
+      d.update!(published_at: 2.hours.ago)
     end
     draft = create_approved_draft!(images_count: 1)
 
@@ -101,6 +100,8 @@ class PostDrafts::PublishServiceTest < ActiveSupport::TestCase
     assert_equal "발행 한도(50건/24시간)를 채웠습니다", result.message
     assert_equal "rate_limit", draft.failure_kind
     assert_equal "approved", draft.reload.status
+  ensure
+    travel_back
   end
 
   test "PUB-006 — 24시간이 지난 발행은 한도에 세지 않는다" do
@@ -217,6 +218,41 @@ class PostDrafts::PublishServiceTest < ActiveSupport::TestCase
     assert_not_requested :get, %r{graph\.facebook\.com} # 폴링 없음 — 즉시 실패
   end
 
+  # === 예약 발행(PUB-007 — scheduled claim) ===
+
+  test "예약 발행 — scheduled+due 초안을 claim해 발행한다(scheduled_at은 비운다)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0)
+    draft = create_approved_draft!(images_count: 1, caption: "예약 발행 캡션")
+    draft.schedule!(1.minute.from_now)
+    stub_instagram_media_container(account_id: ConnectionTestData::ACCOUNT_ID, ids: [ "child-1" ])
+    stub_instagram_media_status(creation_id: "child-1", codes: [ "FINISHED" ])
+
+    travel 1.minute
+    result = PostDrafts::PublishService.new(draft: draft).call
+
+    assert result.ok?
+    assert_equal "published", draft.reload.status
+    assert_nil draft.scheduled_at # 발행 시작 시 예약 시각 정리
+  ensure
+    travel_back
+  end
+
+  test "scheduled이지만 예약 시각이 미래면 상태를 바꾸지 않고 거절한다(이중 확인)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0) do
+      draft = create_approved_draft!(images_count: 1)
+      draft.schedule!(1.hour.from_now)
+
+      result = PostDrafts::PublishService.new(draft: draft).call
+
+      assert_not result.ok?
+      assert_includes result.message, "예약 시각"
+      assert_equal "scheduled", draft.reload.status # 상태 불변
+      assert_not_nil draft.scheduled_at
+      assert_nil draft.failure_kind # 사유 기록 없음 — 스캔 잡 이중 방어일 뿐
+      assert_not_requested :post, %r{graph\.facebook\.com}
+    end
+  end
+
   private
 
   def create_approved_draft!(images_count:, caption: nil)
@@ -233,7 +269,7 @@ class PostDrafts::PublishServiceTest < ActiveSupport::TestCase
       alias_method :__where_before_cas_stub, :where
       def where(*args)
         relation = __where_before_cas_stub(*args)
-        if args.last.is_a?(Hash) && (args.last[:status] == "approved" || args.last["status"] == "approved")
+        if args.last.is_a?(Hash) && Array(args.last[:status] || args.last["status"]).include?("approved")
           relation.define_singleton_method(:update_all) { |_attrs| 0 }
         end
         relation

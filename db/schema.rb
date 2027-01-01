@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_044736) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_000000) do
   create_table "bot_settings", force: :cascade do |t|
     t.integer "singleton_key", default: 0, null: false
     t.boolean "enabled", default: false, null: false
@@ -187,7 +187,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_044736) do
     t.datetime "published_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "scheduled_at"
     t.index ["image_token"], name: "index_post_drafts_on_image_token", unique: true
+    t.index ["scheduled_at"], name: "index_post_drafts_on_scheduled_at"
     t.index ["status"], name: "index_post_drafts_on_status"
   end
 

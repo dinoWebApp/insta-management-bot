@@ -6,7 +6,7 @@
 # approved(승인) → publishing(발행 중) → published(발행 완료) / failed(사유 보존).
 # 이미지는 storage/uploads/<image_token>/<n>.jpg 파일로 저장한다(Active Storage 미사용).
 class PostDraft < ApplicationRecord
-  STATUSES = %w[draft generating approved publishing published failed].freeze
+  STATUSES = %w[draft generating approved scheduled publishing published failed].freeze
   # 발행 실패 사유(PUB-004): permission·rate_limit은 재시도 불가, temporary는 재발행 가능.
   FAILURE_KINDS = %w[permission rate_limit temporary].freeze
   MAX_IMAGES = 10
@@ -51,9 +51,36 @@ class PostDraft < ApplicationRecord
     transition_status!(from: "draft", to: "approved")
   end
 
-  # approved → publishing — 발행 시작(B웨이브).
+  # approved → scheduled — 예약 발행 등록(PUB-007). at이 미래가 아니면 거절한다.
+  # scheduled 상태에서 다시 호출하면 예약 시각을 갱신한다(예약 변경).
+  def schedule!(at)
+    raise InvalidTransition, "승인 상태에서만 예약할 수 있습니다 (현재: #{status})" unless %w[approved scheduled].include?(status)
+    raise InvalidTransition, "예약 시각은 현재보다 미래여야 합니다" if at.blank? || at <= Time.current
+
+    self.scheduled_at = at
+    self.status = "scheduled"
+    save!
+  end
+
+  # scheduled → approved — 예약 취소. 예약 시각도 비운다.
+  def cancel_schedule!
+    transition_status!(from: "scheduled", to: "approved")
+    update!(scheduled_at: nil)
+  end
+
+  # scheduled이고 예약 시각이 지났는가 — 예약 스캔 잡이 발행 큐잉 판정에 쓴다.
+  def publish_due?
+    status == "scheduled" && scheduled_at.present? && scheduled_at <= Time.current
+  end
+
+  # approved·scheduled → publishing — 발행 시작(B웨이브). scheduled도 예약 시각이
+  # 지났다면 발행 체인에 들어갈 수 있다(PUB-007).
   def mark_publishing!
-    transition_status!(from: "approved", to: "publishing")
+    unless %w[approved scheduled].include?(status)
+      raise InvalidTransition, "approved·scheduled 상태에서만 전환할 수 있습니다 (현재: #{status})"
+    end
+
+    update!(status: "publishing")
   end
 
   # publishing → published — Instagram이 성공 응답(id)을 돌려준 직후에만 호출된다.
@@ -65,12 +92,16 @@ class PostDraft < ApplicationRecord
 
   # 발행 실패 기록(PUB-004). publishing → failed로 고정하되, temporary는
   # approved로 되돌려 재발행이 가능하게 한다(사유는 failure_kind·failure_message에 보존).
-  # publishing이 아닌 상태(예: 잡 중단 후 재실행)에서는 상태를 바꾸지 않고 사유만 남긴다.
+  # scheduled(CRITICAL-1 — 예약 발행 가드 실패)도 temporary면 예약을 해제해
+  # approved+scheduled_at nil로 복귀시킨다 — 두지 않으면 스캔 잡이 매분 재큐잉 루프에 빠진다.
+  # permission·rate_limit은 failed로 고정한다. 그 외 상태(예: 잡 중단 후 재실행)에서는
+  # 상태를 바꾸지 않고 사유만 남긴다.
   def fail!(kind, message)
     raise ArgumentError, "알 수 없는 실패 사유입니다: #{kind}" unless FAILURE_KINDS.include?(kind)
 
-    if status == "publishing"
+    if status == "publishing" || status == "scheduled"
       self.status = kind == "temporary" ? "approved" : "failed"
+      self.scheduled_at = nil if status == "approved"
     end
     self.failure_kind = kind
     self.failure_message = message

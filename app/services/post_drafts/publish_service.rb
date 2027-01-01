@@ -22,7 +22,14 @@ class PostDrafts::PublishService
   end
 
   def call
-    return Result.new(false, "승인된 초안만 발행할 수 있습니다") unless @draft.status == "approved" # PUB-001
+    # PUB-001·PUB-007 — 승인 초안 또는 예약 시각이 지난 scheduled 초안만 발행한다.
+    # scheduled이 아직 미래면 상태를 바꾸지 않고 거절한다(예약 스캔 잡 이중 방어).
+    unless %w[approved scheduled].include?(@draft.status)
+      return Result.new(false, "승인된 초안만 발행할 수 있습니다")
+    end
+    if @draft.status == "scheduled" && !@draft.publish_due?
+      return Result.new(false, "아직 예약 시각이 되지 않았습니다")
+    end
 
     guard_failure("temporary", "사진이 1장 이상 필요합니다") unless images_valid?
     guard_failure("rate_limit", "발행 한도(50건/24시간)를 채웠습니다") if rate_limited?
@@ -47,12 +54,14 @@ class PostDrafts::PublishService
 
   private
 
-  # TOCTOU 방어(SendRepliesJob의 update_all CAS 패턴 준용) — approved에서 publishing으로의
-  # 전환을 한 문으로 원자적으로 처리한다. 더블클릭으로 잡이 2개 큐잉돼도 한쪽만 통과한다.
+  # TOCTOU 방어(SendRepliesJob의 update_all CAS 패턴 준용) — approved·scheduled에서
+  # publishing으로의 전환을 한 문으로 원자적으로 처리한다. 더블클릭으로 잡이 2개 큐잉돼도
+  # 한쪽만 통과한다. scheduled 행은 예약 시각이 지났다는 조건을 CAS에 포함해 이중 확인한다.
   # 사유를 기록하지 않는다 — 경합 패배는 실패가 아니라 '다른 잡이 이미 발행 중'이다.
   def claim_publishing
-    changed = PostDraft.where(id: @draft.id, status: "approved")
-                       .update_all(status: "publishing", updated_at: Time.current)
+    scope = PostDraft.where(id: @draft.id, status: %w[approved scheduled])
+    scope = scope.where(scheduled_at: ..Time.current) if @draft.status == "scheduled"
+    changed = scope.update_all(status: "publishing", scheduled_at: nil, updated_at: Time.current)
     @draft.reload if changed == 1 # 메모리 동기 — 수동 대입은 dirty가 지워져 fail!이 status를 못 쓴다
     changed == 1
   end

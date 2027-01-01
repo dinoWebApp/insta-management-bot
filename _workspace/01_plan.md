@@ -1,24 +1,39 @@
-# 플랜 — 모바일 내비 햄버거 메뉴+작성 화면 배치 정리(2026-12-29)
+# 플랜 — 게시글 예약 발행(2027-01-01)
 
-- 모드: 절약(lite) · 규모: **Standard** · 배치 이름: 모바일 내비 햄버거
+- 모드: 절약(lite) · 규모: **Standard** · 배치 이름: 게시글 예약 발행
 
-## 운영 실측(아이폰 폭)
+## 배경(공식 API 확인 2026-12-29)
 
-- 모바일 상단 가로 내비 6개가 좁은 폭에서 글자 단위로 짜부라짐("대시보/드") — Batch F 버튼 줄바꿈과 같은 뿌리(whitespace-nowrap 부재)
-- 사용자 지시: 가로 내비 대신 **햄버거 사이드바**로
-- 게시글 작성 new 화면: 소개 문구와 [새 초안] 버튼이 좌우 나란히 → 문구가 세로로 짜부라짐 — 모바일에선 세로 스택
+인스타 콘텐츠 발행 API는 예약 파라미터가 없다(media_publish 즉시 발행) — 업계 표준 방식인 **우리 앱이 예약 시각을 보관→시각에 발행 체인 실행**으로 구현. 기존 PublishService·PUB-001~006 재사용.
 
 ## 설계
 
-1. **레이아웃(app/views/layouts/application.html.erb) 모바일 헤더 교체**:
-   - 기존: 브랜드+로그아웃 버튼+가로 내비 pills 6개(짜부라짐)
-   - 변경: 브랜드+**햄버거 버튼(☰)** — `<details>` 네이티브 접힘(Drive off·JS 불필요 — 앱의 details 패턴 준용): 패널에 내비 6항목(현재 화면 강조 유지)+로그아웃(button_to form — details 안 폼은 유효). 패널은 헤더 아래 absolute 전폭 백판(白色·경계·z-20)
-   - md 이상 데스크톱 사이드바는 무변경
-   - 햄버거 아이콘: 인라인 SVG 3줄(이모지 대신)·접힘 상태 표시
-2. **new.html.erb 헤더 행**: 소개 문구+[새 초안] 버튼 좌우 나란히 → `flex-col sm:flex-row` 세로 스택(모바일에서 문구 전폭·버튼 아래)
-3. **Tailwind 재빌드**(로컬 검증 서버 반영용 — 배포 이미지는 빌드 시 자동)
-4. 테스트: 레이아웃은 시스템 테스트 없음 — 컨트롤러 스코프 회귀만(뷰 변경은 컨트롤러 로직 무관)·브라우저 실측(390px: 햄버거 열기/닫기·내비 이동·현재 강조·로그아웃·new 배치)은 오케스트레이터
+1. **마이그레이션**: post_drafts에 `scheduled_at`(datetime·nullable) 추가(추가 전용).
+2. **상태**: STATUSES에 `scheduled` 추가 — draft →(승인·예약) approved →(예약 저장) scheduled →(시각 도래) publishing → published. 취소: scheduled→approved(scheduled_at nil).
+3. **모델**: `schedule!(at)`(approved→scheduled·at=시각·**at > Time.current 검증** — 과거 거절)·`cancel_schedule!`(scheduled→approved·scheduled_at nil)·STATUSES·badges용 확인 헬퍼(scheduled_at 미래=scheduled 상태와 정합).
+4. **주기 잡**: config/recurring.yml에 1분 주기 `publish_scheduled_drafts`(PublishScheduledPostDraftsJob — 기존 recurring.yml 문법 준수) → `PostDrafts::PublishDueService` 또는 잡 내 스캔: `status: "scheduled", scheduled_at: ..Time.current` → 건별 기존 PublishPostDraftJob(또는 PublishService) 실행 — **기존 발행 체인·오류 3분류 그대로**(지연 발행 시 failure_kind temporary 문구).
+5. **발행 진입(CAS) 확장**: PublishService claim을 `status IN (approved, scheduled)`+scheduled는 `scheduled_at <= now` 이중 확인으로 — 이중 발행 방어(CAS) 유지. 컨트롤러 승인 CAS도 draft→approved 유지.
+6. **컨트롤러 액션**:
+   - 승인·지금 발행(기존 publish 액션 — 무변경)
+   - **승인·예약 발행**: params `scheduled_date`(date)+`scheduled_time`(time) → 서버에서 합쳐 Time.zone.parse(Seoul) → approve!+schedule! — **iOS datetime-local 대신 date+time 분리 input**(iOS Safari 호환)
+   - **예약 취소**(member POST): cancel_schedule! → approved 복귀
+   - **예약 변경**: 취소+재예약(같은 파라미터 처리)
+   - 과거 시각·파싱 실패: 한글 안내 거절
+7. **화면(edit.html.erb)**:
+   - status draft: [승인·지금 발행] + 날짜/시각 input + [승인·예약 발행]
+   - status scheduled: 배지 "예약 발행 N월 N일 HH:MM" + [예약 취소] + 날짜/시각 input + [예약 변경]
+   - 목록 배지: scheduled → "예약 발행 MM-DD HH:MM"(application_helper 라벨/톤 추가)
+8. **PUB 규칙(PRD 19.8)**: PUB-007 예약 발행은 지정 시각 이전에 발행하지 않는다 · PUB-008 예약 시각은 현재 이후로만 설정한다(과거 거절).
+9. **PRD**: 8.6(상태 scheduled)·9.7(예약 UI)·11.5(scheduled_at 열)·19.8(PUB-007~008)·F10 — 오케스트레이터.
+
+## 테스트
+
+- 모델: schedule!/cancel_schedule! 전이·과거 시각 거절·STATUSES
+- 예약 스캔: due 발행·미래 스킵·scheduled_at 과거 지연 발행
+- 발행 CAS: scheduled 상태 claim·이중 확인
+- 컨트롤러: 승인·예약 파라미터 합성(Seoul)·과거 거절·취소·변경·기존 즉시 발행 회귀
+- recurring 등록 확인(파일 검증)
 
 ## 검증
 
-- 스코프: post_drafts_controller_test 회귀 + rubocop → 게이트(전체·Brakeman) → 브라우저 실측(390px· 데스크톱 1280px 양쪽)
+- 스코프: 모델·잡/서비스·컨트롤러 테스트+RuboCop → 게이트(전체·Brakeman) → **브라우저 실측**(예약 설정→배지→취소→재예약; 실제 발행은 스텁 잡으로) → 보고(배포는 별도 요청 — 미배포분 재생성 라벨·이모지 정합 포함)

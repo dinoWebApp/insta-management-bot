@@ -48,6 +48,62 @@ class PublishPostDraftJobTest < ActiveSupport::TestCase
     end
   end
 
+  test "예약 취소 후 실행 — 예약 시각 인자가 있으면 스킵한다(WARNING-1)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0)
+    draft = approved_draft!(images_count: 1)
+    draft.schedule!(1.minute.from_now)
+
+    scheduled_at = draft.scheduled_at
+    draft.cancel_schedule! # 스캔이 큐잉한 직후 운영자가 취소하는 경합
+
+    perform_enqueued_jobs do
+      PublishPostDraftJob.perform_later(draft.id, scheduled_at)
+    end
+
+    assert_equal "approved", draft.reload.status # 발행되지 않음
+    assert_nil draft.published_at
+    assert_not_requested :post, %r{graph\.facebook\.com} # 외부 호출 0
+  ensure
+    travel_back
+  end
+
+  test "예약 변경 후 기존 인자로 실행 — 스킵한다(WARNING-1)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0)
+    draft = approved_draft!(images_count: 1)
+    draft.schedule!(1.minute.from_now)
+
+    old_scheduled_at = draft.scheduled_at
+    travel 30.seconds
+    draft.schedule!(1.hour.from_now) # 예약 시각 변경
+
+    perform_enqueued_jobs do
+      PublishPostDraftJob.perform_later(draft.id, old_scheduled_at)
+    end
+
+    assert_equal "scheduled", draft.reload.status
+    assert_nil draft.published_at
+    assert_not_requested :post, %r{graph\.facebook\.com}
+  ensure
+    travel_back
+  end
+
+  test "scheduled+due와 예약 시각 인자가 일치하면 발행한다(스캔 경로 회귀)" do
+    travel_to Time.zone.local(2027, 1, 1, 9, 0, 0)
+    draft = approved_draft!(images_count: 1)
+    draft.schedule!(1.minute.from_now)
+    stub_instagram_media_container(account_id: ConnectionTestData::ACCOUNT_ID, ids: [ "child-1" ])
+    stub_instagram_media_status(creation_id: "child-1", codes: [ "FINISHED" ])
+
+    travel 1.minute
+    perform_enqueued_jobs do
+      PublishPostDraftJob.perform_later(draft.id, draft.scheduled_at)
+    end
+
+    assert_equal "published", draft.reload.status
+  ensure
+    travel_back
+  end
+
   test "잡은 재시도를 두지 않는다(PUB-004 — 운영자 [다시 발행])" do
     # retry_on 매크로를 쓰지 않았음을 소스로 확인한다(재시도 상한 규약).
     source = File.read(Rails.root.join("app/jobs/publish_post_draft_job.rb"))

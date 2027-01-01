@@ -1,14 +1,15 @@
 {
-  "request": "캡션 이모지 맥락 정합 — Standard(실사용: 나박김치에 무관한 이모지)",
+  "request": "게시글 예약 발행 — Standard(2027-01-01)",
   "mode": "lite",
   "scale": "Standard",
   "currentPhase": "awaiting_deploy",
   "awaitingApproval": false,
   "plan": "_workspace/01_plan.md",
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2027-01-01",
   "result": {
-    "gate": "856 runs 3605 assertions 0 failures · RuboCop 0 · Brakeman 0",
-    "review": "1차 CHANGES_REQUESTED(CRITICAL: 공용 그룹 끝 교체 덮어쓰기·W2 예시 멘션 미마스킹) → 수정 → 재검토 APPROVED"
+    "gate": "884 runs 3717 assertions 0 failures · RuboCop 0 · Brakeman 0",
+    "review": "1차 CHANGES_REQUESTED(CRITICAL: 예약 가드 실패 무한 재큐잉 루프·W2건) → 수정 → 재검토 APPROVED",
+    "browser": "draft 상태 예약 카드 렌더 조건 결함 발견·해소 → 예약 설정·취소 전 경로 실측"
   },
-  "notes": ["배포는 사용자 요청 시 — 초안 재생성 라벨+UX 3건+플로우 통합 미배포분 포함"]
+  "notes": ["배포는 사용자 요청 시 — 초안 재생성 라벨·캡션 이모지 정합(미배포분)과 함께", "운영 배포 시 post_drafts scheduled_at 마이그레이션 자동 반영"]
 }
