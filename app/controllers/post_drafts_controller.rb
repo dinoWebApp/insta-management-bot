@@ -6,9 +6,14 @@
 class PostDraftsController < ApplicationController
   before_action :set_post_draft, only: %i[edit update add_image generate_caption publish schedule cancel_schedule destroy]
 
+  # 상태 탭 필터(9.7 목록) — all은 필터 없음. scheduled 탭만 예약 시각 임박순(운영 실사용 요구).
+  TAB_FILTERS = { "all" => nil, "drafting" => %w[draft generating], "approved" => %w[approved],
+                  "scheduled" => %w[scheduled], "published" => %w[published],
+                  "failed" => %w[failed] }.freeze
+
   def index
     PostDraft.fail_stale_publishing! # 중단된 발행(publishing 10분+)을 approved로 복귀 — M1
-    @post_drafts = PostDraft.order(created_at: :desc)
+    @post_drafts = filtered_drafts
   end
 
   def new
@@ -160,6 +165,17 @@ class PostDraftsController < ApplicationController
 
   private
 
+  # 탭 필터·정렬(9.7 목록) — 값이 TAB_FILTERS에 없으면 all 폴백. scheduled만 예약 시각 임박순.
+  def filtered_drafts
+    statuses = TAB_FILTERS.fetch(params[:tab].to_s.presence || "all", TAB_FILTERS["all"])
+    scope = statuses ? PostDraft.where(status: statuses) : PostDraft.all
+    if statuses == TAB_FILTERS["scheduled"]
+      scope.order(scheduled_at: :asc)
+    else
+      scope.order(created_at: :desc)
+    end
+  end
+
   def set_post_draft
     @post_draft = PostDraft.find(params[:id])
   end
@@ -205,10 +221,12 @@ class PostDraftsController < ApplicationController
     permitted = params.expect(post_draft: %i[description memo caption])
     # 캡션 직접 수정은 작성 중(draft)일 때만 허용한다 — 생성 중(generating)에 바꾸면
     # 잡이 돌려주는 초안과 충돌한다. generating에서 캡션을 보내면 명시적으로 거절한다.
-    if permitted[:caption].present? && @post_draft.status != "draft"
+    if permitted[:caption].present? && @post_draft.status == "generating"
       raise PostDraft::InvalidTransition, "초안 생성 중에는 캡션을 수정할 수 없습니다"
     end
-    permitted.delete(:caption) unless @post_draft.status == "draft"
+    # 캡션 수정은 발행 전까지 허용한다 — scheduled는 발행 예정 상태(PUB-001)라 수정 안전.
+    # generating은 여전히 거절 — 잡이 돌려주는 초안과 충돌한다.
+    permitted.delete(:caption) unless %w[draft scheduled].include?(@post_draft.status)
     # 아직 캡션이 없는 초안(생성 전)에는 화면에 캡션 편집칸이 없다 — caption 파라미터가 와도 무시한다.
     permitted.delete(:caption) if permitted[:caption].present? && @post_draft.caption.blank?
     permitted

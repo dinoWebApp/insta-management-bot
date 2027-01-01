@@ -76,6 +76,55 @@ class PostDraftsControllerTest < ActionDispatch::IntegrationTest
     assert_match ApplicationHelper::POST_DRAFT_STATUS_LABELS.fetch(record.status), response.body
   end
 
+  # --- 상태 탭(9.7 목록) ---
+
+  test "tab=scheduled은 scheduled만 예약 시각 임박순으로 보여준다" do
+    log_in_as
+    later = draft(status: "scheduled", scheduled_at: 2.days.from_now, caption: "늦은 예약")
+    sooner = draft(status: "scheduled", scheduled_at: 1.day.from_now, caption: "가까운 예약")
+    draft(status: "published", caption: "이미 올라감")
+    get post_drafts_path, params: { tab: "scheduled" }
+    assert_response :success
+    assert_match "가까운 예약", response.body
+    assert_match "늦은 예약", response.body
+    assert_no_match "이미 올라감", response.body
+    # 임박한 예약(sooner)이 먼저 렌더되는지 — DOM 순서 단언
+    assert_operator response.body.index("가까운 예약"), :<, response.body.index("늦은 예약")
+  end
+
+  test "tab=drafting은 draft·generating을 포함하고 published를 배제한다" do
+    log_in_as
+    draft(caption: "작성 중 초안")
+    draft(status: "generating", caption: "생성 중 초안")
+    draft(status: "published", caption: "이미 올라감")
+    get post_drafts_path, params: { tab: "drafting" }
+    assert_response :success
+    assert_match "작성 중 초안", response.body
+    assert_match "생성 중 초안", response.body
+    assert_no_match "이미 올라감", response.body
+  end
+
+  test "tab=published는 published만 보여준다" do
+    log_in_as
+    done = draft(status: "published", caption: "완료 게시물")
+    draft(caption: "작성 중 초안")
+    get post_drafts_path, params: { tab: "published" }
+    assert_response :success
+    assert_match "완료 게시물", response.body
+    assert_no_match "작성 중 초안", response.body
+  end
+
+  test "tab 무관값은 all로 폴백해 전체를 보여준다" do
+    log_in_as
+    draft(caption: "작성 중 초안")
+    done = draft(status: "published", caption: "완료 게시물")
+    get post_drafts_path, params: { tab: "bogus" }
+    assert_response :success
+    assert_match "작성 중 초안", response.body
+    assert_match "완료 게시물", response.body
+    assert_equal done.caption, "완료 게시물"
+  end
+
   test "create는 description 필수 — 빈 값이면 422로 new를 다시 그린다" do
     log_in_as
     assert_no_difference "PostDraft.count" do
@@ -153,6 +202,24 @@ class PostDraftsControllerTest < ActionDispatch::IntegrationTest
     record.reload
     assert_equal "설명만 바꿈", record.description
     assert_nil record.caption
+  end
+
+  test "update는 scheduled 초안의 caption 수정을 저장한다(발행 전까지 수정 가능 — PUB-001)" do
+    log_in_as
+    record = draft(status: "scheduled", scheduled_at: 1.day.from_now, caption: "예약된 캡션")
+    patch post_draft_path(record), params: { post_draft: { caption: "예약 변경한 캡션" } }
+    assert_redirected_to edit_post_draft_path(record)
+    record.reload
+    assert_equal "예약 변경한 캡션", record.caption
+  end
+
+  test "scheduled 초안의 index 행에는 이어서 편집 버튼이 노출된다(운영 실측 — [삭제]만 보이던 결함)" do
+    log_in_as
+    draft(status: "scheduled", scheduled_at: 1.day.from_now, caption: "예약된 캡션")
+    get post_drafts_path, params: { tab: "scheduled" }
+    assert_response :success
+    assert_match "이어서 편집", response.body
+    assert_match edit_post_draft_path(PostDraft.find_by(status: "scheduled")), response.body
   end
 
   # --- 사진 추가(JS fetch JSON 전용) ---

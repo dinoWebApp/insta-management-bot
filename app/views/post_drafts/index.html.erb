@@ -7,9 +7,38 @@
     <%= link_to "새 초안", new_post_draft_path, class: "shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
   </div>
 
+  <%# 상태 탭 6종(9.7 목록) — 댓글함 탭 칩 스타일 준용. whitespace-nowrap으로 글자 짜부라짐 방지(Batch F 교훈).
+      탭별 카운트는 표시하지 않는다(최소 변경). %>
+  <% tab_labels = {
+    "all" => "전체",
+    "drafting" => "작성 중",
+    "approved" => "승인 대기",
+    "scheduled" => "예약 발행",
+    "published" => "발행 완료",
+    "failed" => "실패"
+  } %>
+  <% current_tab = params[:tab].to_s.presence if PostDraftsController::TAB_FILTERS.key?(params[:tab].to_s) %>
+  <nav class="flex gap-2 overflow-x-auto pb-1" aria-label="상태 필터">
+    <% tab_labels.each do |key, label| %>
+      <% active = key == (current_tab || "all") %>
+      <%= link_to key == "all" ? post_drafts_path : post_drafts_path(tab: key),
+            class: "whitespace-nowrap rounded-full #{active ? 'bg-indigo-600 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm' : 'border border-gray-300 bg-white px-3.5 py-1.5 text-sm font-medium text-gray-600 hover:border-gray-400 hover:bg-gray-50'}" do %>
+        <%= label %>
+      <% end %>
+    <% end %>
+  </nav>
+
   <% if @post_drafts.empty? %>
     <div class="rounded-xl border border-gray-200 bg-white p-12 text-center">
-      <p class="text-sm text-gray-500">아직 만든 초안이 없습니다. [새 초안]을 눌러 첫 게시글을 준비해 보세요.</p>
+      <% tab_empty_messages = {
+        "all" => "아직 만든 초안이 없습니다. [새 초안]을 눌러 첫 게시글을 준비해 보세요.",
+        "drafting" => "작성 중인 초안이 없습니다.",
+        "approved" => "승인 대기 초안이 없습니다 — 초안에서 [승인·업로드]를 눌러 주세요.",
+        "scheduled" => "예약된 발행이 없습니다 — 초안에서 승인·예약 발행을 눌러 주세요.",
+        "published" => "발행 완료 게시물이 없습니다.",
+        "failed" => "실패한 발행이 없습니다."
+      } %>
+      <p class="text-sm text-gray-500"><%= tab_empty_messages.fetch(current_tab || "all") %></p>
     </div>
   <% else %>
     <div class="space-y-3">
@@ -46,7 +75,8 @@
 
             <div class="flex shrink-0 flex-wrap items-center gap-2">
               <% case draft.status %>
-              <% when "draft" %>
+              <% when "draft", "scheduled" %>
+                <%# scheduled도 발행 전이라 캡션·설명 수정이 가능 — [이어서 편집]을 노출한다(운영 실측: [삭제]만 보이던 결함) %>
                 <%= link_to "이어서 편집", edit_post_draft_path(draft), class: "whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
               <% when "generating" %>
                 <%= link_to "상태 보기", edit_post_draft_path(draft), class: "whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" %>

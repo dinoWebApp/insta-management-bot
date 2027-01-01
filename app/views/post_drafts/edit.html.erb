@@ -111,7 +111,9 @@
   <%# 폼 중첩 금지(HTML 규격 — button_to가 form_with 안에 있으면 브라우저가 안쪽 form을 버려
       [초안 생성]·[승인·업로드]가 수정 폼 제출로 빨려들어 동작하지 않는다 — 3100 실측).
       button_to는 form 바깥(같은 카드 div 안)에 둔다. %>
-  <% if @post_draft.status == "draft" %>
+  <% if %w[draft scheduled].include?(@post_draft.status) %>
+    <%# scheduled도 캡션·설명을 수정할 수 있다 — 예약 발행 전이라 수정이 안전(PUB-001).
+        폼 밖 행 작업(초안 생성·승인·업로드)은 draft에서만 나온다(scheduled는 아래 예약 변경 폼이 담당). %>
     <div class="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
       <%= form_with model: @post_draft, class: "space-y-4" do |form| %>
         <div>
@@ -158,21 +160,23 @@
                 class: "rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
         </div>
       <% end %>
-      <%# 폼 밖 행 작업 — 초안 생성(백그라운드 잡)·승인·업로드(확인 단계 포함, PRD 9.7).
-          사진이 없으면 승인·업로드 대신 업로드 안내(0장이면 컨트롤러도 거절한다) %>
-      <div class="flex flex-wrap items-center gap-2">
-        <%# 캡션이 있으면 "초안 재생성" — 이전 문구는 이력으로 남는다(RPL-011과 같은 이력 방식) %>
-        <%= button_to @post_draft.caption.present? ? "초안 재생성" : "초안 생성", generate_caption_post_draft_path(@post_draft), method: :post,
-              data: { turbo_frame: "_top" },
-              class: "rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100" %>
-        <% if @post_draft.images_count.positive? %>
-          <%= button_to "승인·업로드", publish_post_draft_path(@post_draft), method: :post,
-                data: { turbo_confirm: "이 초안을 인스타그램에 캐러셀로 발행할까요?", turbo_frame: "_top" },
-                class: "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
-        <% else %>
-          <span class="text-xs text-gray-500">사진을 업로드해 주세요 — 사진이 있어야 발행할 수 있습니다.</span>
-        <% end %>
-      </div>
+      <% if @post_draft.status == "draft" %>
+        <%# 폼 밖 행 작업 — 초안 생성(백그라운드 잡)·승인·업로드(확인 단계 포함, PRD 9.7).
+            사진이 없으면 승인·업로드 대신 업로드 안내(0장이면 컨트롤러도 거절한다). scheduled는 이 행 없음 %>
+        <div class="flex flex-wrap items-center gap-2">
+          <%# 캡션이 있으면 "초안 재생성" — 이전 문구는 이력으로 남는다(RPL-011과 같은 이력 방식) %>
+          <%= button_to @post_draft.caption.present? ? "초안 재생성" : "초안 생성", generate_caption_post_draft_path(@post_draft), method: :post,
+                data: { turbo_frame: "_top" },
+                class: "rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100" %>
+          <% if @post_draft.images_count.positive? %>
+            <%= button_to "승인·업로드", publish_post_draft_path(@post_draft), method: :post,
+                  data: { turbo_confirm: "이 초안을 인스타그램에 캐러셀로 발행할까요?", turbo_frame: "_top" },
+                  class: "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" %>
+          <% else %>
+            <span class="text-xs text-gray-500">사진을 업로드해 주세요 — 사진이 있어야 발행할 수 있습니다.</span>
+          <% end %>
+        </div>
+      <% end %>
     </div>
   <% elsif @post_draft.caption.present? %>
     <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
