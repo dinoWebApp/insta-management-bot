@@ -1,15 +1,12 @@
 {
-  "request": "게시글 예약 발행 — Standard(2027-01-01)",
+  "request": "게시글 작성 목록 상태 탭 6종 — Fast(2027-01-01)",
   "mode": "lite",
-  "scale": "Standard",
-  "currentPhase": "awaiting_deploy",
+  "scale": "Fast",
+  "currentPhase": "phase_3_implementation",
   "awaitingApproval": false,
   "plan": "_workspace/01_plan.md",
   "updatedAt": "2027-01-01",
-  "result": {
-    "gate": "884 runs 3717 assertions 0 failures · RuboCop 0 · Brakeman 0",
-    "review": "1차 CHANGES_REQUESTED(CRITICAL: 예약 가드 실패 무한 재큐잉 루프·W2건) → 수정 → 재검토 APPROVED",
-    "browser": "draft 상태 예약 카드 렌더 조건 결함 발견·해소 → 예약 설정·취소 전 경로 실측"
-  },
-  "notes": ["배포는 사용자 요청 시 — 초안 재생성 라벨·캡션 이모지 정합(미배포분)과 함께", "운영 배포 시 post_drafts scheduled_at 마이그레이션 자동 반영"]
+  "notes": [
+    "탭 6종: 전체·작성 중(draft+generating)·승인 대기(approved)·예약 발행(scheduled_at asc)·발행 완료·실패 — 댓글함 탭 패턴(overflow-x-auto·whitespace-nowrap)·탭별 빈 화면 문구"
+  ]
 }

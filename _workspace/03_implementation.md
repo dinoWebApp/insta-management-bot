@@ -1,16 +1,6 @@
 
-## 리뷰 루프(1차 CHANGES_REQUESTED → 재검토 APPROVED)
+## 예약 초안 편집 불가 결함(2027-01-01 — 운영 실측 "예약된 게시물이 수정이 안 됩니다")
 
-| 등급 | 내용 | 해소 |
-|:---|:---|:---|
-| CRITICAL | 예약 초안 가드 실패(사진 0장·한도 도달·연결 비활성) 시 상태가 scheduled로 잔존 → 스캔이 매분 재큐잉하는 **무한 재시도 루프**(리뷰어 테스트 실행 재현) | ① schedule 액션에서 사진 0장 거절(원천 차단) ② fail!이 scheduled도 전이 — temporary→approved+예약 해제(재발행 가능)·permission/rate_limit→failed 고정. 2틱 시나리오 회귀 테스트 |
-| W1 | 스캔 큐잉 직후 예약 취소 시 취소가 무시되고 즉시 발행되는 경합 | 스캔 잡이 scheduled_at을 잡 인자로 전달 → 실행 시 상태·시각 불일치면 스킵(취소·변경·이미 발행 모두 커버) |
-| W2 | 비정형 date/time 직접 POST → 500 | schedule rescue에 ArgumentError → 한글 안내 303 |
-
-- 재검토 APPROVED(순수 Ruby 재검증 포함)·답글·기존 즉시 발행 회귀 없음
-
-## 브라우저 실측(3100 — 예약 흐름)
-
-- draft 상태에서도 **예약 카드가 렌더되지 않는 뷰 조건 결함 발견·해소**(approved/scheduled 한정 → draft 포함으로 확장 — 승인과 예약을 한 화면에서 선택 가능하게. 실사용 진입 경로 확보)
-- 사진 업로드(200·카운터)→날짜/시각 입력(미래)→[승인·예약 발행]→"예약 발행" 배지·안내 표시→[예약 취소]→"승인 대기" 복귀 — 전 경로 통과
-- 검증 환경 함정: 3100 포트에 서버 프로세스 2개가 공존(재시작 미완전) → 세션 서명 키 불일치로 로그인이 무단 해제되는 현상(전체 kill 후 단일 인스턴스 기동으로 해소)
+- **원인 3겹**: ① index 상태 case에 scheduled 분기 없음(편집 버튼 없이 삭제만) ② update 캡션 허용이 draft 한정(scheduled 저장 무시) ③ **첫 가드가 status != "draft"면 raise** — scheduled도 조용히 튕겨냄(2번 수정만으론 실패하는 3중 차단) ④ edit 캡션 편집 카드도 draft 전용 렌더
+- 해소: index scheduled 행 [이어서 편집] 노출·캡션 허용 draft+scheduled 확장(generating 거절 유지)·첫 가드 generating 한정 정정·편집 카드 draft+scheduled 렌더(행 작업 버튼은 draft 전용 유지 — 컨트롤러 한정과 정합)
+- PUB-001 정합: scheduled는 발행 예정 상태라 캡션 수정 안전(발행은 시각 도래 시 현재 캡션으로 수행)

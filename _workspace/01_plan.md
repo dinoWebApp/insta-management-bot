@@ -1,39 +1,29 @@
-# 플랜 — 게시글 예약 발행(2027-01-01)
+# 플랜 — 게시글 작성 목록 상태 탭(2027-01-01)
 
-- 모드: 절약(lite) · 규모: **Standard** · 배치 이름: 게시글 예약 발행
+- 모드: 절약(lite) · 규모: **Fast** · 배치 이름: 작성 목록 상태 탭
 
-## 배경(공식 API 확인 2026-12-29)
+## 요청(운영 실사용 2건)
 
-인스타 콘텐츠 발행 API는 예약 파라미터가 없다(media_publish 즉시 발행) — 업계 표준 방식인 **우리 앱이 예약 시각을 보관→시각에 발행 체인 실행**으로 구현. 기존 PublishService·PUB-001~006 재사용.
+1. "예약 발행" 필터 탭 — 예약된 초안만 예약 시각 순(임박 먼저)
+2. 게시물 목록을 **승인돼서 올라간 목록 / 아직 승인되지 않은 목록**으로 분리
 
 ## 설계
 
-1. **마이그레이션**: post_drafts에 `scheduled_at`(datetime·nullable) 추가(추가 전용).
-2. **상태**: STATUSES에 `scheduled` 추가 — draft →(승인·예약) approved →(예약 저장) scheduled →(시각 도래) publishing → published. 취소: scheduled→approved(scheduled_at nil).
-3. **모델**: `schedule!(at)`(approved→scheduled·at=시각·**at > Time.current 검증** — 과거 거절)·`cancel_schedule!`(scheduled→approved·scheduled_at nil)·STATUSES·badges용 확인 헬퍼(scheduled_at 미래=scheduled 상태와 정합).
-4. **주기 잡**: config/recurring.yml에 1분 주기 `publish_scheduled_drafts`(PublishScheduledPostDraftsJob — 기존 recurring.yml 문법 준수) → `PostDrafts::PublishDueService` 또는 잡 내 스캔: `status: "scheduled", scheduled_at: ..Time.current` → 건별 기존 PublishPostDraftJob(또는 PublishService) 실행 — **기존 발행 체인·오류 3분류 그대로**(지연 발행 시 failure_kind temporary 문구).
-5. **발행 진입(CAS) 확장**: PublishService claim을 `status IN (approved, scheduled)`+scheduled는 `scheduled_at <= now` 이중 확인으로 — 이중 발행 방어(CAS) 유지. 컨트롤러 승인 CAS도 draft→approved 유지.
-6. **컨트롤러 액션**:
-   - 승인·지금 발행(기존 publish 액션 — 무변경)
-   - **승인·예약 발행**: params `scheduled_date`(date)+`scheduled_time`(time) → 서버에서 합쳐 Time.zone.parse(Seoul) → approve!+schedule! — **iOS datetime-local 대신 date+time 분리 input**(iOS Safari 호환)
-   - **예약 취소**(member POST): cancel_schedule! → approved 복귀
-   - **예약 변경**: 취소+재예약(같은 파라미터 처리)
-   - 과거 시각·파싱 실패: 한글 안내 거절
-7. **화면(edit.html.erb)**:
-   - status draft: [승인·지금 발행] + 날짜/시각 input + [승인·예약 발행]
-   - status scheduled: 배지 "예약 발행 N월 N일 HH:MM" + [예약 취소] + 날짜/시각 input + [예약 변경]
-   - 목록 배지: scheduled → "예약 발행 MM-DD HH:MM"(application_helper 라벨/톤 추가)
-8. **PUB 규칙(PRD 19.8)**: PUB-007 예약 발행은 지정 시각 이전에 발행하지 않는다 · PUB-008 예약 시각은 현재 이후로만 설정한다(과거 거절).
-9. **PRD**: 8.6(상태 scheduled)·9.7(예약 UI)·11.5(scheduled_at 열)·19.8(PUB-007~008)·F10 — 오케스트레이터.
+1. **탭 6종**(댓글함 탭 패턴 — 가로 pills·overflow-x-auto·whitespace-nowrap·현재 탭 강조):
+   - **전체**(기본 — created_at 내림차순)
+   - **작성 중**(draft·generating — 아직 승인되지 않은 초안)
+   - **승인 대기**(approved — 승인됨·발행 가능)
+   - **예약 발행**(scheduled — **scheduled_at 오름차순**·임박 먼저)
+   - **발행 완료**(published)
+   - **실패**(failed — 재발행 대상 모아보기)
+2. 컨트롤러 index: tab 파라미터 처리 — 상태 세트 매핑 상수(컨트롤러 상수 TAB_FILTERS)·정렬: 예약 탭만 scheduled_at asc·나머지 created_at desc. 액션 10줄 이내(필터 로직이 커지면 private 헬퍼).
+3. 탭 라벨은 application_helper 상태 라벨과 통일(작성 중·승인 대기·예약 발행·발행 완료·실패).
+4. 빈 화면 문구: 각 탭에 맞는 한 줄(예: 예약 탭 — "예약된 발행이 없습니다 — 초안에서 승인·예약 발행을 눌러 주세요").
 
 ## 테스트
 
-- 모델: schedule!/cancel_schedule! 전이·과거 시각 거절·STATUSES
-- 예약 스캔: due 발행·미래 스킵·scheduled_at 과거 지연 발행
-- 발행 CAS: scheduled 상태 claim·이중 확인
-- 컨트롤러: 승인·예약 파라미터 합성(Seoul)·과거 거절·취소·변경·기존 즉시 발행 회귀
-- recurring 등록 확인(파일 검증)
+- 컨트롤러: 각 탭 필터링(상태 세트)·예약 탭 scheduled_at 오름차순·기본 전체 회귀·탭 파라미터 무관값은 전체 폴백
 
 ## 검증
 
-- 스코프: 모델·잡/서비스·컨트롤러 테스트+RuboCop → 게이트(전체·Brakeman) → **브라우저 실측**(예약 설정→배지→취소→재예약; 실제 발행은 스텁 잡으로) → 보고(배포는 별도 요청 — 미배포분 재생성 라벨·이모지 정합 포함)
+- 스코프: post_drafts_controller_test + rubocop → 게이트(전체·Brakeman) → 브라우저 실측(390px 탭 줄바꿈 없음·전환·데스크톱) → 보고(배포는 별도 요청 시)
