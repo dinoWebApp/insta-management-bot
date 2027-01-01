@@ -37,7 +37,7 @@ gem "bootsnap", require: false
 # 공용 kamal-proxy는 v0.10.5(2026-12-28 서버 확인 — GHSA-4php-9m4f-pxp7 수정 버전) — Kamal 젬을
 # "~> 2.12.0"에 고정해 프록시 버전 요구 상승을 막는다(운영 서버 배포 규약 §2·§9). 젬 어드바이저리
 # 예외는 .bundler-audit.yml에 사유와 함께 기록.
-gem "kamal", "~> 2.12.0", require: false
+gem "kamal", "~> 2.13.0", require: false
 
 # Add HTTP asset caching/compression and X-Sendfile acceleration to Puma [https://github.com/basecamp/thruster/]
 gem "thruster", require: false
